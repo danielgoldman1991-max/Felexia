@@ -87,6 +87,7 @@ export function SaleDesk({
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [cashier, setCashier] = useState<{ name: string; role: "cashier" | "server" | "manager" } | null>(null);
+  const [managerPin, setManagerPin] = useState("");
   const [document, setDocument] = useState<ShopDocumentModel | null>(null);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
@@ -203,11 +204,6 @@ export function SaleDesk({
       const gap = Math.abs(priced.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
-    const discountRate = Number(discount.replace(",", ".")) || 0;
-    if (discountRate > 10 && cashier?.role !== "manager") {
-      setMessage("Le gérant doit confirmer une remise supérieure à 10 %.");
-      return;
-    }
     if (status === "paid") {
       const settlement = settlePayments(priced.totalCentimes, parsedPayments.map(({ method, amountCentimes }) => ({ method, amountCentimes })), Boolean(customerId));
       if (!settlement.ok) {
@@ -226,6 +222,7 @@ export function SaleDesk({
       ticketDiscountCentimes: 0,
       note: null,
       cashierName: cashier?.name ?? null,
+      managerPin: managerPin || null,
       parentTicketId: null,
       quoteTicketId: null,
       issueInvoice: invoice && status === "paid",
@@ -236,7 +233,7 @@ export function SaleDesk({
     try {
       const result = await onCheckout(payload);
       if (!result.ok) {
-        const known = ["sale.limit", "sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration"].includes(result.error ?? "");
+        const known = ["sale.limit", "sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration", "lock.locked", "lock.manager", "lock.invalid"].includes(result.error ?? "");
         setMessage(known ? t(locale, result.error as "sale.limit") : (result.error ?? ""));
         return;
       }
@@ -334,6 +331,7 @@ export function SaleDesk({
             {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
           </select>
         </label>
+        <label className="mt-3 block text-sm">{t(locale, "lock.pin")}<input inputMode="numeric" autoComplete="off" value={managerPin} onChange={(event) => setManagerPin(event.target.value)} className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" /></label>
         <label className="mt-3 block text-sm">{t(locale, "sale.discount")}
           <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
         </label>

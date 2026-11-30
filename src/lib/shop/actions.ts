@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSupabasePublicEnv } from "@/lib/env";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { hashShopPin, isShopPin } from "@/lib/shop/pin";
 import {
   isShopOwnerRole,
   isShopProductImagePath,
@@ -51,10 +50,8 @@ export async function checkoutShopTicket(payload: ShopTicketPayload): Promise<Sh
     p_payload: { ...payload, organizationId: workspace.organization.id, ticketWidthMm: undefined },
   });
   if (rpcError) return failure(rpcError, "La vente n'a pas été enregistrée.");
-  const result = data as Omit<ShopCheckoutResult, "ok">;
-  if (payload.cashierName && result.ticketId) {
-    await supabase.from("shop_tickets").update({ cashier_name: payload.cashierName }).eq("id", result.ticketId).eq("organization_id", workspace.organization.id);
-  }
+  const result = data as Omit<ShopCheckoutResult, "ok"> & { error?: string };
+  if (result?.error) return failure({ message: result.error }, "La vente n'a pas été enregistrée.");
   revalidatePath("/boutique");
   return { ...result, ok: true };
 }
@@ -285,13 +282,9 @@ export async function closeShopSession(counted: string, notes: string, managerPi
     const centimes = parseMad(counted);
     if (centimes == null) return { ok: false, error: "Montant invalide." };
     const supabase = await createClient();
-    const managers = await supabase.from("shop_staff").select("id").eq("organization_id", workspace.organization.id).eq("role", "manager").eq("active", true).limit(1);
-    if (!managers.error && (managers.data?.length ?? 0) > 0) {
-      const check = await verifyShopPin(managerPin);
-      if (!check.ok || check.role !== "manager") return { ok: false, error: "Le gérant doit confirmer la clôture." };
-    }
-    const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes });
+    const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes, p_manager_pin: managerPin });
     if (rpcError) return failure(rpcError, "close.failed");
+    if (data && typeof data === "object" && "error" in data && data.error) return failure({ message: String(data.error) }, "close.failed");
     revalidatePath("/boutique");
     revalidatePath("/boutique/cloture");
     const summary = (data ?? {}) as { sessionId?: string; openingCentimes?: number; expectedCentimes?: number; countedCentimes?: number; differenceCentimes?: number };
@@ -434,29 +427,24 @@ export async function applyShopPreset(kind: string): Promise<{ ok: boolean; erro
 }
 
 export async function saveShopStaff(name: string, role: "cashier" | "server" | "manager", pin: string): Promise<{ ok: boolean; error?: string }> {
-  const { workspace, error } = await ownerWorkspace();
+  const { error } = await ownerWorkspace();
   if (error) return { ok: false, error };
-  if (!isShopPin(pin)) return { ok: false, error: "Le code doit contenir 4 à 6 chiffres." };
+  if (!/^\d{4,6}$/.test(pin)) return { ok: false, error: "Le code doit contenir 4 à 6 chiffres." };
   const supabase = await createClient();
-  const { error: insertError } = await supabase.from("shop_staff").insert({
-    organization_id: workspace.organization.id,
-    name: name.trim(),
-    role,
-    pin_hash: hashShopPin(workspace.organization.id, pin),
-  });
-  if (insertError) return failure(insertError, "Le code n'a pas été enregistré.");
+  const { error: rpcError } = await supabase.rpc("shop_save_staff", { p_name: name.trim(), p_role: role, p_pin: pin });
+  if (rpcError) return failure(rpcError, "Le code n'a pas été enregistré.");
   return { ok: true };
 }
 
 export async function verifyShopPin(pin: string): Promise<{ ok: boolean; error?: string; name?: string; role?: "cashier" | "server" | "manager" }> {
-  const { workspace, error } = await sellerWorkspace();
+  const { error } = await sellerWorkspace();
   if (error) return { ok: false, error };
-  if (!isShopPin(pin)) return { ok: false, error: "Code incorrect." };
   const supabase = await createClient();
-  const { data, error: readError } = await supabase.from("shop_staff").select("name, role").eq("organization_id", workspace.organization.id).eq("pin_hash", hashShopPin(workspace.organization.id, pin)).eq("active", true).maybeSingle();
-  if (readError) return failure(readError, "Le code n'a pas pu être vérifié.");
-  if (!data) return { ok: false, error: "Code incorrect." };
-  return { ok: true, name: data.name, role: data.role };
+  const { data, error: rpcError } = await supabase.rpc("shop_verify_pin", { p_pin: pin });
+  if (rpcError) return failure(rpcError, "lock.invalid");
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.name || !row.role) return { ok: false, error: "lock.invalid" };
+  return { ok: true, name: row.name, role: row.role };
 }
 
 export async function setShopTableStatus(tableId: string, status: "free" | "occupied" | "topay", serverName: string): Promise<{ ok: boolean; error?: string }> {
