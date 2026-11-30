@@ -3,6 +3,11 @@ import { ResponsiveImage } from "@/components/seo/ResponsiveImage";
 import { LandingLaptopInterface } from "./LandingLaptopInterface";
 import { LandingZoomPreference } from "./LandingZoomPreference";
 import "./landing-horizon.css";
+import { getPlanDefinition } from "@/lib/subscriptions/plans";
+import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
+
+const essential = getPlanDefinition("essentiel");
+const monthlyPrice = essential.monthlyPrice.toLocaleString("fr-FR");
 
 export function LandingHero() {
   return (
@@ -31,12 +36,12 @@ export function LandingHero() {
         <div className="horizon-shade" aria-hidden="true" />
         <div className="horizon-copy">
           <p className="horizon-eyebrow">Logiciel de gestion & ERP · PME au Maroc</p>
-          <p className="horizon-hook"><span>Votre entreprise.</span>{" "}<span>Une vision plus claire.</span></p>
+          <p className="horizon-hook"><span>Vos factures conformes ICE.</span>{" "}<span>Votre TVA prête pour SIMPL.</span></p>
           <h1 id="hero-title">Logiciel de facturation et de gestion pour PME au Maroc</h1>
-          <p className="horizon-tagline">Facturez. Suivez vos coûts. Pilotez en toute liberté.</p>
+          <p className="horizon-tagline">Factures, règlements et déclaration de TVA, sans Excel. {monthlyPrice} MAD HT/mois, {DEFAULT_TRIAL_DURATION_LABEL} d’essai gratuit sans carte bancaire.</p>
           <div className="horizon-actions">
-            <Link className="marketing-button marketing-button-primary" href="/login?mode=register">Essayer gratuitement</Link>
-            <Link className="marketing-button horizon-action-secondary" href="/#pricing">Voir les offres</Link>
+            <Link className="marketing-button marketing-button-primary" href="/login?mode=register">Créer ma première facture gratuitement</Link>
+            <Link className="marketing-button horizon-action-secondary" href="/#pricing">Voir les tarifs</Link>
           </div>
           <LandingZoomPreference />
         </div>

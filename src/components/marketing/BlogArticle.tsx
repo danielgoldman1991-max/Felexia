@@ -14,6 +14,9 @@ import { getBlogPostingStructuredData, getBreadcrumbStructuredData, getFaqPageSt
 import "@/styles/landing.css";
 import "@/components/landing/landing-conversion.css";
 
+/** Articles read by people who may not have a company yet: point them to the group's company-creation firm. */
+const CONSEILS_CROSS_LINK_SLUGS = new Set(["ice-facture-maroc", "facture-auto-entrepreneur-maroc", "modele-facture-maroc-ice", "mentions-obligatoires-facture-maroc"]);
+
 function Rich({ runs }: { runs: readonly TextRun[] }) {
   return runs.map((run, index) => {
     if (typeof run === "string") return <span key={index}>{run}</span>;
@@ -210,6 +213,15 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                 </div>
                 <Link href={article.cta.href} className="marketing-button marketing-button-primary">{article.cta.label} <ArrowUpRight size={16} aria-hidden="true" /></Link>
               </aside>
+              {CONSEILS_CROSS_LINK_SLUGS.has(article.slug) ? (
+                <aside className={styles.callout + " " + styles.calloutNote} aria-labelledby="conseils-titre">
+                  <h3 id="conseils-titre">Vous n’avez pas encore de société, ni d’ICE ?</h3>
+                  <p>
+                    Felexia Conseils, cabinet fondé par un ancien Inspecteur Divisionnaire des Impôts, accompagne la création de votre société et sa domiciliation, au Maroc ou depuis l’étranger.{" "}
+                    <a href="https://www.felexiaconseils.com/fr/?utm_source=felexia.pro&utm_medium=referral&utm_campaign=blog" target="_blank" rel="noopener">Découvrir Felexia Conseils<span className="sr-only"> (nouvel onglet)</span></a>
+                  </p>
+                </aside>
+              ) : null}
               {article.guideSlug ? (
                 <aside className={styles.guidePdf} aria-labelledby="tutoriel-pdf-titre">
                   <h2 id="tutoriel-pdf-titre">Tutoriel PDF</h2>

@@ -51,7 +51,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "La déclaration de TVA est-elle incluse dans ESSENTIEL ?",
     answer:
-      "Oui, y compris l’export XML du relevé de déductions SIMPL-TVA, aussi dans PRO. Vous préparez la déclaration dans Felexia et vous la déposez vous-même sur SIMPL. Felexia n’envoie rien à la DGI.",
+      "Oui, y compris l’export XML du relevé de déductions SIMPL-TVA, aussi dans PRO. Vous préparez la déclaration dans Felexia et vous la déposez vous-même sur SIMPL.",
   },
   {
     question: "Felexia dépose-t-il la déclaration auprès de la DGI ?",
@@ -66,7 +66,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Où sont stockées mes données ?",
     answer:
-      "Le site est servi par Vercel. Les données de l’entreprise sont dans la base PostgreSQL Supabase de production, en région eu-west-1. L’accès passe par le compte, le rôle et des règles par entreprise. Les communications sont chiffrées en transit. La fréquence, la durée de conservation et la restauration à un instant des sauvegardes ne sont pas publiées.",
+      "Le site est servi par Vercel. Les données de l’entreprise sont dans la base PostgreSQL Supabase de production, en région eu-west-1. L’accès passe par le compte, le rôle et des règles par entreprise. Les communications sont chiffrées en transit. Le propriétaire ou l’administrateur peut exporter les données de son entreprise à tout moment depuis Paramètres.",
   },
   {
     question: "Puis-je exporter mes factures et partir ?",
@@ -81,7 +81,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Qui m’aide si je bloque ?",
     answer:
-      "Écrivez sur WhatsApp au +212 6 14 50 50 90, ou à contact@felexia.pro. Aucun horaire de réponse ni délai garanti n’est publié.",
+      "Une personne de l’équipe Felexia vous aide : écrivez sur WhatsApp au +212 6 14 50 50 90, ou à contact@felexia.pro. Pour votre première facture, nous pouvons la créer avec vous, pas à pas.",
   },
 ];
 
