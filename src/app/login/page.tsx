@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { LoginForm } from "@/components/auth/login-form";
@@ -28,6 +29,12 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 function friendlyAuthError(errorCode: string | undefined): string | null {
   if (!errorCode) return null;
   return AUTH_ERROR_MESSAGES[errorCode] ?? AUTH_ERROR_MESSAGES.google_auth_failed!;
+}
+
+// Titre d’onglet propre à la page ; robots reste celui du layout (noindex).
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ mode?: string }> }): Promise<Metadata> {
+  const { mode } = await searchParams;
+  return { title: mode === "register" ? "Créer un compte" : "Se connecter" };
 }
 
 export default async function LoginPage({

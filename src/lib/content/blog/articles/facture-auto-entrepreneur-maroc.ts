@@ -171,7 +171,7 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — page Documentation fiscale, édition du Code général des impôts 2026 listée au 30 décembre 2025", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
     { label: "Édition 2026 du CGI (préambule : loi de finances n° 50-25, Bulletin officiel n° 7465 bis). Articles 42 bis, 42 ter, 43, 44-II, 45 bis-II, 73-II-B-6°, 73-II-G-8°, 73-III, 82 bis, 89-I-2°, 90, 91-II-3°, 119, 145, 146, 148-V, 157-II, 198 ter et 211, et décret n° 2-15-263 en annexe. Copie PDF consultée.", href: "https://ccme.ma/files/CGI+2026+FR.pdf", consulted },
     { label: "Direction générale des impôts — page Impôt sur le revenu : plafonds, taux de 0,5 % et 1 %, retenue de 30 % au-delà de 80 000 dirhams", href: "https://www.tax.gov.ma/wps/portal/DGI/Vos-impots-procedures/Impots-sur-le-revenu", consulted },
-    { label: "Bulletin officiel n° 6344 du 19 mars 2015 — dahir n° 1-15-06 du 19 février 2015, loi n° 114-13, articles 1, 2, 6, 8 et 11", href: "http://www.sgg.gov.ma/Portals/0/BO/2015/BO_6344_Fr.pdf", consulted },
+    { label: "Bulletin officiel n° 6344 du 19 mars 2015 — dahir n° 1-15-06 du 19 février 2015, loi n° 114-13, articles 1, 2, 6, 8 et 11", href: "https://www.sgg.gov.ma/Portals/0/BO/2015/BO_6344_Fr.pdf", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le périmètre du produit cité dans l’encadré", href: "/logiciel-facturation-maroc", consulted },
     { label: "Felexia — page Tarifs, pour le prix ESSENTIEL et la durée d’essai", href: "/pricing", consulted },
   ],

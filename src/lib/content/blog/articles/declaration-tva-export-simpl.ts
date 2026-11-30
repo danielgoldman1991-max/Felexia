@@ -7,7 +7,7 @@ const shot = (name: string, alt: string, caption: string, width: number, height:
 const article: BlogArticle = {
   slug: "declaration-tva-export-simpl",
   path: "/blog/declaration-tva-export-simpl",
-  title: "Déclaration TVA et export SIMPL | Felexia",
+  title: "Tutoriel : déclaration TVA et export SIMPL | Felexia",
   description: "Préparez la déclaration de TVA dans FelexiaERP, contrôlez les anomalies, puis exportez le relevé XML à déposer vous-même sur SIMPL, en ESSENTIEL ou PRO.",
   h1: "Déclaration de TVA et export SIMPL-TVA avec FelexiaERP",
   category: "tva-fiscalite",
