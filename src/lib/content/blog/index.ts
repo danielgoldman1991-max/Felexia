@@ -1,3 +1,4 @@
+import logicielGestionComptableErp from "@/lib/content/blog/articles/logiciel-gestion-comptable-erp-pme-maroc";
 import delaisPaiementLoi6921 from "@/lib/content/blog/articles/delais-paiement-maroc-loi-69-21";
 import preparerFactureElectronique from "@/lib/content/blog/articles/preparer-facture-electronique-pme";
 import prixLogiciel from "@/lib/content/blog/articles/prix-logiciel-gestion-maroc";
@@ -24,7 +25,7 @@ import retenueSource from "@/lib/content/blog/articles/retenue-source-auto-entre
 import { PR3_BLOG_ARTICLES } from "@/lib/content/blog/articles/pr3";
 import { BLOG_PILLARS, type BlogArticle, type BlogPillarSlug } from "@/lib/content/blog/types";
 
-export const BLOG_ARTICLES: readonly BlogArticle[] = [delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
+export const BLOG_ARTICLES: readonly BlogArticle[] = [logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((article) => article.slug === slug);
