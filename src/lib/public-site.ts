@@ -54,6 +54,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/relance-facture-impayee-maroc",
   "/blog/preparer-facture-electronique-pme",
   "/blog/delais-paiement-maroc-loi-69-21",
+  "/blog/logiciel-gestion-comptable-erp-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
