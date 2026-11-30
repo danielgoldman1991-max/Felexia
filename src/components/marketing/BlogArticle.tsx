@@ -15,6 +15,8 @@ import "@/styles/landing.css";
 import "@/components/landing/landing-conversion.css";
 
 /** Articles read by people who may not have a company yet: point them to the group's company-creation firm. */
+/** Articles ICE : encart vers l’outil gratuit /verifier-ice, placé haut dans la page (trafic ICE, audit du 30/11). */
+const ICE_TOOL_SLUGS = new Set(["ice-facture-maroc", "modele-facture-maroc-ice", "if-ice-rc-tp-facture-maroc", "mentions-obligatoires-facture-maroc", "facture-auto-entrepreneur-maroc"]);
 const CONSEILS_CROSS_LINK_SLUGS = new Set(["ice-facture-maroc", "facture-auto-entrepreneur-maroc", "modele-facture-maroc-ice", "mentions-obligatoires-facture-maroc"]);
 
 function Rich({ runs }: { runs: readonly TextRun[] }) {
@@ -93,6 +95,15 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                 </ul>
               </section>
               <p><Rich runs={article.introduction} /></p>
+              {ICE_TOOL_SLUGS.has(article.slug) ? (
+                <aside className={styles.callout + " " + styles.calloutNote} aria-labelledby="outil-ice-titre">
+                  <h3 id="outil-ice-titre">Vérifiez un ICE en une seconde</h3>
+                  <p>
+                    Collez le numéro : l’outil gratuit contrôle les 15 chiffres et montre le découpage entreprise, établissement, contrôle. Sans compte.{" "}
+                    <Link href="/verifier-ice">Vérifier un ICE</Link>{" · "}<Link href="/login?mode=register">Créer ma première facture avec ICE</Link>
+                  </p>
+                </aside>
+              ) : null}
               {article.blocks.map((block, index) => {
                 if (block.type === "h2") return <h2 key={block.id} id={block.id}>{block.text}</h2>;
                 if (block.type === "h3") return <h3 key={block.id} id={block.id}>{block.text}</h3>;
