@@ -1,8 +1,8 @@
-.landing .einvoice-section { padding: 104px 0 48px; overflow: hidden; background: #081b33; color: #e9eef7; scroll-margin-top: 87px; }
+.landing .einvoice-section { padding: 104px 0 48px; overflow: hidden; background: #0a0f1e; color: #e9eef7; scroll-margin-top: 87px; }
 .landing .einvoice-heading { max-width: 790px; margin: 0 auto 53px; text-align: center; }
-.landing .einvoice-heading .einvoice-eyebrow { color: #9de8cf; font-size: 11px; letter-spacing: .17em; }
+.landing .einvoice-heading .einvoice-eyebrow { color: #5aa2ee; font-size: 11px; letter-spacing: .17em; }
 .landing .einvoice-heading .einvoice-title { color: #f4f7fc; font-size: clamp(36px, 4vw, 53px); font-weight: 520; line-height: 1.12; letter-spacing: -.055em; }
-.landing .einvoice-title > span { color: #9de8cf; }
+.landing .einvoice-title > span { color: #5aa2ee; }
 .landing .einvoice-intro { max-width: 625px; margin: 24px auto 0; color: #a4b5ca; font-size: 15px; line-height: 1.8; }
 .landing .einvoice-grid { display: grid; grid-template-columns: .91fr 1.09fr; align-items: center; gap: 72px; }
 .landing .einvoice-content { min-width: 0; }
@@ -11,21 +11,21 @@
 .landing .einvoice-benefit-number { flex-shrink: 0; margin-top: 4px; color: #647d9d; font-size: 10px; line-height: 1.6; letter-spacing: .05em; }
 .landing .einvoice-benefits h3 { display: flex; align-items: center; gap: 10px; margin: 0; color: #eef3fb; font-size: 15px; font-weight: 550; line-height: 1.5; letter-spacing: -.025em; }
 .landing .einvoice-benefits h3 > svg { flex-shrink: 0; color: #9db7ff; }
-.landing .einvoice-benefits li:nth-child(3) h3 > svg { color: #9de8cf; }
+.landing .einvoice-benefits li:nth-child(3) h3 > svg { color: #5aa2ee; }
 .landing .einvoice-benefits p { max-width: 420px; margin: 8px 0 0; color: #9fb0c6; font-size: 13px; line-height: 1.8; }
 .landing .einvoice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 23px; margin-top: 32px; }
 .landing .einvoice-actions .einvoice-start { gap: 12px; border: 1px solid #2454d8; border-radius: 8px; background: #2454d8; color: #fff; font-size: 16px; font-weight: 600; box-shadow: inset 0 1px 0 #ffffff18; }
 .landing .einvoice-actions .einvoice-start:hover { background: #254ee1; color: #fff; }
-.landing .einvoice-start:focus-visible { outline-color: #9de8cf; }
+.landing .einvoice-start:focus-visible { outline-color: #5aa2ee; }
 .landing .einvoice-existing { display: inline-flex; align-items: center; gap: 10px; color: #cfdbed; font-size: 11px; line-height: 1.6; text-decoration: none; }
-.landing .einvoice-existing:hover { color: #9de8cf; }
-.landing .einvoice-existing:focus-visible { outline-color: #9de8cf; }
+.landing .einvoice-existing:hover { color: #5aa2ee; }
+.landing .einvoice-existing:focus-visible { outline-color: #5aa2ee; }
 .landing .einvoice-activation { max-width: 435px; margin: 18px 0 0; color: #7e97b6; font-size: 11px; line-height: 1.85; }
 .landing .einvoice-scene { position: relative; min-width: 0; height: 472px; margin: 0; padding: 10px; border: 1px solid #24405f; border-radius: 26px; background: #142c47; box-shadow: inset 0 1px 0 #ffffff0a, 0 24px 60px -35px #0006; }
 .landing .einvoice-scene-interior { position: relative; overflow: hidden; width: 100%; height: 100%; border: 1px solid #304862; border-radius: 17px; background: #10263f; perspective: 1100px; }
 .landing .einvoice-scene-top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 20px; border-bottom: 1px solid #38506b66; background: #10263ff2; color: #a9bbd2; font-size: 9px; }
 .landing .einvoice-scene-mark { color: #a4baff; }
-.landing .einvoice-scene-status-dot { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: #9de8cf; }
+.landing .einvoice-scene-status-dot { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: #5aa2ee; }
 .landing .einvoice-paper { position: absolute; top: 70px; left: 35px; width: min(300px, calc(100% - 90px)); padding: 23px 23px 18px; border: 1px solid #dce3ed; border-radius: 6px; background: #f9fafc; box-shadow: 10px 16px 32px -12px #0006; transform: rotate(-5deg) rotateY(-6deg); transform-origin: center; }
 .landing .einvoice-paper-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .landing .einvoice-company-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; color: #2454d8; background: #e9eefe; }
@@ -47,25 +47,25 @@
 .landing .einvoice-paper-totals > span { display: flex; align-items: center; gap: 12px; color: #7f8ba0; font-size: 6px; }
 .landing .einvoice-paper-totals i { width: 37px; height: 3px; margin-left: auto; border-radius: 2px; background: #d8e1ef; }
 .landing .einvoice-paper-totals > span:last-child { padding-top: 3px; color: #2454d8; font-weight: 600; }
-.landing .einvoice-paper-seal { display: flex; align-items: center; justify-content: center; gap: 5px; padding-top: 16px; color: #6c8b80; font-size: 6px; }
+.landing .einvoice-paper-seal { display: flex; align-items: center; justify-content: center; gap: 5px; padding-top: 16px; color: #556479; font-size: 6px; }
 .landing .einvoice-artifact { position: absolute; z-index: 2; right: 21px; display: flex; align-items: center; gap: 11px; width: 194px; min-height: 74px; padding: 13px 15px; border: 1px solid #496a98; border-radius: 12px; background: #193a64; box-shadow: 0 9px 24px -12px #0008; }
 .landing .einvoice-artifact-pdf { top: 116px; transform: rotate(3deg); }
-.landing .einvoice-artifact-xml { top: 208px; border-color: #386e66; background: #16453f; transform: rotate(-2deg); }
+.landing .einvoice-artifact-xml { top: 208px; border-color: #556479; background: #0a0f1e; transform: rotate(-2deg); }
 .landing .einvoice-artifact-icon { display: grid; place-items: center; flex-shrink: 0; width: 35px; color: #abc5ff; }
-.landing .einvoice-artifact-xml .einvoice-artifact-icon { color: #9de8cf; }
+.landing .einvoice-artifact-xml .einvoice-artifact-icon { color: #5aa2ee; }
 .landing .einvoice-artifact b { display: block; color: #f1f5fc; font-size: 14px; font-weight: 550; letter-spacing: -.02em; }
 .landing .einvoice-artifact small { display: block; margin-top: 5px; color: #a3b8d4; font-size: 7px; white-space: nowrap; }
-.landing .einvoice-artifact-xml small { color: #9bc9ba; }
+.landing .einvoice-artifact-xml small { color: #a3abba; }
 .landing .einvoice-artifact-check { display: grid; place-items: center; flex-shrink: 0; width: 17px; height: 17px; margin-left: auto; border: 1px solid #91b0dc4d; border-radius: 50%; color: #b3ccf2; }
-.landing .einvoice-artifact-xml .einvoice-artifact-check { border-color: #93c9b64d; color: #9de8cf; }
-.landing .einvoice-archive { position: absolute; z-index: 3; right: 22px; bottom: 66px; display: flex; align-items: center; gap: 13px; width: 280px; padding: 17px; border: 1px solid #82bca7; border-radius: 13px; background: #caefdf; box-shadow: 0 10px 24px -12px #0005; transform: rotate(1deg); }
-.landing .einvoice-archive-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid #84ba9e66; border-radius: 9px; color: #28614c; }
-.landing .einvoice-archive strong { display: block; color: #174d39; font-size: 13px; font-weight: 600; letter-spacing: -.025em; }
-.landing .einvoice-archive small { display: block; margin-top: 5px; color: #5a8c75; font-size: 8px; }
-.landing .einvoice-archive-check { display: grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; margin-left: auto; border-radius: 50%; color: #d7f4e8; background: #438c69; }
+.landing .einvoice-artifact-xml .einvoice-artifact-check { border-color: #a3abba4d; color: #5aa2ee; }
+.landing .einvoice-archive { position: absolute; z-index: 3; right: 22px; bottom: 66px; display: flex; align-items: center; gap: 13px; width: 280px; padding: 17px; border: 1px solid #a3abba; border-radius: 13px; background: #e2e8f0; box-shadow: 0 10px 24px -12px #0005; transform: rotate(1deg); }
+.landing .einvoice-archive-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid #a3abba66; border-radius: 9px; color: #14213d; }
+.landing .einvoice-archive strong { display: block; color: #0a0f1e; font-size: 13px; font-weight: 600; letter-spacing: -.025em; }
+.landing .einvoice-archive small { display: block; margin-top: 5px; color: #556479; font-size: 8px; }
+.landing .einvoice-archive-check { display: grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; margin-left: auto; border-radius: 50%; color: #eaf7f2; background: #556479; }
 .landing .einvoice-scene-baseline { position: absolute; right: 23px; bottom: 23px; left: 23px; display: flex; align-items: center; justify-content: space-between; gap: 9px; color: #8ca6c6; font-size: 7px; }
 .landing .einvoice-scene-baseline i { flex: 1; height: 1px; max-width: 40px; background: #48617f; }
-.landing .einvoice-scene-baseline span:last-child { color: #a5d5c3; }
+.landing .einvoice-scene-baseline span:last-child { color: #c6d2e3; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing .einvoice-paper { transition: transform .7s cubic-bezier(.22,.68,.15,1); }
   .landing .einvoice-artifact { transition: transform .7s cubic-bezier(.22,.68,.15,1); }

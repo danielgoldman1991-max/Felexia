@@ -76,7 +76,7 @@
 .landing.marketing-horizon-site .marketing-header-overlay .marketing-mobile-nav {
   background: #fff;
   border-bottom-color: #e4e9f1;
-  color: #081b33;
+  color: #0a0f1e;
 }
 
 .landing.marketing-horizon-site .marketing-header-overlay .marketing-mobile-nav > a:not(.marketing-button) {
@@ -91,7 +91,7 @@
   background: #fffffff5;
   border-bottom-color: #e7ebf1;
   backdrop-filter: blur(14px);
-  box-shadow: 0 5px 20px #081b3308;
+  box-shadow: 0 5px 20px #0a0f1e08;
 }
 
 .landing.marketing-horizon-site[data-hero-visible="false"] .marketing-header-overlay .marketing-brand img {
@@ -110,7 +110,7 @@
 .landing.marketing-horizon-site[data-hero-visible="false"] .marketing-header-overlay .marketing-menu-toggle {
   background: #f5f7fb;
   border-color: #e1e7f0;
-  color: #081b33;
+  color: #0a0f1e;
 }
 
 .landing.marketing-horizon-site[data-hero-visible="false"] .marketing-header-overlay .marketing-menu-toggle:hover {

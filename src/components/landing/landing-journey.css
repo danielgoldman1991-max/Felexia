@@ -6,11 +6,11 @@
 .landing .journey-chapters::before { position: absolute; top: 69px; bottom: 70px; left: 12px; width: 1px; background: #dce3ed; content: ""; }
 .landing .journey-chapter { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 85px; padding: 36px 0; scroll-margin-top: 100px; }
 .landing .journey-chapter-copy { position: relative; padding-left: 43px; isolation: isolate; }
-.landing .journey-chapter-number { position: absolute; z-index: -1; top: -65px; left: 39px; color: #081b330b; font-size: 124px; font-weight: 500; line-height: 1; letter-spacing: -.09em; user-select: none; }
+.landing .journey-chapter-number { position: absolute; z-index: -1; top: -65px; left: 39px; color: #0a0f1e0b; font-size: 124px; font-weight: 500; line-height: 1; letter-spacing: -.09em; user-select: none; }
 .landing .journey-chapter-pin { position: absolute; top: 1px; left: 4px; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid #c9d4e5; border-radius: 50%; background: #f7f8fa; }
 .landing .journey-chapter-pin > i { width: 5px; height: 5px; border-radius: 50%; background: #8ca0bc; }
 .landing .journey-chapter-eyebrow { display: block; color: #71809a; font-size: 11px; font-weight: 600; line-height: 1.6; letter-spacing: .08em; }
-.landing .journey-chapter h3 { margin: 20px 0 21px; font-size: clamp(29px, 3vw, 38px); line-height: 1.16; font-weight: 530; letter-spacing: -.055em; color: #081b33; }
+.landing .journey-chapter h3 { margin: 20px 0 21px; font-size: clamp(29px, 3vw, 38px); line-height: 1.16; font-weight: 530; letter-spacing: -.055em; color: #0a0f1e; }
 .landing .journey-chapter h3 > span { display: block; }
 .landing .journey-chapter-copy > p { max-width: 385px; margin: 0; color: #68778c; font-size: 14px; line-height: 1.85; }
 .landing .journey-chapter-copy ul { display: grid; gap: 10px; padding: 0; margin: 23px 0 0; list-style: none; }
@@ -19,17 +19,17 @@
 .landing .journey-chapter-name { display: flex; align-items: center; gap: 10px; margin-top: 27px; color: #2454d8; font-size: 12px; font-weight: 550; }
 .landing .journey-chapter-name > svg:last-child { margin-left: 4px; }
 .landing .journey-stage { display: none; }
-.landing .journey-visual { position: relative; overflow: hidden; width: 100%; border: 1px solid #dce2ec; border-radius: 18px; background: #edf1fa; box-shadow: 0 20px 50px -40px #081b336b; }
+.landing .journey-visual { position: relative; overflow: hidden; width: 100%; border: 1px solid #dce2ec; border-radius: 18px; background: #edf1fa; box-shadow: 0 20px 50px -40px #0a0f1e6b; }
 .landing .journey-appbar { display: flex; align-items: center; gap: 12px; height: 49px; padding: 0 21px; border-bottom: 1px solid #e1e6ef; color: #7a879b; background: #ffffffc4; font-size: 9px; }
 .landing .journey-appmark { color: #2454d8; font-size: 21px; font-weight: 700; line-height: 1; letter-spacing: -.09em; }
-.landing .journey-appbar-dot { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #9de8cf; }
+.landing .journey-appbar-dot { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #5aa2ee; }
 .landing .journey-invoice-wrap { position: relative; padding: 29px 25px 24px; perspective: 1000px; }
 .landing .journey-invoice { max-width: 326px; padding: 26px 27px 20px; margin: 0 auto; border: 1px solid #e1e6f0; border-radius: 6px; background: #fff; box-shadow: 0 9px 30px #24376718; transform: rotate(-3deg) rotateY(-5deg); }
 .landing .journey-invoice-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .landing .journey-invoice-monogram { color: #2454d8; font-size: 9px; line-height: 1.2; letter-spacing: -.025em; }
 .landing .journey-invoice-monogram strong { font-size: 14px; font-weight: 650; }
 .landing .journey-invoice-head > span:last-child { color: #8290a5; font-size: 8px; text-align: right; letter-spacing: .05em; }
-.landing .journey-invoice-head b { display: block; margin-top: 5px; font-size: 10px; font-weight: 550; color: #081b33; }
+.landing .journey-invoice-head b { display: block; margin-top: 5px; font-size: 10px; font-weight: 550; color: #0a0f1e; }
 .landing .journey-invoice-parties { display: flex; justify-content: space-between; gap: 20px; padding: 22px 0 20px; margin-top: 16px; border-top: 1px solid #edf0f5; }
 .landing .journey-invoice-parties > span { font-size: 6px; line-height: 1.8; letter-spacing: .08em; color: #8a97ab; }
 .landing .journey-invoice-parties b { display: block; color: #41516b; font-size: 9px; letter-spacing: 0; font-weight: 550; }
@@ -38,36 +38,36 @@
 .landing .journey-invoice-line { display: flex; justify-content: space-between; gap: 10px; padding: 15px 9px; border-bottom: 1px solid #edf0f5; color: #57677f; font-size: 8px; }
 .landing .journey-invoice-vat { padding-top: 11px; padding-bottom: 11px; }
 .landing .journey-invoice-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 9px; font-size: 8px; color: #43536d; }
-.landing .journey-invoice-total strong { font-size: 20px; font-weight: 550; letter-spacing: -.045em; color: #081b33; }
+.landing .journey-invoice-total strong { font-size: 20px; font-weight: 550; letter-spacing: -.045em; color: #0a0f1e; }
 .landing .journey-invoice-total small { font-size: 8px; font-weight: 500; letter-spacing: 0; }
 .landing .journey-invoice-footer { padding-top: 6px; text-align: center; color: #a0aab9; font-size: 6px; }
-.landing .journey-invoice-chip { position: absolute; right: 22px; bottom: 44px; display: flex; align-items: center; gap: 8px; padding: 13px 15px; border: 1px solid #c9d6ff; border-radius: 8px; background: #f6f8ff; box-shadow: 0 5px 14px #081b3312; color: #2454d8; font-size: 9px; transform: rotate(3deg); }
+.landing .journey-invoice-chip { position: absolute; right: 22px; bottom: 44px; display: flex; align-items: center; gap: 8px; padding: 13px 15px; border: 1px solid #c9d6ff; border-radius: 8px; background: #f6f8ff; box-shadow: 0 5px 14px #0a0f1e12; color: #2454d8; font-size: 9px; transform: rotate(3deg); }
 .landing .journey-scene-footer { display: flex; align-items: center; gap: 8px; min-height: 43px; padding: 11px 20px; border-top: 1px solid #dfe6ef; background: #ffffffa3; color: #6b7a91; font-size: 9px; line-height: 1.5; }
 .landing .journey-scene-footer > svg { margin-left: auto; flex-shrink: 0; color: #9ca8bb; }
 .landing .journey-scene-dot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: #2454d8; }
-.landing .journey-payment-visual { background: #eaf6f1; }
+.landing .journey-payment-visual { background: #eaf7f2; }
 .landing .journey-payment-wrap { display: flex; align-items: center; flex-direction: column; padding: 28px 26px 25px; }
-.landing .journey-payment-check { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid #abdfc9; border-radius: 20px; color: #1e7250; background: #b6ecd7; box-shadow: 0 0 0 9px #fff5; }
-.landing .journey-payment-label { margin-top: 19px; color: #658171; font-size: 10px; }
-.landing .journey-payment-amount { display: flex; align-items: baseline; gap: 0; margin-top: 4px; font-size: 42px; font-weight: 520; line-height: 1.2; letter-spacing: -.06em; color: #153e32; }
+.landing .journey-payment-check { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid #c6d2e3; border-radius: 20px; color: #087b58; background: #5aa2ee; box-shadow: 0 0 0 9px #fff5; }
+.landing .journey-payment-label { margin-top: 19px; color: #556479; font-size: 10px; }
+.landing .journey-payment-amount { display: flex; align-items: baseline; gap: 0; margin-top: 4px; font-size: 42px; font-weight: 520; line-height: 1.2; letter-spacing: -.06em; color: #0a0f1e; }
 .landing .journey-payment-amount > span { font-size: 26px; }
-.landing .journey-payment-amount small { margin-left: 7px; color: #708d7c; font-size: 10px; font-weight: 550; letter-spacing: 0; }
-.landing .journey-payment-receipt { width: 100%; max-width: 330px; padding: 6px 19px; margin-top: 21px; border: 1px solid #d8e8df; border-radius: 10px; background: #ffffffc7; }
-.landing .journey-payment-receipt > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid #e8eee9; font-size: 9px; color: #809188; }
+.landing .journey-payment-amount small { margin-left: 7px; color: #556479; font-size: 10px; font-weight: 550; letter-spacing: 0; }
+.landing .journey-payment-receipt { width: 100%; max-width: 330px; padding: 6px 19px; margin-top: 21px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffffc7; }
+.landing .journey-payment-receipt > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid #f5f7fb; font-size: 9px; color: #a3abba; }
 .landing .journey-payment-receipt > div:last-child { border-bottom: 0; }
-.landing .journey-payment-receipt strong { font-weight: 550; color: #3a594a; }
-.landing .journey-payment-receipt-status b { display: flex; align-items: center; gap: 4px; color: #247552; font-size: 9px; font-weight: 550; }
-.landing .journey-payment-link { display: flex; align-items: center; gap: 7px; width: 100%; max-width: 330px; margin-top: 23px; color: #6f9581; font-size: 8px; }
-.landing .journey-payment-link > i { flex: 1; height: 1px; min-width: 8px; margin: 0 4px; background: #b3d3c2; }
-.landing .journey-payment-visual .journey-scene-dot { background: #6db193; }
+.landing .journey-payment-receipt strong { font-weight: 550; color: #14213d; }
+.landing .journey-payment-receipt-status b { display: flex; align-items: center; gap: 4px; color: #556479; font-size: 9px; font-weight: 550; }
+.landing .journey-payment-link { display: flex; align-items: center; gap: 7px; width: 100%; max-width: 330px; margin-top: 23px; color: #a3abba; font-size: 8px; }
+.landing .journey-payment-link > i { flex: 1; height: 1px; min-width: 8px; margin: 0 4px; background: #c6d2e3; }
+.landing .journey-payment-visual .journey-scene-dot { background: #a3abba; }
 .landing .journey-pilot-visual { background: #f1f3fa; }
 .landing .journey-pilot-wrap { padding: 24px 25px; }
 .landing .journey-pilot-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
 .landing .journey-pilot-kpis > div { position: relative; padding: 16px; border: 1px solid #e0e5ef; border-radius: 9px; background: #fff; }
 .landing .journey-pilot-kpis > div > span { display: block; color: #8490a2; font-size: 8px; }
-.landing .journey-pilot-kpis strong { display: block; margin-top: 6px; color: #081b33; font-size: 25px; line-height: 1.1; font-weight: 550; letter-spacing: -.05em; }
+.landing .journey-pilot-kpis strong { display: block; margin-top: 6px; color: #0a0f1e; font-size: 25px; line-height: 1.1; font-weight: 550; letter-spacing: -.05em; }
 .landing .journey-pilot-kpis small { margin-left: 4px; color: #8794a8; font-size: 7px; font-weight: 550; letter-spacing: 0; }
-.landing .journey-pilot-kpis i { display: block; margin-top: 8px; color: #469176; font-size: 7px; font-style: normal; }
+.landing .journey-pilot-kpis i { display: block; margin-top: 8px; color: #556479; font-size: 7px; font-style: normal; }
 .landing .journey-pilot-kpis > div:last-child i { color: #8b90ac; }
 .landing .journey-chart-card { margin-top: 14px; padding: 17px 17px 11px; border: 1px solid #e0e5ef; border-radius: 9px; background: #fff; }
 .landing .journey-chart-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #53647e; font-size: 9px; }
@@ -109,12 +109,12 @@
   .landing .journey-stage-nav { display: flex; gap: 6px; padding: 4px; margin-bottom: 15px; border: 1px solid #e0e5ee; border-radius: 11px; background: #ebeef3; }
   .landing .journey-stage-nav button { display: flex; align-items: center; justify-content: center; flex: 1; gap: 7px; padding: 11px 9px; border: 0; border-radius: 7px; background: transparent; color: #8490a4; font-size: 12px; font-weight: 550; cursor: pointer; transition: color .3s, background .3s, box-shadow .3s; }
   .landing .journey-stage-nav button > span { font-size: 10px; font-weight: 500; opacity: .6; }
-  .landing .journey-stage-nav button[aria-current="step"] { background: #fff; color: #2454d8; box-shadow: 0 2px 5px #081b3307; }
+  .landing .journey-stage-nav button[aria-current="step"] { background: #fff; color: #2454d8; box-shadow: 0 2px 5px #0a0f1e07; }
   .landing .journey-stage-nav button:hover { color: #2454d8; }
   .landing .journey-stage-nav button:focus-visible { outline: 2px solid #2454d8; outline-offset: 3px; }
-  .landing .journey-stage-scenes { position: relative; display: grid; padding: 11px; border: 1px solid #cbd3df; border-radius: 27px; background: linear-gradient(145deg, #fff 0%, #e7ebf2 55%, #dce3ed 100%); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #aebbd03d, 0 24px 48px -38px #081b3373; perspective: 1400px; }
+  .landing .journey-stage-scenes { position: relative; display: grid; padding: 11px; border: 1px solid #cbd3df; border-radius: 27px; background: linear-gradient(145deg, #fff 0%, #e7ebf2 55%, #dce3ed 100%); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #aebbd03d, 0 24px 48px -38px #0a0f1e73; perspective: 1400px; }
   .landing .journey-stage-scenes::before { position: absolute; top: 65px; left: -1px; width: 3px; height: 63px; border-radius: 0 2px 2px 0; background: #2454d8; content: ""; transform: translateY(0); transition: transform .9s cubic-bezier(.22,.68,.15,1), background .6s; }
-  .landing .journey-grid[data-active-chapter="1"] .journey-stage-scenes::before { background: #67b89c; transform: translateY(150px); }
+  .landing .journey-grid[data-active-chapter="1"] .journey-stage-scenes::before { background: #a3abba; transform: translateY(150px); }
   .landing .journey-grid[data-active-chapter="2"] .journey-stage-scenes::before { transform: translateY(300px); }
   .landing .journey-stage-layer { --journey-enter-x: 22px; --journey-enter-yaw: -6deg; grid-area: 1 / 1; opacity: 0; pointer-events: none; transform: translate3d(var(--journey-enter-x), 20px, -18px) rotateX(5deg) rotateY(var(--journey-enter-yaw)) scale(.965); transform-origin: center 65%; transition: opacity .5s ease, transform .9s cubic-bezier(.22,.68,.15,1); }
   .landing .journey-stage-layer:nth-child(2) { --journey-enter-x: -22px; --journey-enter-yaw: 5deg; }

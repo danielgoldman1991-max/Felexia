@@ -37,7 +37,7 @@ export default async function ProfilPage() {
 
       <Card className="overflow-hidden">
         <CardContent className="flex flex-col gap-6 p-6 md:flex-row md:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[28px] bg-gradient-to-br from-[#D6B56D] to-cyan-300 text-2xl font-semibold text-[#06070A] shadow-[var(--shadow-gold)]">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[28px] bg-gradient-to-br from-[#2454D8] to-[#3B82E6] text-2xl font-semibold text-white shadow-[var(--shadow-gold)]">
             {initials(displayName) || "FX"}
           </div>
           <div className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export default async function ProfilPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <Mail className="h-5 w-5 text-[#D6B56D]" />
+              <Mail className="h-5 w-5 text-[var(--accent)]" />
               <h2 className="font-semibold">Email</h2>
             </div>
           </CardHeader>
