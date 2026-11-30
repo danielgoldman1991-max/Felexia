@@ -89,7 +89,7 @@ const content: ProductOfferContent = {
   related: { href: "/pro", label: "Découvrir PRO et son périmètre" },
   reading: [
     { href: "/blog/declaration-tva-export-simpl", label: "Tutoriel déclaration TVA" },
-    { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
+    { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation et de gestion comptable" },
   ],
 };
 

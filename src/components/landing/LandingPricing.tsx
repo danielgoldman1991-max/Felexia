@@ -43,7 +43,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
       <div className="marketing-container conversion-pricing-grid">
         <div className="conversion-pricing-intro" data-reveal>
           <p className="marketing-eyebrow">Deux offres, la même ambition</p>
-          <Heading id="conversion-pricing-title" className="marketing-section-title">{standalone ? <>Tarifs du logiciel de facturation<br />et de gestion au Maroc</> : <>ESSENTIEL à 99 MAD HT/mois.<br />Essai de {DEFAULT_TRIAL_DURATION_LABEL}, sans carte.</>}</Heading>
+          <Heading id="conversion-pricing-title" className="marketing-section-title">{standalone ? <>Tarifs du logiciel de facturation{" "}<br />et de gestion au Maroc</> : <>ESSENTIEL à 99 MAD HT/mois.{" "}<br />Essai de {DEFAULT_TRIAL_DURATION_LABEL}, sans carte.</>}</Heading>
           <p className="marketing-copy">{standalone ? "ESSENTIEL : factures, journaux et déclaration TVA. PRO : devis, stock et paie, sur devis." : "Facturez et préparez la TVA avec ESSENTIEL. Passez à PRO pour les devis, le stock et la paie."}</p>
           <div className="conversion-trial-note">
             <span className="conversion-trial-icon"><Sparkles size={21} aria-hidden="true" /></span>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { LandingContact } from "@/components/landing/LandingContact";
 import { LandingEffects } from "@/components/landing/LandingEffects";
@@ -32,8 +33,8 @@ export default function PricingPage() {
           <div className="marketing-container story-faq-grid">
             <div>
               <p className="marketing-eyebrow">TARIFS</p>
-              <h2 id="pricing-faq-title" className="marketing-section-title">Questions fréquentes<br />sur le tarif.</h2>
-              <p className="marketing-copy story-faq-intro">ESSENTIEL affiche un prix public, avec la déclaration TVA. PRO reste sur devis, sans tarif inventé.</p>
+              <h2 id="pricing-faq-title" className="marketing-section-title">Questions fréquentes{" "}<br />sur le tarif.</h2>
+              <p className="marketing-copy story-faq-intro">ESSENTIEL affiche un prix public, avec la déclaration TVA. PRO reste sur devis, sans tarif inventé. Le détail des fonctions est sur la page <Link href="/logiciel-facturation-maroc">logiciel de facturation pour PME au Maroc</Link>.</p>
             </div>
             <div className="story-faq-list">
               {PRICING_FAQS.map((item) => (

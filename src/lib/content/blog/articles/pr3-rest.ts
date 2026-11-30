@@ -126,7 +126,7 @@ export const REST_SPECS: ArticleSpec[] = [
       ]},
       { id: "offre", title: "Où cliquer", paragraphs: [
         "Nouvelle facture client, lignes, validation, PDF. Le règlement de l’acompte se rattache à cette facture. Le solde se rattache à la facture finale. Deux règlements, deux pièces.",
-        "ESSENTIEL couvre la facture et le règlement. PRO sert si le devis et la commande doivent précéder. Le prix affiché d’ESSENTIEL est celui de la page Tarifs.",
+        [{ href: "/logiciel-facturation-maroc", label: "Le logiciel de facturation ESSENTIEL" }, " couvre la facture et le règlement. PRO sert si le devis et la commande doivent précéder. Le prix affiché d’ESSENTIEL est celui de la page Tarifs."],
       ]},
     ],
     walkthrough: [

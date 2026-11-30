@@ -143,7 +143,7 @@ const article: BlogArticle = {
         "Dans ESSENTIEL, vous établissez les factures et les avoirs, puis vous rattachez un règlement à la facture, au compte ou à la caisse. Le solde et les journaux restent consultables. Le détail est sur ",
         { href: "/essentiel", label: "l’offre ESSENTIEL" },
         " et sur ",
-        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation" },
+        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation et de TVA pour PME" },
         ". Felexia ne dépose pas la déclaration et ne choisit pas le régime.",
       ], [
         "ESSENTIEL prépare la déclaration de TVA et l’export SIMPL-TVA ; le dépôt reste le vôtre. Aucune déclaration n’est transmise. Après activation, le PDF et le XML couvrent les factures et les avoirs clients. Le parcours est complet et attend l’entrée en vigueur de la loi. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Le parcours est sur ",

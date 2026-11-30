@@ -120,7 +120,7 @@ const article: BlogArticle = {
       title: "Avec Felexia",
       paragraphs: [[
         "Dans ESSENTIEL, l’ICE de l’entreprise se saisit dans les paramètres. Chaque client et chaque fournisseur a sa propre case ICE. S’il est renseigné, il doit contenir exactement 15 chiffres. Le PDF de la facture de vente le reprend alors pour votre société et pour le client. Le PDF de la facture d’achat le reprend pour le fournisseur. ",
-        { href: "/logiciel-facturation-maroc", label: "Le logiciel de facturation au Maroc" },
+        { href: "/logiciel-facturation-maroc", label: "Le logiciel de facturation et gestion comptable" },
         " décrit ce quotidien. Vous vérifiez les mentions avant l’envoi. Felexia ne contrôle pas le numéro auprès de la DGI.",
       ], [
         "La génération PDF/XML, l’émission et l’archivage sont inclus après activation par l’administrateur. Felexia est prêt pour la facture électronique au sens de ce parcours documentaire. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Les fonctions seront mises à jour à la publication des textes. ",

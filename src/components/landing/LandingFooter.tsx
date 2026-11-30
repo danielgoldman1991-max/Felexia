@@ -7,7 +7,7 @@ import styles from "./public-footer.module.css";
 
 const discoverLinks = [
   { label: "ESSENTIEL", href: "/essentiel" },
-  { label: "Facturation", href: "/logiciel-facturation-maroc" },
+  { label: "Facturation et comptabilité", href: "/logiciel-facturation-maroc" },
   { label: "Facture électronique", href: "/facturation-electronique-maroc" },
   { label: "Déclaration TVA", href: "/declaration-tva-maroc" },
   { label: "Comptabilité", href: "/logiciel-comptabilite-maroc" },

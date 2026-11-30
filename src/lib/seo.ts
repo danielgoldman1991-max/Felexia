@@ -8,6 +8,12 @@ import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 /** SEO stays on the public www host; OAuth keeps its independent URL contract. */
 export const SEO_SITE_URL = PUBLIC_SITE_ORIGIN;
 export const SEO_CONTENT_UPDATED_AT = "2026-11-19";
+/** Public pages whose copy was substantively revised after the shared November content date. */
+export const PAGE_CONTENT_UPDATED_AT: Readonly<Record<string, string>> = {
+  "/": "2026-11-30",
+  "/logiciel-facturation-maroc": "2026-11-30",
+  "/logiciel-devis-facture-maroc": "2026-11-30",
+};
 export const SEO_DEFAULT_TITLE = "Logiciel de facturation et gestion Maroc | Felexia";
 export const SEO_DEFAULT_DESCRIPTION =
   "Logiciel de facturation et gestion PME au Maroc : factures, journaux et déclaration TVA (export XML SIMPL-TVA). ESSENTIEL à 99 MAD HT/mois, essai 15 jours.";
@@ -173,9 +179,15 @@ export function getSoftwareApplicationStructuredData() {
     inLanguage: "fr",
     description: `${SEO_DEFAULT_DESCRIPTION} ${trial} PRO est disponible uniquement sur devis.`,
     publisher: { "@id": `${home}#organization` },
+    // Real screenshots from the demo company (fictitious data), already published in the TVA tutorial.
+    screenshot: [
+      canonicalUrl("/images/guides/tva/tuto-tva-03-fiche-if-ice.webp"),
+      canonicalUrl("/images/guides/tva/tuto-tva-07-detail-declaration.webp"),
+    ],
     featureList: [
       "ESSENTIEL : ventes, achats, clients, fournisseurs, factures et règlements",
       "ESSENTIEL : journaux comptables, déclaration de TVA et export XML SIMPL-TVA (dépôt par l’entreprise sur SIMPL)",
+      "ESSENTIEL : factures avec ICE, IF et RC, numérotation continue et avoirs",
       "Facturation électronique PDF/XML et archivage inclus",
       "PRO sur devis : devis, stock, comptabilité étendue, paie et RH préparatoires",
     ],
