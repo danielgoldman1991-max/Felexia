@@ -105,11 +105,11 @@ export const PRICING_FAQS: readonly PublicFaqItem[] = [
   },
   {
     question: `Que se passe-t-il à la fin des ${DEFAULT_TRIAL_DURATION_LABEL} ?`,
-    answer: "Rien n’est prélevé, puisque aucune carte n’a été demandée. L’espace passe en consultation : vos données restent lisibles et exportables. Pour continuer à créer ou modifier des opérations, souscrivez ESSENTIEL depuis Paramètres > Abonnement.",
+    answer: "Rien n’est prélevé, puisque aucune carte n’a été demandée. Pour continuer à utiliser ESSENTIEL, vous choisissez le mensuel ou l’annuel et vous activez votre abonnement avec nous. Sans abonnement, l’accès peut être suspendu (conditions générales, article 7) ; vos données restent rattachées à votre entreprise.",
   },
   {
     question: "Comment se fait le paiement ?",
-    answer: "En ligne, depuis Paramètres > Abonnement dans votre espace. Le paiement est traité par Stripe, prestataire de paiement indiqué dans les conditions générales (article 8). Pour PRO, les modalités de paiement sont précisées dans le devis.",
+    answer: `À la fin de l’essai, vous choisissez le mensuel (${price} MAD HT/mois) ou l’annuel (${yearly} MAD HT/an). Pour activer votre abonnement, écrivez-nous sur WhatsApp au +212 6 14 50 50 90 ou à contact@felexia.pro : nous vous envoyons le moyen de paiement. Pour PRO, les modalités de paiement sont précisées dans le devis.`,
   },
   {
     question: "Puis-je passer d’ESSENTIEL à PRO ?",
