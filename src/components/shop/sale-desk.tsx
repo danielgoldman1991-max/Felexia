@@ -297,7 +297,7 @@ export function SaleDesk({
       setPayments([]);
       setCartOpen(false);
       setReceiptHref(status === "paid" && result.ticketId ? `/boutique/impression/${result.ticketId}/${result.invoiceNumber ? "facture" : "ticket"}?auto=1` : null);
-      setMessage(t(locale, status === "held" ? "sale.held" : status === "quoted" ? "sale.quoted" : "sale.paid"));
+      setMessage(result.warning || t(locale, status === "held" ? "sale.held" : status === "quoted" ? "sale.quoted" : "sale.paid"));
     } catch {
       const queued = mergeOfflineQueue(readQueue(organizationId), { clientKey: payload.clientKey, payload, createdAt: new Date().toISOString() });
       window.localStorage.setItem(queueKey(organizationId), JSON.stringify(queued));

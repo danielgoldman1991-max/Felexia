@@ -10,7 +10,7 @@ import { createShopTable, deleteShopTable, renameShopTable, saveOpenTab, sendSho
 
 export type FloorTable = { id: string; zone: string; name: string; status: string; serverName: string | null; lines: { description: string; quantityMilli: number }[] };
 
-export function FloorBoard({ tables }: { tables: FloorTable[] }) {
+export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canManage: boolean }) {
   const locale = useShopLocale();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
@@ -23,11 +23,11 @@ export function FloorBoard({ tables }: { tables: FloorTable[] }) {
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{t(locale, "floor.link")}</h1>
       {message ? <p className={`rounded border px-3 py-2 text-sm font-semibold ${tone === "err" ? "border-[var(--danger)] text-[var(--danger)]" : "border-[var(--primary)] text-[var(--primary)]"}`} role="status">{message}</p> : null}
-      <form className="flex flex-wrap items-end gap-2" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); const result = await createShopTable(String(form.get("zone") ?? "salle"), String(form.get("name") ?? "")); show(result, "floor.created"); if (result.ok) event.currentTarget.reset(); }}>
+      {canManage ? <form className="flex flex-wrap items-end gap-2" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); const result = await createShopTable(String(form.get("zone") ?? "salle"), String(form.get("name") ?? "")); show(result, "floor.created"); if (result.ok) event.currentTarget.reset(); }}>
         <label className="text-sm">Zone<select name="zone" className="mt-1 block h-12 rounded border border-[var(--border)] px-2"><option value="salle">Salle</option><option value="terrasse">Terrasse</option><option value="lounge">Lounge</option></select></label>
         <label className="text-sm">Nom<input name="name" required className="mt-1 block h-12 rounded border border-[var(--border)] px-2" /></label>
         <button className="inline-flex h-12 items-center gap-2 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit"><Plus className="h-4 w-4" aria-hidden="true" />Créer</button>
-      </form>
+      </form> : null}
       {(["salle", "terrasse", "lounge"] as const).map((zone) => (
         <section key={zone} className="space-y-2">
           <h2 className="font-semibold capitalize">{zone}</h2>
@@ -39,11 +39,11 @@ export function FloorBoard({ tables }: { tables: FloorTable[] }) {
                   <span className="text-xs">{table.status === "free" ? "Libre" : table.status === "occupied" ? "Occupée" : "À encaisser"}</span>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{table.lines.length} article{table.lines.length > 1 ? "s" : ""}{table.serverName ? ` · ${table.serverName}` : ""}</p>
-                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => void saveOpenTab(table.id, "").then(() => router.push(`/boutique?table=${table.id}`))}>{t(locale, "floor.open")}</button>
-                <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); const result = await renameShopTable(table.id, String(new FormData(event.currentTarget).get("name") ?? "")); show(result, "floor.renamed"); }}>
+                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => void saveOpenTab(table.id, "").then((result) => { if (!result.ok) { show(result, "floor.open" as "floor.created"); return; } router.push(`/boutique?table=${table.id}`); })}>{t(locale, "floor.open")}</button>
+                {canManage ? <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); const result = await renameShopTable(table.id, String(new FormData(event.currentTarget).get("name") ?? "")); show(result, "floor.renamed"); }}>
                   <input name="name" defaultValue={table.name} className="h-12 min-w-0 flex-1 rounded border border-[var(--border)] px-2 text-sm" />
                   <button className="h-12 rounded border border-[var(--border)] px-3 text-sm" type="submit">OK</button>
-                </form>
+                </form> : null}
                 <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); const target = String(new FormData(event.currentTarget).get("target") ?? ""); const result = await transferShopTable(table.id, target); show(result, "floor.moved"); }}>
                   <select name="target" className="h-12 min-w-0 flex-1 rounded border border-[var(--border)] px-2 text-sm">{tables.filter((item) => item.id !== table.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
                   <button className="h-12 rounded border border-[var(--border)] px-3 text-sm" type="submit">Fusion</button>
@@ -52,7 +52,7 @@ export function FloorBoard({ tables }: { tables: FloorTable[] }) {
                   <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "kitchen", "", table.lines).then((result) => show(result, "floor.sent"))}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button>
                   <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "bar", "", table.lines).then((result) => show(result, "floor.sent"))}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button>
                 </div>
-                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-red-600 text-sm font-semibold text-white" onClick={() => void deleteShopTable(table.id).then((result) => show(result, "floor.deleted"))}><Trash2 className="h-4 w-4" aria-hidden="true" />Supprimer</button>
+                {canManage ? <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-red-600 text-sm font-semibold text-white" onClick={() => void deleteShopTable(table.id).then((result) => show(result, "floor.deleted"))}><Trash2 className="h-4 w-4" aria-hidden="true" />Supprimer</button> : null}
               </article>
             ))}
           </div>

@@ -23,6 +23,7 @@ export type ShopTicketPayload = {
 export type ShopCheckoutResult = {
   ok: boolean;
   error?: string;
+  warning?: string;
   ticketId?: string;
   number?: string | null;
   invoiceNumber?: string | null;

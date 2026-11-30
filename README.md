@@ -8,7 +8,7 @@ La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. 
 
 `supabase/migrations/157_shop_function_search_path.sql` fixe `search_path = public, app_private` sur `shop_guard_ticket`, `shop_guard_child` et `shop_round_div`. Elle est testée en local et n'est pas appliquée en production.
 
-`supabase/migrations/158_shop_product_images.sql` ajoute la photo produit et le dépôt `shop-product-images`. Elle est appliquée en production. `supabase/migrations/159_shop_product_image_read.sql` limite la lecture API aux membres actifs de l'entreprise ; le dépôt reste public pour qu'une URL connue s'affiche sans lister le dossier. La 159 et la 160 sont appliquées en production. `161_shop_staff_floor.sql` et `162_shop_floor_catalog.sql` sont appliquées. `163_shop_pin_lock_minutes.sql` ajoute le nombre de minutes restantes au message `SHOP_PIN_LOCKED`, sans changer la signature de `shop_verify_pin`. Elle n'est pas appliquée.
+`supabase/migrations/158_shop_product_images.sql` ajoute la photo produit et le dépôt `shop-product-images`. Elle est appliquée en production. `supabase/migrations/159_shop_product_image_read.sql` limite la lecture API aux membres actifs de l'entreprise ; le dépôt reste public pour qu'une URL connue s'affiche sans lister le dossier. La 159 et la 160 sont appliquées en production. `161_shop_staff_floor.sql` et `162_shop_floor_catalog.sql` sont appliquées. `163_shop_pin_lock_minutes.sql` est appliquée. `164_shop_business_type_and_tables.sql` enregistre le type de commerce par `shop_save_business_type` et réserve la création des tables aux administrateurs et aux gérants. Elle n'est pas appliquée.
 
 Deux limites de conception :
 
