@@ -18,6 +18,7 @@ export type DeskProduct = {
   trackStock: boolean;
   stockMilli: number;
   low: boolean;
+  category: string | null;
 };
 
 export type DeskCustomer = {
@@ -73,7 +74,7 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
   return error?.code === "42P01" || error?.code === "PGRST205" || /shop_|product_variants|schema cache/i.test(message);
 }
 
-const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate)";
+const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate), category:category_id(name)";
 
 async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
   const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
@@ -143,6 +144,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       imageUrl: imageUrlOf(product, org, product.id),
       trackStock: Boolean(product.track_stock),
       low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
+      category: relation(product.category as { name: string } | { name: string }[] | null)?.name ?? null,
     };
     if (ownVariants.length === 0) {
       deskProducts.push({

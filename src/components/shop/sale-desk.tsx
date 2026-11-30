@@ -72,6 +72,7 @@ export function SaleDesk({
 }) {
   const locale = useShopLocale();
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
   const [lines, setLines] = useState<CartLine[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [discount, setDiscount] = useState("0");
@@ -94,7 +95,9 @@ export function SaleDesk({
     checkoutRef.current = onCheckout;
   }, [onCheckout]);
   const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: Number(discount.replace(",", ".")) || 0 }), [lines, pricesIncludeTax, discount]);
+  const categories = [...new Set(catalog.map((product) => product.category).filter((name): name is string => Boolean(name)))];
   const visible = catalog.filter((product) => {
+    if (category && product.category !== category) return false;
     const needle = query.trim().toLowerCase();
     if (!needle) return true;
     return [product.name, product.sku, product.barcode].some((value) => value?.toLowerCase().includes(needle));
@@ -163,7 +166,7 @@ export function SaleDesk({
     if (preview) {
       const local: DeskProduct = {
         key: unknownCode, productId: unknownCode, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false,
+        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false, category: null,
       };
       setCatalog((current) => [...current, local]);
       addProduct(local);
@@ -178,7 +181,7 @@ export function SaleDesk({
     }
     const created: DeskProduct = {
       key: result.id, productId: result.id, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false,
+      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false, category: null,
     };
     setCatalog((current) => [...current, created]);
     addProduct(created);
@@ -192,7 +195,11 @@ export function SaleDesk({
       setMessage(t(locale, "sale.empty"));
       return;
     }
-    const parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: parseMad(payment.amount) ?? 0, reference: null }));
+    let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: parseMad(payment.amount) ?? 0, reference: null }));
+    if (status === "paid" && customerId) {
+      const gap = Math.abs(priced.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
+      if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
+    }
     if (status === "paid") {
       const settlement = settlePayments(priced.totalCentimes, parsedPayments.map(({ method, amountCentimes }) => ({ method, amountCentimes })), Boolean(customerId));
       if (!settlement.ok) {
@@ -271,14 +278,16 @@ export function SaleDesk({
           {settingsHref ? <> · <Link className="font-semibold text-[var(--primary)]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}
         </p>
         <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} />
-        {message ? <p className="text-sm font-semibold" role="status">{message} {receiptHref ? <Link className="text-[var(--primary)]" href={receiptHref}>{t(locale, "sale.print")}</Link> : null}</p> : null}
+        {message ? <p className="text-sm font-semibold" role="status">{message} {receiptHref ? <Link className="text-[var(--primary)]" href={receiptHref}>{t(locale, "sale.print")}</Link> : null} {receiptHref ? <a className="ms-2 text-[var(--primary)]" href={`https://wa.me/?text=${encodeURIComponent(`${message}\n${typeof window === "undefined" ? "" : window.location.origin}${receiptHref}`)}`} target="_blank" rel="noreferrer">{t(locale, "sale.share")}</a> : null}</p> : null}
         <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" />
+        {categories.length > 0 ? <div className="flex gap-2 overflow-x-auto">{[{ id: "", label: t(locale, "sale.all") }, ...categories.map((name) => ({ id: name, label: name }))].map((item) => <button key={item.id || "all"} type="button" className={`min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold ${category === item.id ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}`} onClick={() => setCategory(item.id)}>{item.label}</button>)}</div> : null}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
             <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
               <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
               <span className="mt-2 block font-semibold text-[var(--foreground)]">{product.name}</span>
               <span className="mt-1 block text-sm text-[var(--primary)]">{formatCentimes(product.priceCentimes, locale)}</span>
+              {product.trackStock && product.stockMilli > 0 && product.stockMilli <= 3000 ? <span className="mt-1 block text-xs font-semibold text-[var(--warning,#b45309)]">{t(locale, "sale.few")} {product.stockMilli / 1000}</span> : null}
               {product.low ? <span className="mt-1 block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}
             </button>
           ))}
@@ -321,6 +330,7 @@ export function SaleDesk({
           ))}
         </div>
         <button type="button" className="mt-2 text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
+        {payments.some((payment) => payment.method === "cash") ? <div className="mt-2 flex flex-wrap gap-2">{[20, 50, 100, 200].map((note) => <button key={note} type="button" className="min-h-12 min-w-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => setPayments((current) => current.map((item) => item.method === "cash" ? { ...item, amount: String(note) } : item))}>{note}</button>)}<span className="self-center text-sm">{t(locale, "sale.change")} {formatCentimes(Math.max((parseMad(payments.find((payment) => payment.method === "cash")?.amount ?? "") ?? 0) - due, 0), locale)}</span></div> : null}
         <ul className="mt-2 space-y-2">
           {payments.map((payment, index) => (
             <li key={`${payment.method}-${index}`} className="flex gap-2">

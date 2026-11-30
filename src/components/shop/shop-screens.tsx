@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
+import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
@@ -103,6 +103,7 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.name")} name="name" />
           <Field label={t(locale, "product.sku")} name="sku" />
           <Field label={t(locale, "product.barcode")} name="barcode" />
+          <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button>
           <Field label={t(locale, "product.price")} name="price" />
           <Field label={t(locale, "product.cost")} name="cost" />
           <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />
@@ -167,6 +168,7 @@ export function ProductTable({ products, organizationId, pricesIncludeTax = true
                 <Field label={t(locale, "product.price")} name="price" defaultValue={(product.priceCentimes / 100).toFixed(2)} />
                 <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
                 <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} />
+                <button type="button" className="h-11 self-end rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement && !input.value) input.value = suggestEan13(product.productId); }}>{t(locale, "product.ean")}</button>
                 <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
                 <label className="text-sm">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
                 <button className="h-11 rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "product.save")}</button>

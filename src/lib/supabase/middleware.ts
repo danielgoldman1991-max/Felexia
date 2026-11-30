@@ -33,7 +33,7 @@ export async function updateSession(request: NextRequest) {
   // The public home must not initialize Auth: an expired cookie can otherwise
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/" || pathname.startsWith("/boutique/apercu") || pathname === "/boutique/manifest.webmanifest") return supabaseResponse;
+  if (pathname === "/" || pathname.startsWith("/boutique/apercu") || pathname.startsWith("/boutique/demo") || pathname === "/boutique/manifest.webmanifest") return supabaseResponse;
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
