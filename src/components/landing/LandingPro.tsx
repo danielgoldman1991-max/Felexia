@@ -1,5 +1,5 @@
 import { ProGuideCta } from "@/components/marketing/ProGuideCta";
-import { getProQuoteHref, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
+import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Boxes, Check, PackageCheck, ShoppingCart, UsersRound } from "lucide-react";
 import "./landing-pro.css";
@@ -29,7 +29,7 @@ export function LandingPro() {
                 </article>
               ))}
             </div>
-            <a href={getProQuoteHref()} className="pro-suite-quote fx-pro-quote">Demander un devis PRO <ArrowUpRight size={17} aria-hidden="true" /></a>
+            <a href={PRO_QUOTE_FORM_PATH} className="pro-suite-quote fx-pro-quote">Demander un devis PRO <ArrowUpRight size={17} aria-hidden="true" /></a>
             <a className="pro-suite-whatsapp" href={getProWhatsAppHref()} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
             <p className="pro-suite-links"><Link href="/logiciel-gestion-stock-maroc">Gestion de stock</Link> · <Link href="/logiciel-paie-maroc">Paie CNSS</Link> · <Link href="/logiciel-devis-facture-maroc">Devis et factures</Link></p>
           </div>

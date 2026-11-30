@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ProGuideCta } from "@/components/marketing/ProGuideCta";
 import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
 import { filterPubliclyAvailablePlans, isPlanQuoteOnly } from "@/lib/subscriptions/commercial-offers";
-import { getProQuoteHref, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
+import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import "./landing-conversion.css";
 
@@ -65,7 +65,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
                 <p className="conversion-plan-description">{isPro ? "Devis, stock, achats et paie, en plus du socle ESSENTIEL. La déclaration TVA est déjà incluse." : "Facturation, journaux et déclaration TVA (export XML SIMPL-TVA). Les devis sont dans PRO."}</p>
                 <div className="conversion-price-amount" aria-live="polite" aria-atomic="true">{isPro ? <strong>Sur devis</strong> : <><strong>{formatPrice(yearly ? plan.yearlyPrice : plan.monthlyPrice)}</strong><span> HT MAD <span>/{yearly ? "an" : "mois"}</span></span></>}</div>
                 <p className="conversion-price-caption">{isPro ? "Aucun prix public. La proposition se fait avec l’équipe." : yearly ? `Soit 12 × ${formatPrice(plan.monthlyPrice)} MAD HT, sans remise.` : "Facturé chaque mois. L’annuel est le même tarif, sans remise."}</p>
-                <Link href={isPro ? getProQuoteHref() : "/login?mode=register"} className={`marketing-button ${isPro ? "conversion-pro-button fx-pro-quote" : "marketing-button-primary"} conversion-price-button`}>{isPro ? "Demander un devis PRO" : "Essayer gratuitement"} <ArrowRight size={17} aria-hidden="true" /></Link>
+                <Link href={isPro ? PRO_QUOTE_FORM_PATH : "/login?mode=register"} className={`marketing-button ${isPro ? "conversion-pro-button fx-pro-quote" : "marketing-button-primary"} conversion-price-button`}>{isPro ? "Demander un devis PRO" : "Essayer gratuitement"} <ArrowRight size={17} aria-hidden="true" /></Link>
                 {isPro ? <a className="conversion-whatsapp" href={getProWhatsAppHref()}>Écrire sur WhatsApp</a> : null}
                 <p className="conversion-no-card">{isPro ? <Mail size={14} aria-hidden="true" /> : <CreditCard size={14} aria-hidden="true" />} {isPro ? "L’e-mail reste possible, WhatsApp aussi" : `${DEFAULT_TRIAL_DURATION_LABEL} · sans carte bancaire`}</p>
                 <div className="conversion-included-heading">{isPro ? "Tout ESSENTIEL, et plus loin" : "Inclus dans ESSENTIEL"}</div>

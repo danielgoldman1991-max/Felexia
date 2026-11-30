@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, Check, FileCheck2, Plus } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { ProGuideCta } from "@/components/marketing/ProGuideCta";
+import { ProQuoteForm } from "@/components/marketing/ProQuoteForm";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { MobileTrialBar } from "@/components/landing/MobileTrialBar";
 import { TrialHeroCta } from "@/components/landing/TrialHeroCta";
@@ -27,6 +28,8 @@ export type ProductOfferContent = {
   ctaHref: string;
   ctaNote: string;
   contactEmail?: string;
+  /** PRO only: renders the quote request form (section #demande-devis). */
+  quoteForm?: { whatsappHref: string; mailtoHref: string; email: string };
   featureHeading: string;
   featureIntroduction: string;
   features: readonly (TextItem & { points: readonly string[] })[];
@@ -168,6 +171,20 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
           </div>
         </section>
 
+        {content.quoteForm ? (
+          <section id="demande-devis" className={styles.section} aria-labelledby="demande-devis-titre" style={{ scrollMarginTop: 96 }}>
+            <div className="marketing-container">
+              <div className={styles.sectionHeading}>
+                <p className="marketing-eyebrow">Demande de devis PRO</p>
+                <h2 id="demande-devis-titre">Décrivez votre entreprise, nous préparons votre proposition.</h2>
+                <p>Votre demande arrive directement à l’équipe Felexia. Nous vous recontactons pour préciser le périmètre de PRO.</p>
+              </div>
+              <div style={{ maxWidth: 760 }}>
+                <ProQuoteForm whatsappHref={content.quoteForm.whatsappHref} mailtoHref={content.quoteForm.mailtoHref} email={content.quoteForm.email} />
+              </div>
+            </div>
+          </section>
+        ) : null}
         {content.name === "PRO" ? <div className="marketing-container"><ProGuideCta /></div> : null}
         <section className={styles.nextSection} aria-labelledby="offer-next-title">
           <div className="marketing-container">

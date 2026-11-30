@@ -1,7 +1,7 @@
 import { ProductOfferPage, type ProductOfferContent } from "@/components/landing/ProductOfferPage";
 import { createPublicMetadata } from "@/lib/seo";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
-import { getProQuoteHref } from "@/lib/subscriptions/quote-contact";
+import { getProQuoteHref, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 
@@ -27,9 +27,14 @@ const content: ProductOfferContent = {
     { label: "Stockage", value: plan.limits.storageMb / 1024 + " Go" },
   ],
   ctaLabel: "Demander un devis PRO",
-  ctaHref: getProQuoteHref(),
-  ctaNote: "Ce bouton ouvre un brouillon dans votre messagerie. Envoyez votre message pour transmettre votre demande à l’équipe Felexia.",
+  ctaHref: "#demande-devis",
+  ctaNote: "Un court formulaire transmet votre demande à l’équipe Felexia. WhatsApp et e-mail restent disponibles.",
   contactEmail: LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro",
+  quoteForm: {
+    whatsappHref: getProWhatsAppHref(),
+    mailtoHref: getProQuoteHref(),
+    email: LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro",
+  },
   featureHeading: "Ventes, achats, stock et comptabilité au même endroit.",
   featureIntroduction: "PRO prolonge la gestion quotidienne avec des parcours commerciaux et des outils de pilotage. Le devis précise les fonctions utilisables et le périmètre de votre mise en place.",
   features: [
@@ -84,7 +89,7 @@ const content: ProductOfferContent = {
     { question: "PRO comprend-il les fonctions ESSENTIEL ?", answer: "Oui. Le suivi courant des ventes, achats, clients, fournisseurs, règlements et trésorerie reste inclus. PRO ajoute les fonctions avancées prévues au devis, avec jusqu’à " + plan.limits.users + " utilisateurs pour votre entreprise." },
     { question: "La paie et la TVA peuvent-elles être utilisées sans validation professionnelle ?", answer: "Non. Ces fonctions servent à préparer et contrôler des données. Elles ne remplacent pas la validation de votre expert-comptable, de votre conseil fiscal ou de votre conseil social. Les déclarations officielles (DGI, CNSS) restent déposées par vous ou votre conseil." },
     { question: "Comment préparer une demande de devis utile ?", answer: "Indiquez les métiers concernés, le nombre d’utilisateurs et les parcours prioritaires : par exemple devis et livraisons, achats et réceptions, stock, suivi comptable ou dossiers du personnel. Notre équipe vous aide à cadrer le périmètre disponible." },
-    { question: "Puis-je essayer PRO avec l’essai gratuit de " + DEFAULT_TRIAL_DURATION_LABEL + " ?", answer: "L’essai public gratuit concerne uniquement ESSENTIEL. Pour découvrir les parcours PRO et discuter d’une démonstration adaptée, contactez notre équipe. L’ouverture de votre messagerie ne transmet pas encore de demande : vous devez envoyer votre message." },
+    { question: "Puis-je essayer PRO avec l’essai gratuit de " + DEFAULT_TRIAL_DURATION_LABEL + " ?", answer: "L’essai public gratuit concerne uniquement ESSENTIEL. Pour découvrir les parcours PRO et discuter d’une démonstration adaptée, envoyez le formulaire de demande de devis de cette page : il arrive directement à notre équipe. WhatsApp et e-mail restent possibles." },
     { question: "PRO convient-il à une PME de négoce ou de services ?", answer: "Pour le négoce, présentez vos besoins de devis, commandes, livraisons, achats et mouvements de stock. Pour les services, précisez vos étapes commerciales et votre suivi des règlements. Nous vérifions avec vous les parcours disponibles avant de définir votre projet." },
   ],
   nextHeading: "Parlons des besoins de votre entreprise.",
