@@ -7,6 +7,7 @@ import {
   formatCentimes,
   inferProductTaxRate,
   isRtl,
+  shopProductImageUrl,
   priceTicket,
   productInitials,
   productTileHue,
@@ -17,7 +18,7 @@ import {
   type ShopTicketPayload,
 } from "../../packages/shop-core/src/index";
 import { printerStatus, ticketBytes } from "./src/printer";
-import { shopSupabase, shopSupabaseConfigured } from "./src/supabase";
+import { shopSupabase, shopSupabaseConfigured, shopSupabaseUrl } from "./src/supabase";
 
 type Product = { id: string; name: string; barcode: string | null; priceCentimes: number; taxRate: number; imageUrl: string | null };
 
@@ -62,8 +63,8 @@ export default function App() {
       return;
     }
     setSession(true);
-    const withPhoto = await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, shop_image_url, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40);
-    const data = withPhoto.error && /shop_image_url|column/i.test(withPhoto.error.message)
+    const withPhoto = await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, shop_image_path, shop_image_url, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40);
+    const data = withPhoto.error && /shop_image_(path|url)|column/i.test(withPhoto.error.message)
       ? (await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40)).data
       : withPhoto.data;
     if (data?.length) {
@@ -76,7 +77,12 @@ export default function App() {
           barcode: row.barcode,
           priceCentimes: Math.round(Number(row.sale_price_ttc) * 100),
           taxRate: linked != null && Number.isFinite(linked) ? linked : inferProductTaxRate(Number(row.sale_price_ht), Number(row.sale_price_ttc), [20, 10, 0]),
-          imageUrl: "shop_image_url" in row && typeof row.shop_image_url === "string" ? row.shop_image_url : null,
+          imageUrl: shopProductImageUrl({
+            supabaseUrl: shopSupabaseUrl,
+            productId: row.id,
+            path: "shop_image_path" in row && typeof row.shop_image_path === "string" ? row.shop_image_path : null,
+            storedUrl: "shop_image_url" in row && typeof row.shop_image_url === "string" ? row.shop_image_url : null,
+          }),
         };
       }));
     }

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { creditBalance, inferProductTaxRate, madToCentimes, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+import { creditBalance, inferProductTaxRate, madToCentimes, shopProductImageUrl, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+import { getEnv } from "@/lib/env";
 
 export type DeskProduct = {
   key: string;
@@ -75,16 +76,26 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
 const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate)";
 
 async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
-  const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+  const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
   if (!withImage.error) return withImage;
-  if (!/shop_image_url|column/i.test(withImage.error.message)) return withImage;
+  if (!/shop_image_(path|url)|column/i.test(withImage.error.message)) return withImage;
   return supabase.from("products").select(PRODUCT_COLUMNS).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
 }
 
-function imageUrlOf(product: object): string | null {
-  if (!("shop_image_url" in product)) return null;
-  const value = product.shop_image_url;
+function textField(product: object, key: "shop_image_path" | "shop_image_url"): string | null {
+  if (!(key in product)) return null;
+  const value = (product as Record<string, unknown>)[key];
   return typeof value === "string" && value ? value : null;
+}
+
+function imageUrlOf(product: object, organizationId: string, productId: string): string | null {
+  return shopProductImageUrl({
+    supabaseUrl: getEnv().supabaseUrl,
+    organizationId,
+    productId,
+    path: textField(product, "shop_image_path"),
+    storedUrl: textField(product, "shop_image_url"),
+  });
 }
 
 function relation<T>(value: T | T[] | null | undefined): T | null {
@@ -129,7 +140,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       unit: unit?.symbol ?? null,
       costCentimes: madToCentimes(product.purchase_price_ht),
       taxRate: rate,
-      imageUrl: imageUrlOf(product),
+      imageUrl: imageUrlOf(product, org, product.id),
       trackStock: Boolean(product.track_stock),
       low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
     };

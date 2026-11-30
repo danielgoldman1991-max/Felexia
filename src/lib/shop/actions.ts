@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireSupabasePublicEnv } from "@/lib/env";
 import { requireActiveWorkspace } from "@/lib/auth";
 import {
   isShopOwnerRole,
   isShopProductImagePath,
   isShopSellerRole,
+  shopProductImageUrl,
   parseMad,
   parseProductCsv,
   roundDiv,
@@ -135,16 +137,17 @@ export async function setShopProductImage(productId: string, path: string): Prom
   const supabase = await createClient();
   const { data: owned } = await supabase.from("products").select("id").eq("id", productId).eq("organization_id", workspace.organization.id).maybeSingle();
   if (!owned) return { ok: false, error: "Produit introuvable." };
-  const { data: publicUrl } = supabase.storage.from("shop-product-images").getPublicUrl(path);
+  const imageUrl = shopProductImageUrl({ supabaseUrl: requireSupabasePublicEnv().supabaseUrl, organizationId: workspace.organization.id, productId, path });
+  if (!imageUrl) return { ok: false, error: "Photo invalide." };
   const { error: updateError } = await supabase.from("products").update({
     shop_image_path: path,
-    shop_image_url: publicUrl.publicUrl,
+    shop_image_url: imageUrl,
     updated_at: new Date().toISOString(),
   }).eq("id", productId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La photo n'a pas été enregistrée.");
   revalidatePath("/boutique/produits");
   revalidatePath("/boutique");
-  return { ok: true, url: publicUrl.publicUrl };
+  return { ok: true, url: imageUrl };
 }
 
 export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {

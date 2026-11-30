@@ -24,6 +24,7 @@ import {
   priceTicket,
   roundDiv,
   shopErrorKey,
+  shopProductImageUrl,
   settlePayments,
   shopDictionaries,
   stockValue,
@@ -137,6 +138,13 @@ const product = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 assert.equal(isShopProductImagePath(org, `organizations/${org}/${product}.jpg`), true);
 assert.equal(isShopProductImagePath(org, `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg`), false);
 assert.equal(productInitials("Café grain"), "CG");
+const storage = "https://abcd.supabase.co";
+const photoPath = `organizations/${org}/${product}.jpg`;
+const photoUrl = `${storage}/storage/v1/object/public/shop-product-images/${photoPath}`;
+assert.equal(shopProductImageUrl({ supabaseUrl: storage, organizationId: org, productId: product, path: photoPath, storedUrl: "https://evil.example/photo.jpg" }), photoUrl);
+assert.equal(shopProductImageUrl({ supabaseUrl: storage, organizationId: org, productId: product, storedUrl: photoUrl }), photoUrl);
+assert.equal(shopProductImageUrl({ supabaseUrl: storage, organizationId: org, productId: product, storedUrl: "https://evil.example/storage/v1/object/public/shop-product-images/" + photoPath }), null);
+assert.equal(shopProductImageUrl({ supabaseUrl: storage, organizationId: org, productId: product, path: `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg` }), null);
 assert.deepEqual(Object.keys(shopDictionaries.fr).sort(), Object.keys(shopDictionaries.ar).sort());
 
 console.log("Felexia Shop : prix, crédit, clôture, import, file hors ligne, ESC/POS et FR/AR vérifiés.");

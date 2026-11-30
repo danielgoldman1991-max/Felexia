@@ -159,6 +159,48 @@ export function isShopProductImagePath(organizationId: string, path: string): bo
   return Boolean(match && match[1] === organizationId);
 }
 
+export const SHOP_PRODUCT_IMAGE_BUCKET = "shop-product-images";
+
+function storageOrigin(supabaseUrl: string): string | null {
+  try {
+    const url = new URL(supabaseUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.username || url.password || url.search || url.hash) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function shopImageObjectPath(path: string, organizationId?: string | null, productId?: string | null): string | null {
+  const clean = path.split("?")[0]?.split("#")[0] ?? "";
+  const match = SHOP_IMAGE_PATH.exec(clean);
+  if (!match) return null;
+  if (organizationId && match[1].toLowerCase() !== organizationId.toLowerCase()) return null;
+  if (productId && match[2].toLowerCase() !== productId.toLowerCase()) return null;
+  return `organizations/${match[1]}/${match[2]}.${match[3].toLowerCase()}`;
+}
+
+/** Build a public Storage URL for a shop photo. A stored URL is used only when it belongs to this project and this bucket. */
+export function shopProductImageUrl(input: {
+  supabaseUrl: string;
+  organizationId?: string | null;
+  productId?: string | null;
+  path?: string | null;
+  storedUrl?: string | null;
+}): string | null {
+  const origin = storageOrigin(input.supabaseUrl);
+  if (!origin) return null;
+  const prefix = `${origin}/storage/v1/object/public/${SHOP_PRODUCT_IMAGE_BUCKET}/`;
+  let objectPath = input.path ? shopImageObjectPath(input.path, input.organizationId, input.productId) : null;
+  if (!objectPath && input.storedUrl?.startsWith(prefix)) {
+    let remainder = input.storedUrl.slice(prefix.length);
+    try { remainder = decodeURIComponent(remainder); } catch { return null; }
+    objectPath = shopImageObjectPath(remainder, input.organizationId, input.productId);
+  }
+  return objectPath ? `${prefix}${objectPath}` : null;
+}
+
 export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | null {
   if (message.includes("SHOP_SESSION")) return "close.noSession";
   if (message.includes("SHOP_CREDIT_LIMIT")) return "sale.limit";
