@@ -23,7 +23,7 @@ html .landing :is(
   text-transform: uppercase;
 }
 
-html .landing :is(.conversion-price-amount, .kpi-value, [data-amount]) {
+html .landing :is(.kpi-value, [data-amount]) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -74,14 +74,9 @@ html .landing .marketing-reading-progress > span {
   letter-spacing: 0;
 }
 
-/* Accueil : lien WhatsApp de la carte PRO lisible sur Brume (6,3:1 au lieu de la menthe). */
-.landing.felexia-home .conversion-price-card-pro .conversion-whatsapp {
-  color: var(--fx-bleu-felexia);
-}
-
 /* « Demander un devis PRO » : un seul bouton, deux variantes de la charte.
    - Fond clair : Nuit ERP, texte blanc (19,09:1).
-   - Fond sombre (section PRO, carte PRO sombre, bandeau final) : Lime, texte Nuit (14,9:1).
+   - Fond sombre (section PRO, bandeau final) : Lime, texte Nuit (14,9:1).
    Le bleu reste réservé à l'essai ESSENTIEL. */
 html .landing .fx-pro-quote {
   border-color: var(--fx-nuit-erp);
@@ -94,27 +89,16 @@ html .landing .fx-pro-quote:hover {
   background: var(--fx-marine-logo);
   color: var(--fx-blanc);
 }
-html .landing :is(.pro-suite, .conversion-price-card-pro, .fx-dark-zone) .fx-pro-quote {
+html .landing :is(.pro-suite, .fx-dark-zone) .fx-pro-quote {
   border-color: var(--fx-lime);
   background: var(--fx-lime);
   color: var(--fx-nuit-erp);
 }
-html .landing :is(.pro-suite, .conversion-price-card-pro, .fx-dark-zone) .fx-pro-quote:hover {
+html .landing :is(.pro-suite, .fx-dark-zone) .fx-pro-quote:hover {
   border-color: var(--fx-lime-hover);
   background: var(--fx-lime-hover);
   color: var(--fx-nuit-erp);
 }
-/* Accueil : la carte PRO y est claire, donc variante Nuit. */
-html .landing.felexia-home .conversion-price-card-pro .fx-pro-quote {
-  border-color: var(--fx-nuit-erp);
-  background: var(--fx-nuit-erp);
-  color: var(--fx-blanc);
-}
-html .landing.felexia-home .conversion-price-card-pro .fx-pro-quote:hover {
-  border-color: var(--fx-marine-logo);
-  background: var(--fx-marine-logo);
-  color: var(--fx-blanc);
-}
-html .landing :is(.conversion-price-card-pro, .fx-dark-zone) .fx-pro-quote:focus-visible {
+html .landing .fx-dark-zone .fx-pro-quote:focus-visible {
   outline-color: var(--fx-lime);
 }

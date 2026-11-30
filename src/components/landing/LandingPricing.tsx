@@ -1,81 +1,96 @@
 "use client";
 
-import { ArrowRight, Check, CreditCard, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Check, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ProGuideCta } from "@/components/marketing/ProGuideCta";
 import { SUBSCRIPTION_PLANS } from "@/lib/subscriptions/plans";
 import { filterPubliclyAvailablePlans, isPlanQuoteOnly } from "@/lib/subscriptions/commercial-offers";
+import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
-import "./landing-conversion.css";
+import "./offer-pricing.css";
 
-const formatPrice = (value: number) => value.toLocaleString("fr-FR");
+const formatPrice = (value: number) => value.toLocaleString("fr-FR").replace(/\s/g, "\u00a0");
 const essentialFeatures = [
-  "Factures de vente, PDF, ICE et votre logo",
+  "Factures, avoirs et règlements, PDF avec votre logo et votre ICE",
+  "Factures et avoirs fournisseurs, reste à payer",
+  "Banque et caisse : comptes, mouvements, soldes",
+  "Journaux de vente, d’achat, de banque et de caisse",
   "Déclaration de TVA et export XML SIMPL-TVA",
-  "Facturation électronique PDF/XML et archivage",
-  "Règlements clients et journaux comptables",
-  "Jusqu’à 3 utilisateurs",
-  "Les devis, commandes et le stock sont dans PRO",
+  "Factures PDF/XML et archivage, prêt pour la facture électronique",
 ];
 const proFeatures = [
-  "Tout ESSENTIEL, TVA comprise",
-  "Devis, prospects, commandes et livraisons",
+  "Prospects, devis et commandes clients",
   "Bons de livraison et retours clients",
-  "Commandes et réceptions fournisseurs",
-  "Stock, emplacements et mouvements",
+  "Commandes fournisseurs et réceptions",
+  "Stock par emplacement et mouvements",
   "Plan comptable, grand livre et balance",
-  "Prévisions et rapprochement de trésorerie",
-  "Dossiers du personnel et paie CNSS",
+  "Rapprochement bancaire et prévisions de trésorerie",
+  "Fiches salariés, contrats et préparation de paie CNSS",
   "Gestion documentaire et tableaux de bord",
-  "Jusqu’à 25 utilisateurs",
 ];
 
+/**
+ * Offer cards, shared by the homepage (#pricing) and /pricing (`standalone`, where the title is the H1).
+ * PRO never shows an amount: it is quote-only. The ESSENTIEL toggle only changes the displayed cadence.
+ */
 export function LandingPricing({ standalone = false }: { standalone?: boolean }) {
   const [yearly, setYearly] = useState(false);
   const plans = [...filterPubliclyAvailablePlans(SUBSCRIPTION_PLANS)].sort((a, b) => a.sortOrder - b.sortOrder);
   const Heading = standalone ? "h1" : "h2";
   const PlanHeading = standalone ? "h2" : "h3";
+  const essentialPlan = plans.find((plan) => !isPlanQuoteOnly(plan.code)) ?? plans[0];
 
   return (
-    <section id="pricing" aria-labelledby="conversion-pricing-title" className="conversion-pricing">
-      <div className="marketing-container conversion-pricing-grid">
-        <div className="conversion-pricing-intro" data-reveal>
-          <p className="marketing-eyebrow">Deux offres, la même ambition</p>
-          <Heading id="conversion-pricing-title" className="marketing-section-title">{standalone ? <>Tarifs du logiciel de facturation{" "}<br />et de gestion au Maroc</> : <>ESSENTIEL à 99 MAD HT/mois.{" "}<br />Essai de {DEFAULT_TRIAL_DURATION_LABEL}, sans carte.</>}</Heading>
-          <p className="marketing-copy">{standalone ? "ESSENTIEL : factures, journaux et déclaration TVA. PRO : devis, stock et paie, sur devis." : "Facturez et préparez la TVA avec ESSENTIEL. Passez à PRO pour les devis, le stock et la paie."}</p>
-          <div className="conversion-trial-note">
-            <span className="conversion-trial-icon"><Sparkles size={21} aria-hidden="true" /></span>
-            <div><strong>{DEFAULT_TRIAL_DURATION_LABEL} d’essai ESSENTIEL.</strong><p>Découvrez votre espace gratuitement, sans carte bancaire. Pour PRO, échangeons sur votre projet.</p></div>
-          </div>
-          <div className="conversion-billing-toggle" data-yearly={yearly} role="group" aria-label="Période de facturation ESSENTIEL">
-            <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>Mensuel</button>
-            <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>Annuel</button>
-          </div>
-          <p className="conversion-pricing-aside">Vous hésitez entre les deux offres ? <a href="#contact">Parlons de votre activité <ArrowRight size={15} aria-hidden="true" /></a></p>
+    <section id="pricing" aria-labelledby="conversion-pricing-title" className={"fx-offers" + (standalone ? " fx-offers--page" : "")}>
+      <div className="marketing-container">
+        <div className="fx-offers__head">
+          <Heading id="conversion-pricing-title" className="fx-offers__title">{standalone ? "Tarifs du logiciel de facturation au Maroc" : `ESSENTIEL à ${formatPrice(essentialPlan.monthlyPrice)}\u00a0MAD\u00a0HT/mois, PRO sur devis`}</Heading>
+          <p className="fx-offers__lead">ESSENTIEL pour facturer, encaisser et déclarer la TVA. PRO ajoute les devis, le stock et la paie.</p>
         </div>
-        <div className="conversion-pricing-cards" data-reveal>
+        <div className="fx-offers__grid">
           {plans.map((plan) => {
             const isPro = isPlanQuoteOnly(plan.code);
             const features = isPro ? proFeatures : essentialFeatures;
+            const headingId = `conversion-plan-${plan.code}`;
             return (
-              <article key={plan.code} className={`conversion-price-card${isPro ? " conversion-price-card-pro" : ""}`} aria-labelledby={`conversion-plan-${plan.code}`}>
-                <div className="conversion-plan-topline"><PlanHeading id={`conversion-plan-${plan.code}`}>{plan.name}</PlanHeading><span className="conversion-plan-badge">{isPro ? "L’ERP complet" : "Votre gestion quotidienne"}</span></div>
-                <p className="conversion-plan-description">{isPro ? "Devis, stock, achats et paie, en plus du socle ESSENTIEL. La déclaration TVA est déjà incluse." : "Facturation, journaux et déclaration TVA (export XML SIMPL-TVA). Les devis sont dans PRO."}</p>
-                <div className="conversion-price-amount" aria-live="polite" aria-atomic="true">{isPro ? <strong>Sur devis</strong> : <><strong>{formatPrice(yearly ? plan.yearlyPrice : plan.monthlyPrice)}</strong><span> HT MAD <span>/{yearly ? "an" : "mois"}</span></span></>}</div>
-                <p className="conversion-price-caption">{isPro ? "Aucun prix public. La proposition se fait avec l’équipe." : yearly ? `Soit 12 × ${formatPrice(plan.monthlyPrice)} MAD HT, sans remise.` : "Facturé chaque mois. L’annuel est le même tarif, sans remise."}</p>
-                <Link href={isPro ? PRO_QUOTE_FORM_PATH : "/login?mode=register"} className={`marketing-button ${isPro ? "conversion-pro-button fx-pro-quote" : "marketing-button-primary"} conversion-price-button`}>{isPro ? "Demander un devis PRO" : "Essayer gratuitement"} <ArrowRight size={17} aria-hidden="true" /></Link>
-                {isPro ? <a className="conversion-whatsapp" href={getProWhatsAppHref()}>Écrire sur WhatsApp</a> : null}
-                <p className="conversion-no-card">{isPro ? <Mail size={14} aria-hidden="true" /> : <CreditCard size={14} aria-hidden="true" />} {isPro ? "L’e-mail reste possible, WhatsApp aussi" : `${DEFAULT_TRIAL_DURATION_LABEL} · sans carte bancaire`}</p>
-                <div className="conversion-included-heading">{isPro ? "Tout ESSENTIEL, et plus loin" : "Inclus dans ESSENTIEL"}</div>
-                <ul className="conversion-included-list">{features.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
-                <p className="conversion-plan-limits">{isPro ? "1 entreprise · Documents commerciaux sans plafond mensuel · 20 Go de stockage" : "1 entreprise · 500 documents commerciaux / mois · 1 Go de stockage"}</p>
-                {isPro ? <p className="conversion-plan-limits">Le devis précise les fonctions utilisables. Le détail des limites est dans le pied de page.</p> : null}
+              <article key={plan.code} className={"fx-plan" + (isPro ? " fx-plan--pro" : " fx-plan--main")} aria-labelledby={headingId}>
+                <div className="fx-plan__top">
+                  <PlanHeading id={headingId} className="fx-plan__name">{isPro ? "PRO" : "ESSENTIEL"}</PlanHeading>
+                  <span className="fx-plan__tag">{isPro ? `Jusqu’à ${plan.limits.users} utilisateurs` : `Essai ${DEFAULT_TRIAL_DURATION_LABEL} sans carte`}</span>
+                </div>
+                <p className="fx-plan__for">{isPro ? "Pour les PME qui gèrent des devis, du stock ou une équipe." : "Pour facturer, suivre les règlements et préparer la TVA."}</p>
+                {isPro ? null : (
+                  <div className="fx-plan__cycle" data-yearly={yearly} role="group" aria-label="Période de facturation ESSENTIEL">
+                    <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>Mensuel</button>
+                    <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>Annuel</button>
+                  </div>
+                )}
+                <p className="fx-plan__price" aria-live="polite" aria-atomic="true">
+                  {isPro ? <strong>Sur devis</strong> : <><strong>{formatPrice(yearly ? plan.yearlyPrice : plan.monthlyPrice)}</strong><span> MAD HT/{yearly ? "an" : "mois"}</span></>}
+                </p>
+                <p className="fx-plan__price-note">
+                  {isPro ? "Proposition selon vos métiers et le nombre d’utilisateurs." : yearly ? `Payé en une fois : 12 × ${formatPrice(plan.monthlyPrice)}, sans remise.` : `Ou ${formatPrice(plan.yearlyPrice)} MAD HT par an, payé en une fois.`}
+                </p>
+                <Link
+                  id={!isPro && standalone ? "pricing-trial-cta" : undefined}
+                  href={isPro ? PRO_QUOTE_FORM_PATH : "/login?mode=register"}
+                  className={"marketing-button fx-plan__cta " + (isPro ? "fx-pro-quote" : "marketing-button-primary")}
+                >
+                  {isPro ? "Demander un devis PRO" : `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`} <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+                {isPro
+                  ? <a className="fx-plan__secondary" href={getProWhatsAppHref()}><MessageCircle size={16} aria-hidden="true" />Demander sur WhatsApp</a>
+                  : <p className="fx-plan__reassure">Sans carte bancaire. 1 entreprise, {plan.limits.users} utilisateurs.</p>}
+                <p className="fx-plan__list-title">{isPro ? "Tout ESSENTIEL, plus :" : "Inclus"}</p>
+                <ul className="fx-plan__list">{features.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
+                <p className="fx-plan__limits">{plan.limits.commercialDocumentsPerMonth === null ? "Documents commerciaux sans plafond mensuel" : `${formatPrice(plan.limits.commercialDocumentsPerMonth)} documents commerciaux par mois`} · {formatPrice(plan.limits.storageMb / 1024)}{"\u00a0"}Go de stockage</p>
               </article>
             );
           })}
         </div>
+        <p className="fx-offers__help">Vous hésitez entre les deux ? <a href={getProWhatsAppHref("Bonjour, j’hésite entre ESSENTIEL et PRO pour mon entreprise.")}>Posez la question sur WhatsApp</a> ou écrivez à <a href={"mailto:" + LEGAL_CONFIG.supportEmail}>{LEGAL_CONFIG.supportEmail}</a>.</p>
         {standalone ? <ProGuideCta /> : null}
       </div>
     </section>
