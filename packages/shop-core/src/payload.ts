@@ -12,6 +12,7 @@ export type ShopTicketPayload = {
   parentTicketId: string | null;
   quoteTicketId: string | null;
   issueInvoice: boolean;
+  cashierName?: string | null;
   lines: ShopLineDraft[];
   payments: { method: PaymentMethod; amountCentimes: number; reference: string | null }[];
 };

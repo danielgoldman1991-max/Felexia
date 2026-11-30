@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
-import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
+import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -295,7 +295,7 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
       setPending(true);
       setSummary(null);
       try {
-        const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""));
+        const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""), String(formData.get("managerPin") ?? ""));
         if (!result.ok) {
           setTone("err");
           setMessage(spoken(locale, result.error ?? t(locale, "close.failed")));
@@ -335,6 +335,7 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
         <>
           <Field label={t(locale, "close.counted")} name="counted" />
           <Field label={locale === "ar" ? "ملاحظة" : "Note"} name="notes" />
+          <Field label={t(locale, "lock.pin")} name="managerPin" />
           <button className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "close.submit")}</button>
         </>
       )}
@@ -380,6 +381,39 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <label className="block text-sm">{t(locale, "settings.tp")}<input value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
       {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
     </form>
+    {owner ? <form className="space-y-3" onSubmit={async (event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const result = await applyShopPreset(String(form.get("preset") ?? ""));
+      setTone(result.ok ? "ok" : "err");
+      setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
+    }}>
+      <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
+      <select name="preset" className="h-12 w-full rounded border border-[var(--border)] px-2">
+        <option value="grocery">Épicerie / Supérette</option>
+        <option value="clothing">Boutique / Vêtements</option>
+        <option value="cafe">Café</option>
+        <option value="restaurant">Restaurant</option>
+        <option value="bar">Bar / Lounge</option>
+        <option value="snack">Snack</option>
+      </select>
+      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
+    </form> : null}
+    {owner ? <form className="space-y-3" onSubmit={async (event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const role = String(form.get("role") ?? "cashier");
+      const result = await saveShopStaff(String(form.get("name") ?? ""), role === "server" || role === "manager" ? role : "cashier", String(form.get("pin") ?? ""));
+      setTone(result.ok ? "ok" : "err");
+      setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
+      if (result.ok) event.currentTarget.reset();
+    }}>
+      <h2 className="font-semibold">{t(locale, "lock.pin")}</h2>
+      <input name="name" required placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
+      <select name="role" className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">Caissier</option><option value="server">Serveur</option><option value="manager">Gérant</option></select>
+      <input name="pin" required inputMode="numeric" autoComplete="off" placeholder="0000" className="h-12 w-full rounded border border-[var(--border)] px-2" />
+      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
+    </form> : null}
     <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const result = await saveShopSettings(width, include, rates);

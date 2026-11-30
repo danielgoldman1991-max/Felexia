@@ -22,7 +22,7 @@ import {
   type ShopTicketPayload,
 } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
-import { createScannedProduct } from "@/lib/shop/actions";
+import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { ProductTileMedia, SessionLine } from "@/components/shop/shop-screens";
 import { TicketDocument } from "@/components/shop/ticket-document";
@@ -84,6 +84,9 @@ export function SaleDesk({
   const [pending, setPending] = useState(0);
   const [saving, setSaving] = useState(false);
   const [receiptHref, setReceiptHref] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [pin, setPin] = useState("");
+  const [cashier, setCashier] = useState<{ name: string; role: "cashier" | "server" | "manager" } | null>(null);
   const [document, setDocument] = useState<ShopDocumentModel | null>(null);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
@@ -200,6 +203,11 @@ export function SaleDesk({
       const gap = Math.abs(priced.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
+    const discountRate = Number(discount.replace(",", ".")) || 0;
+    if (discountRate > 10 && cashier?.role !== "manager") {
+      setMessage("Le gérant doit confirmer une remise supérieure à 10 %.");
+      return;
+    }
     if (status === "paid") {
       const settlement = settlePayments(priced.totalCentimes, parsedPayments.map(({ method, amountCentimes }) => ({ method, amountCentimes })), Boolean(customerId));
       if (!settlement.ok) {
@@ -217,6 +225,7 @@ export function SaleDesk({
       ticketDiscountRate: Number(discount.replace(",", ".")) || 0,
       ticketDiscountCentimes: 0,
       note: null,
+      cashierName: cashier?.name ?? null,
       parentTicketId: null,
       quoteTicketId: null,
       issueInvoice: invoice && status === "paid",
@@ -271,6 +280,15 @@ export function SaleDesk({
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <section className="space-y-3">
         <SessionLine session={session} />
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm">{cashier ? `${t(locale, "doc.seller")} ${cashier.name}` : null}</p>
+          <span className="flex gap-2"><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/salle">{t(locale, "floor.link")}</Link><button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); }}>{t(locale, "lock.button")}</button></span>
+        </div>
+        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { setMessage(result.error ?? ""); return; } setCashier({ name: result.name, role: result.role }); setLocked(false); setPin(""); }}>
+          <p className="font-semibold">{t(locale, "lock.title")}</p>
+          <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
+          <button type="submit" className="min-h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">{t(locale, "lock.open")}</button>
+        </form> : null}
         <p className="text-sm">
           <span className="font-semibold">{seller.name}</span>
           {seller.ice ? ` · ICE ${seller.ice}` : ""}

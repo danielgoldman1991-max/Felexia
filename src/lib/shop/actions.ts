@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSupabasePublicEnv } from "@/lib/env";
 import { requireActiveWorkspace } from "@/lib/auth";
+import { hashShopPin, isShopPin } from "@/lib/shop/pin";
 import {
   isShopOwnerRole,
   isShopProductImagePath,
@@ -50,8 +51,11 @@ export async function checkoutShopTicket(payload: ShopTicketPayload): Promise<Sh
     p_payload: { ...payload, organizationId: workspace.organization.id, ticketWidthMm: undefined },
   });
   if (rpcError) return failure(rpcError, "La vente n'a pas été enregistrée.");
-  revalidatePath("/boutique");
   const result = data as Omit<ShopCheckoutResult, "ok">;
+  if (payload.cashierName && result.ticketId) {
+    await supabase.from("shop_tickets").update({ cashier_name: payload.cashierName }).eq("id", result.ticketId).eq("organization_id", workspace.organization.id);
+  }
+  revalidatePath("/boutique");
   return { ...result, ok: true };
 }
 
@@ -274,13 +278,18 @@ export type ShopCloseResult = {
   taxes?: { rate: number; htCentimes: number; taxCentimes: number }[];
 };
 
-export async function closeShopSession(counted: string, notes: string): Promise<ShopCloseResult> {
+export async function closeShopSession(counted: string, notes: string, managerPin = ""): Promise<ShopCloseResult> {
   try {
     const { workspace, error } = await sellerWorkspace();
     if (error) return { ok: false, error };
     const centimes = parseMad(counted);
     if (centimes == null) return { ok: false, error: "Montant invalide." };
     const supabase = await createClient();
+    const managers = await supabase.from("shop_staff").select("id").eq("organization_id", workspace.organization.id).eq("role", "manager").eq("active", true).limit(1);
+    if (!managers.error && (managers.data?.length ?? 0) > 0) {
+      const check = await verifyShopPin(managerPin);
+      if (!check.ok || check.role !== "manager") return { ok: false, error: "Le gérant doit confirmer la clôture." };
+    }
     const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes });
     if (rpcError) return failure(rpcError, "close.failed");
     revalidatePath("/boutique");
@@ -389,5 +398,73 @@ export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean
   });
   if (rpcError) return failure(rpcError, "Les paramètres n'ont pas été enregistrés.");
   revalidatePath("/boutique/parametres");
+  return { ok: true };
+}
+
+const PRESET_CATEGORIES: Record<string, string[]> = {
+  grocery: ["Épicerie", "Boissons", "Hygiène"],
+  clothing: ["Homme", "Femme", "Enfant"],
+  cafe: ["Boissons chaudes", "Boissons froides", "Viennoiseries"],
+  restaurant: ["Entrées", "Plats", "Desserts"],
+  bar: ["Softs", "Alcools", "Cocktails"],
+  snack: ["Sandwichs", "Accompagnements", "Boissons"],
+};
+
+export async function applyShopPreset(kind: string): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const names = PRESET_CATEGORIES[kind];
+  if (!names) return { ok: false, error: "Ce type de commerce n'existe pas." };
+  const supabase = await createClient();
+  const org = workspace.organization.id;
+  await supabase.from("shop_settings").update({ business_type: kind }).eq("organization_id", org);
+  for (const name of names) {
+    const existing = await supabase.from("product_categories").select("id").eq("organization_id", org).eq("name", name).maybeSingle();
+    if (!existing.data) await supabase.from("product_categories").insert({ organization_id: org, name });
+  }
+  if (kind === "cafe" || kind === "restaurant" || kind === "bar" || kind === "snack") {
+    for (const zone of ["salle", "terrasse", "lounge"] as const) {
+      for (const index of [1, 2, 3, 4]) {
+        await supabase.from("shop_tables").upsert({ organization_id: org, zone, name: `${zone} ${index}`, status: "free" }, { onConflict: "organization_id,zone,name" });
+      }
+    }
+  }
+  revalidatePath("/boutique");
+  return { ok: true };
+}
+
+export async function saveShopStaff(name: string, role: "cashier" | "server" | "manager", pin: string): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  if (!isShopPin(pin)) return { ok: false, error: "Le code doit contenir 4 à 6 chiffres." };
+  const supabase = await createClient();
+  const { error: insertError } = await supabase.from("shop_staff").insert({
+    organization_id: workspace.organization.id,
+    name: name.trim(),
+    role,
+    pin_hash: hashShopPin(workspace.organization.id, pin),
+  });
+  if (insertError) return failure(insertError, "Le code n'a pas été enregistré.");
+  return { ok: true };
+}
+
+export async function verifyShopPin(pin: string): Promise<{ ok: boolean; error?: string; name?: string; role?: "cashier" | "server" | "manager" }> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  if (!isShopPin(pin)) return { ok: false, error: "Code incorrect." };
+  const supabase = await createClient();
+  const { data, error: readError } = await supabase.from("shop_staff").select("name, role").eq("organization_id", workspace.organization.id).eq("pin_hash", hashShopPin(workspace.organization.id, pin)).eq("active", true).maybeSingle();
+  if (readError) return failure(readError, "Le code n'a pas pu être vérifié.");
+  if (!data) return { ok: false, error: "Code incorrect." };
+  return { ok: true, name: data.name, role: data.role };
+}
+
+export async function setShopTableStatus(tableId: string, status: "free" | "occupied" | "topay", serverName: string): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const { error: updateError } = await supabase.from("shop_tables").update({ status, server_name: serverName || null }).eq("id", tableId).eq("organization_id", workspace.organization.id);
+  if (updateError) return failure(updateError, "La table n'a pas été mise à jour.");
+  revalidatePath("/boutique/salle");
   return { ok: true };
 }
