@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
@@ -27,7 +26,11 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
 
 export function ProductTileMedia({ name, imageUrl, compact = false }: { name: string; imageUrl: string | null; compact?: boolean }) {
   const height = compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
-  if (imageUrl) return <Image src={imageUrl} alt="" width={320} height={180} unoptimized className={`${height} rounded-[var(--radius-md)] object-cover`} />;
+  if (imageUrl) return (
+    // The storage URL is already a finished photo. The image optimizer hides it when the host is refused.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={imageUrl} alt="" className={`${height} rounded-[var(--radius-md)] object-cover`} />
+  );
   return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
 }
 
@@ -340,6 +343,8 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
           <p className="font-semibold">{t(locale, "close.z")} {summary.zNumber}</p>
           <p>{t(locale, "close.sales")} {summary.salesCount ?? 0} · {t(locale, "close.voids")} {summary.voidCount ?? 0}</p>
           <p>{t(locale, "close.discounts")} {formatCentimes(summary.discountCentimes ?? 0, locale)}</p>
+          <p>{t(locale, "close.tip")} {formatCentimes(summary.tipCentimes ?? 0, locale)}</p>
+          <p>{t(locale, "close.service")} {formatCentimes(summary.serviceCentimes ?? 0, locale)}</p>
           <p>{t(locale, "close.opening")} {formatCentimes(summary.openingCentimes ?? 0, locale)}</p>
           <ul>{(summary.payments ?? []).map((payment) => <li key={payment.method}>{paymentLabel(locale, payment.method as "cash")} {formatCentimes(payment.amountCentimes, locale)}</li>)}</ul>
           <ul>{(summary.taxes ?? []).map((slice) => <li key={slice.rate}>{slice.rate} % · HT {formatCentimes(slice.htCentimes, locale)} · TVA {formatCentimes(slice.taxCentimes, locale)}</li>)}</ul>
@@ -373,6 +378,9 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   const [preset, setPreset] = useState(data.businessType ?? "grocery");
   const owner = isShopOwnerRole(data.role);
   const router = useRouter();
+  const [staffPending, setStaffPending] = useState(false);
+  const [createdStaff, setCreatedStaff] = useState<{ id: string; name: string; role: string }[]>([]);
+  const staff = [...data.staff, ...createdStaff.filter((person) => !data.staff.some((item) => item.name.trim().toLocaleLowerCase("fr") === person.name.trim().toLocaleLowerCase("fr")))];
   return (
     <div className="max-w-xl space-y-6">
     <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
@@ -425,23 +433,31 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
+      if (staffPending) return;
       const role = String(form.get("role") ?? "cashier");
-      const result = await saveShopStaff(String(form.get("name") ?? ""), role === "server" || role === "manager" ? role : "cashier", String(form.get("pin") ?? ""));
-      setTone(result.ok ? "ok" : "err");
-      setMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
-      if (result.ok) {
-        event.currentTarget.reset();
-        router.refresh();
+      const name = String(form.get("name") ?? "");
+      setStaffPending(true);
+      try {
+        const result = await saveShopStaff(name, role === "server" || role === "manager" ? role : "cashier", String(form.get("pin") ?? ""));
+        setTone(result.ok ? "ok" : "err");
+        setMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
+        if (result.ok) {
+          setCreatedStaff((current) => [...current, { id: crypto.randomUUID(), name: name.trim(), role }]);
+          event.currentTarget.reset();
+          router.refresh();
+        }
+      } finally {
+        setStaffPending(false);
       }
     }}>
       <h2 className="font-semibold">{t(locale, "lock.pin")}</h2>
       <Notice text={message} tone={tone} />
       <p className="text-sm font-semibold">{t(locale, "staff.list")}</p>
-      <ul className="text-sm">{data.staff.length === 0 ? <li className="text-[var(--muted)]">—</li> : data.staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>
+      <ul className="text-sm">{staff.length === 0 ? <li className="text-[var(--muted)]">—</li> : staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>
       <input name="name" required placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
       <select name="role" className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">Caissier</option><option value="server">Serveur</option><option value="manager">Gérant</option></select>
       <input name="pin" required inputMode="numeric" autoComplete="off" placeholder="0000" className="h-12 w-full rounded border border-[var(--border)] px-2" />
-      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
+      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={staffPending}>{staffPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button>
     </form> : null}
     <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();

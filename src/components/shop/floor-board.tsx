@@ -1,8 +1,8 @@
 "use client";
 
-import { ChefHat, Plus, Trash2, Wine } from "lucide-react";
+import { ChefHat, Plus, Receipt, Trash2, Wine } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { t } from "@shop/core";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { ShopToast } from "@/components/shop/shop-screens";
@@ -15,6 +15,22 @@ export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canMan
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
+  const [sending, setSending] = useState<string | null>(null);
+  const sendingRef = useRef(false);
+  async function course(table: FloorTable, destination: "kitchen" | "bar") {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(`${table.id}:${destination}`);
+    setTone("ok");
+    setMessage(t(locale, "floor.sending"));
+    try {
+      const result = await sendShopCourse(table.id, destination, "", table.lines);
+      show(result, "floor.sent");
+    } finally {
+      sendingRef.current = false;
+      setSending(null);
+    }
+  }
   function show(result: { ok: boolean; error?: string }, success: "floor.created" | "floor.renamed" | "floor.deleted" | "floor.sent" | "floor.moved") {
     setTone(result.ok ? "ok" : "err");
     setMessage(result.ok ? t(locale, success) : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed")));
@@ -39,6 +55,7 @@ export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canMan
                   <span className="text-xs">{table.status === "free" ? "Libre" : table.status === "occupied" ? "Occupée" : "À encaisser"}</span>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{table.lines.length} article{table.lines.length > 1 ? "s" : ""}{table.serverName ? ` · ${table.serverName}` : ""}</p>
+                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-emerald-600 text-sm font-semibold text-white" onClick={() => void saveOpenTab(table.id, "").then((result) => { if (!result.ok) { show(result, "floor.open" as "floor.created"); return; } router.push(`/boutique?table=${table.id}`); })}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button>
                 <button type="button" className="inline-flex min-h-12 w-full items-center justify-center rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => void saveOpenTab(table.id, "").then((result) => { if (!result.ok) { show(result, "floor.open" as "floor.created"); return; } router.push(`/boutique?table=${table.id}`); })}>{t(locale, "floor.open")}</button>
                 {canManage ? <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); const result = await renameShopTable(table.id, String(new FormData(event.currentTarget).get("name") ?? "")); show(result, "floor.renamed"); }}>
                   <input name="name" defaultValue={table.name} className="h-12 min-w-0 flex-1 rounded border border-[var(--border)] px-2 text-sm" />
@@ -49,8 +66,8 @@ export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canMan
                   <button className="h-12 rounded border border-[var(--border)] px-3 text-sm" type="submit">Fusion</button>
                 </form>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "kitchen", "", table.lines).then((result) => show(result, "floor.sent"))}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button>
-                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "bar", "", table.lines).then((result) => show(result, "floor.sent"))}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button>
+                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === `${table.id}:kitchen`} onClick={() => void course(table, "kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />{sending === `${table.id}:kitchen` ? t(locale, "floor.sending") : "Cuisine"}</button>
+                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === `${table.id}:bar`} onClick={() => void course(table, "bar")}><Wine className="h-4 w-4" aria-hidden="true" />{sending === `${table.id}:bar` ? t(locale, "floor.sending") : "Bar"}</button>
                 </div>
                 {canManage ? <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-red-600 text-sm font-semibold text-white" onClick={() => void deleteShopTable(table.id).then((result) => show(result, "floor.deleted"))}><Trash2 className="h-4 w-4" aria-hidden="true" />Supprimer</button> : null}
               </article>

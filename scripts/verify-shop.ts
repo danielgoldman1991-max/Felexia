@@ -23,6 +23,8 @@ import {
   isShopProductImagePath,
   productInitials,
   parseMad,
+  tenderOrTotal,
+  weightMilliFromInput,
   parseProductCsv,
   priceTicket,
   roundDiv,
@@ -165,6 +167,14 @@ assert.equal(cascadeSql.includes("create or replace function public.shop_guard_t
 assert.equal(cascadeSql.includes("set search_path = public, app_private"), true);
 assert.equal(cascadeSql.includes("pg_trigger_depth() > 1 or auth.uid() is null"), true);
 assert.equal(cascadeSql.includes("return coalesce(new, old);"), true);
+assert.equal(cascadeSql.includes("SHOP_STAFF_EXISTS"), true);
+assert.equal(weightMilliFromInput("0"), null);
+assert.equal(weightMilliFromInput("0."), null);
+assert.equal(weightMilliFromInput("0.5"), 500);
+assert.equal(weightMilliFromInput("0,5"), 500);
+assert.equal(tenderOrTotal("", 1700), 1700);
+assert.equal(tenderOrTotal("20", 1700), 2000);
+assert.equal(readFileSync("src/app/boutique/impression/[id]/ticket/page.tsx", "utf8").includes("@page { size: ${widthMm}mm auto; margin: 0; }"), true);
 const catalogActions = readFileSync("src/lib/shop/actions.ts", "utf8");
 const presetAction = catalogActions.slice(catalogActions.indexOf("export async function applyShopPreset"), catalogActions.indexOf("export async function saveShopStaff"));
 assert.equal(presetAction.includes('rpc("shop_save_business_type"'), true);

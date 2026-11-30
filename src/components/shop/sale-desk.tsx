@@ -13,6 +13,8 @@ import {
   discountRejected,
   priceTicket,
   settlePayments,
+  tenderOrTotal,
+  weightMilliFromInput,
   t,
   type OfflineSale,
   type PaymentMethod,
@@ -24,7 +26,7 @@ import {
 import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
 import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
-import { Check, ChefHat, Minus, Pause, Plus, Trash2, Wine } from "lucide-react";
+import { Check, ChefHat, Minus, Pause, Plus, Receipt, Trash2, Users, Wine } from "lucide-react";
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
@@ -101,6 +103,9 @@ export function SaleDesk({
   const [tip, setTip] = useState("");
   const [service, setService] = useState("");
   const [persons, setPersons] = useState("1");
+  const [weightText, setWeightText] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState<"kitchen" | "bar" | null>(null);
+  const sendingRef = useRef(false);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -110,7 +115,19 @@ export function SaleDesk({
   useEffect(() => {
     checkoutRef.current = onCheckout;
   }, [onCheckout]);
-  const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: Number(discount.replace(",", ".")) || 0 }), [lines, pricesIncludeTax, discount]);
+  const ticketRate = Number(discount.replace(",", ".")) || 0;
+  const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: ticketRate }), [lines, pricesIncludeTax, ticketRate]);
+  const extras = useMemo(() => {
+    const rows: CartLine[] = [];
+    const tipCentimes = parseMad(tip) ?? 0;
+    if (tipCentimes > 0) rows.push({ key: "tip", productId: null, variantId: null, description: t(locale, "sale.tip"), sku: "TIP", barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: tipCentimes, discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
+    const serviceRate = Number(service.replace(",", ".")) || 0;
+    const serviceCentimes = serviceRate > 0 ? Math.round(priced.totalCentimes * serviceRate / 100) : 0;
+    if (serviceCentimes > 0) rows.push({ key: "service", productId: null, variantId: null, description: t(locale, "sale.service"), sku: "SERVICE", barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: serviceCentimes, discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
+    return rows;
+  }, [tip, service, priced.totalCentimes, locale]);
+  const bill = useMemo(() => extras.length ? priceTicket([...lines, ...extras], { pricesIncludeTax, ticketDiscountRate: ticketRate }) : priced, [extras, lines, pricesIncludeTax, ticketRate, priced]);
+  const covers = Math.max(1, Math.round(Number(persons.replace(",", ".")) || 1));
   const categories = [...new Set(catalog.map((product) => product.category).filter((name): name is string => Boolean(name)))];
   const visible = catalog.filter((product) => {
     if (category && product.category !== category) return false;
@@ -235,22 +252,16 @@ export function SaleDesk({
 
   async function submit(status: ShopTicketPayload["status"]) {
     if (saving) return;
-    if (priced.lines.length === 0) {
+    if (lines.length === 0) {
       setMessage(t(locale, "sale.empty"));
       return;
     }
-    const extras: ShopLineDraft[] = [];
-    const tipCentimes = parseMad(tip) ?? 0;
-    if (tipCentimes > 0) extras.push({ key: "tip", productId: null, variantId: null, description: t(locale, "sale.tip"), sku: null, barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: tipCentimes, discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
-    const serviceRate = Number(service.replace(",", ".")) || 0;
-    if (serviceRate > 0) extras.push({ key: "service", productId: null, variantId: null, description: t(locale, "sale.service"), sku: null, barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: Math.round(priced.totalCentimes * serviceRate / 100), discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
-    const ticketRate = Number(discount.replace(",", ".")) || 0;
-    const sale = extras.length ? priceTicket([...lines, ...extras], { pricesIncludeTax, ticketDiscountRate: ticketRate }) : priced;
+    const sale = bill;
     if (discountRejected(ticketRate, sale.lines.map((line) => line.discountRate), sale.lines.some((line) => line.direction === "in") ? 0 : sale.totalCentimes)) {
       setMessage(t(locale, "sale.discountInvalid"));
       return;
     }
-    let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: parseMad(payment.amount) ?? 0, reference: null }));
+    let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: payments.length === 1 ? tenderOrTotal(payment.amount, sale.totalCentimes) : (parseMad(payment.amount) ?? 0), reference: null }));
     if (status === "paid" && customerId) {
       const gap = Math.abs(sale.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
@@ -272,7 +283,7 @@ export function SaleDesk({
       status,
       customerId: customerId || null,
       pricesIncludeTax,
-      ticketDiscountRate: Number(discount.replace(",", ".")) || 0,
+      ticketDiscountRate: ticketRate,
       ticketDiscountCentimes: 0,
       note: null,
       cashierName: cashier?.name ?? null,
@@ -310,8 +321,21 @@ export function SaleDesk({
     }
   }
 
-  const due = Math.abs(priced.totalCentimes);
-  const paid = payments.reduce((sum, payment) => sum + (parseMad(payment.amount) ?? 0), 0);
+  const due = Math.abs(bill.totalCentimes);
+  async function sendCourse(destination: "kitchen" | "bar") {
+    if (!onSend || sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(destination);
+    setMessage(t(locale, "floor.sending"));
+    try {
+      const result = await onSend(destination, lines);
+      setMessage(result.ok ? t(locale, "floor.sent") : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed")));
+    } finally {
+      sendingRef.current = false;
+      setSending(null);
+    }
+  }
+  const paid = payments.reduce((sum, payment) => sum + (payments.length === 1 ? tenderOrTotal(payment.amount, due) : (parseMad(payment.amount) ?? 0)), 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -343,13 +367,19 @@ export function SaleDesk({
             <li key={key}><Link href={href} className={`inline-flex min-h-11 items-center gap-2 ${done ? "text-[var(--muted)] line-through" : "font-semibold"}`}>{done ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="h-4 w-4 rounded-full border border-[var(--border)]" /> }{t(locale, key)}</Link></li>
           ))}
         </ol> : null}
+        {table ? <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3">
+          <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-md)] bg-emerald-600 px-4 text-sm font-semibold text-white" onClick={() => setCartOpen(true)}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button>
+          <label className="text-sm">{t(locale, "sale.persons")}<input inputMode="numeric" value={persons} onChange={(event) => setPersons(event.target.value)} className="ms-2 h-12 w-20 rounded border border-[var(--border)] px-2" /></label>
+          <p className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p>
+          {onSend ? <><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === "kitchen"} onClick={() => void sendCourse("kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />{sending === "kitchen" ? t(locale, "floor.sending") : "Cuisine"}</button><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === "bar"} onClick={() => void sendCourse("bar")}><Wine className="h-4 w-4" aria-hidden="true" />{sending === "bar" ? t(locale, "floor.sending") : "Bar"}</button></> : null}
+        </div> : null}
         {visible.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "guide.empty")} <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href="/boutique/produits">{t(locale, "guide.product")}</Link></p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
-            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-44 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
+            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-44 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
               <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
               <span className="mt-2 block text-base font-semibold text-[var(--foreground)]">{product.name}</span>
               <span className="mt-1 block text-lg font-semibold text-[var(--primary)]">{formatCentimes(level === "wholesale" && product.wholesaleCentimes ? product.wholesaleCentimes : level === "semi" && product.semiWholesaleCentimes ? product.semiWholesaleCentimes : product.priceCentimes, locale)}</span>
-              {product.trackStock && product.stockMilli <= 0 ? <span className="mt-1 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : product.low || (product.trackStock && product.stockMilli > 0 && product.stockMilli <= 3000) ? <span className="mt-1 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
+              {product.trackStock && product.stockMilli <= 0 ? <span className="mt-1 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : product.low ? <span className="mt-1 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
             </button>
           ))}
         </div>}
@@ -357,20 +387,21 @@ export function SaleDesk({
       <aside className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-auto" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] lg:overflow-auto lg:rounded-[var(--radius-lg)]`}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
-          <span className="flex gap-2">{table && onSend ? <><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => void onSend("kitchen", lines).then((result) => setMessage(result.ok ? t(locale, "floor.sent") : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed"))))}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => void onSend("bar", lines).then((result) => setMessage(result.ok ? t(locale, "floor.sent") : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed"))))}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button></> : null}<button type="button" className="min-h-11 text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button></span>
+          <span className="flex gap-2">{table ? <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded bg-emerald-600 px-3 text-sm font-semibold text-white" onClick={() => setCartOpen(true)}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button> : null}{table && onSend ? <><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("bar")}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button></> : null}<button type="button" className="min-h-11 text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button></span>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">{[{ name: "Sucre", cents: 0 }, { name: "Taille", cents: 200 }, { name: "Cuisson", cents: 0 }, { name: "Supplément", cents: 500 }].map((modifier) => <button key={modifier.name} type="button" className="min-h-12 rounded-full border border-[var(--border)] px-3 text-sm" onClick={() => setLines((current) => { const last = current.at(-1); if (!last) return current; return current.map((line) => line.key === last.key ? { ...line, description: `${line.description} · ${modifier.name}`, unitPriceCentimes: line.unitPriceCentimes + modifier.cents } : line); })}>{modifier.name}{modifier.cents ? ` +${modifier.cents / 100}` : ""}</button>)}</div>
         <ul className="space-y-3">
-          {priced.lines.map((line) => (
+          {lines.map((line) => (
             <li key={line.key} className="space-y-1 border-b border-[var(--border)] pb-2">
               <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold">{line.description}</span></div>
               <div className="flex gap-2">
-                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" ? 100 : 1000, item.quantityMilli - (item.unit === "kg" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-14 w-20 rounded border border-[var(--border)] px-2 text-center" value={String(line.quantityMilli / 1000)} onChange={(event) => { const next = Number(event.target.value.replace(",", ".")); if (!Number.isFinite(next) || next < 0) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.round(next * 1000) } : item)); }} /> : <span className="min-w-10 text-center text-lg">{line.quantityMilli / 1000}</span>}<button type="button" aria-label="+" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.remove")}</button></div>
+                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" || item.unit === "g" ? 1 : 1000, item.quantityMilli - (item.unit === "kg" || item.unit === "g" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-14 w-20 rounded border border-[var(--border)] px-2 text-center" value={weightText[line.key] ?? String(line.quantityMilli / 1000)} onChange={(event) => { const text = event.target.value; if (text !== "" && !/^\d*([.,]\d*)?$/.test(text)) return; setWeightText((current) => ({ ...current, [line.key]: text })); const next = weightMilliFromInput(text); if (next == null) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: next } : item)); }} onBlur={() => setWeightText((current) => { const next = { ...current }; delete next[line.key]; return next; })} /> : <span className="min-w-10 text-center text-lg">{line.quantityMilli / 1000}</span>}<button type="button" aria-label="+" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" || item.unit === "g" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.remove")}</button></div>
                 <label className="text-xs">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-10 w-20 rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
-                <span className="ms-auto self-end text-sm font-semibold">{formatCentimes(line.totalCentimes, locale)}</span>
+                <span className="ms-auto self-end text-sm font-semibold">{formatCentimes(bill.lines.find((item) => item.key === line.key)?.totalCentimes ?? 0, locale)}</span>
               </div>
             </li>
           ))}
+          {bill.lines.filter((line) => line.sku === "TIP" || line.sku === "SERVICE").map((line) => <li key={line.key} className="flex justify-between text-sm font-semibold"><span>{line.description}</span><span>{formatCentimes(line.totalCentimes, locale)}</span></li>)}
         </ul>
         <label className="mt-3 block text-sm">{t(locale, "sale.customer")}
           <select className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
@@ -384,12 +415,12 @@ export function SaleDesk({
           <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
           <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
         </div>
-        <button type="button" className="mt-2 min-h-12 text-sm font-semibold text-[var(--primary)]" onClick={() => { const count = Math.max(1, Number(persons) || 1); setLines((current) => current.map((line) => ({ ...line, quantityMilli: Math.max(line.unit === "kg" ? 100 : 1000, Math.round(line.quantityMilli / count)) }))); }}>{t(locale, "sale.split")}</button>
+        {table ? <p className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p> : null}
         <label className="mt-3 block text-sm text-amber-700">{t(locale, "sale.discount")}
           <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
         </label>
-        <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(priced.taxCentimes, locale)}</p>
-        <p className="text-lg font-semibold">{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)}</p>
+        <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(bill.taxCentimes, locale)}</p>
+        <p className="text-lg font-semibold">{t(locale, "sale.total")} {formatCentimes(bill.totalCentimes, locale)}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {METHODS.map((method) => (
             <button key={method} type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => setPayments((current) => {

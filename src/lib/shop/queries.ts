@@ -113,13 +113,25 @@ function moneyField(product: object, key: string): number | null {
 }
 
 function imageUrlOf(product: object, organizationId: string, productId: string): string | null {
-  return shopProductImageUrl({
+  const storedUrl = textField(product, "shop_image_url");
+  const built = shopProductImageUrl({
     supabaseUrl: getEnv().supabaseUrl,
     organizationId,
     productId,
     path: textField(product, "shop_image_path"),
-    storedUrl: textField(product, "shop_image_url"),
+    storedUrl,
   });
+  if (built) return built;
+  if (!storedUrl) return null;
+  try {
+    const url = new URL(storedUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!url.pathname.includes("/shop-product-images/")) return null;
+    if (!url.pathname.toLowerCase().includes(productId.toLowerCase())) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function relation<T>(value: T | T[] | null | undefined): T | null {

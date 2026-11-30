@@ -50,7 +50,13 @@ export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: 
     payments: (payments ?? []).map((payment) => ({ method: payment.method, amountCentimes: madToCentimes(payment.amount) })),
     changeCentimes: madToCentimes(ticket.change_amount),
   };
-  return <TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} />;
+  const widthMm = model.widthMm === 58 ? 58 : 80;
+  return (
+    <>
+      <style>{`@page { size: ${widthMm}mm auto; margin: 0; } @page shop-ticket { size: ${widthMm}mm auto; margin: 0; } html, body, .shop-print { page: shop-ticket; }`}</style>
+      <TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} />
+    </>
+  );
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string; auto?: string }> }) {
