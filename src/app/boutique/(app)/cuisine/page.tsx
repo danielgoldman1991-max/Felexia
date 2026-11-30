@@ -1,3 +1,4 @@
+import { ChefHat, Wine } from "lucide-react";
 import { formatShopDateTime } from "@shop/core";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
@@ -29,7 +30,7 @@ export default async function Page() {
           const tableName = (order.table_id && names.get(order.table_id)) || lines.find((line) => line && typeof line === "object" && "table" in line && typeof line.table === "string")?.table || "Table";
           return (
             <li key={order.id} className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3">
-              <p className="font-semibold">{order.destination === "bar" ? "Bar" : "Cuisine"} · {String(tableName)}</p>
+              <p className="inline-flex items-center gap-2 font-semibold">{order.destination === "bar" ? <Wine className="h-4 w-4" aria-hidden="true" /> : <ChefHat className="h-4 w-4" aria-hidden="true" />}{order.destination === "bar" ? "Bar" : "Cuisine"} · {String(tableName)}</p>
               <p className="text-xs text-[var(--muted)]">{formatShopDateTime(order.created_at, "fr")}</p>
               <ul className="text-sm">{lines.map((line, index) => {
                 const row = line && typeof line === "object" ? line as { description?: string; quantityMilli?: number } : {};

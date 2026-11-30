@@ -1,9 +1,11 @@
 "use client";
 
+import { ChefHat, Plus, Trash2, Wine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@shop/core";
 import { useShopLocale } from "@/components/shop/shop-chrome";
+import { ShopToast } from "@/components/shop/shop-screens";
 import { createShopTable, deleteShopTable, renameShopTable, saveOpenTab, sendShopCourse, transferShopTable } from "@/lib/shop/actions";
 
 export type FloorTable = { id: string; zone: string; name: string; status: string; serverName: string | null; lines: { description: string; quantityMilli: number }[] };
@@ -24,7 +26,7 @@ export function FloorBoard({ tables }: { tables: FloorTable[] }) {
       <form className="flex flex-wrap items-end gap-2" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); const result = await createShopTable(String(form.get("zone") ?? "salle"), String(form.get("name") ?? "")); show(result, "floor.created"); if (result.ok) event.currentTarget.reset(); }}>
         <label className="text-sm">Zone<select name="zone" className="mt-1 block h-12 rounded border border-[var(--border)] px-2"><option value="salle">Salle</option><option value="terrasse">Terrasse</option><option value="lounge">Lounge</option></select></label>
         <label className="text-sm">Nom<input name="name" required className="mt-1 block h-12 rounded border border-[var(--border)] px-2" /></label>
-        <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">Créer</button>
+        <button className="inline-flex h-12 items-center gap-2 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit"><Plus className="h-4 w-4" aria-hidden="true" />Créer</button>
       </form>
       {(["salle", "terrasse", "lounge"] as const).map((zone) => (
         <section key={zone} className="space-y-2">
@@ -47,15 +49,16 @@ export function FloorBoard({ tables }: { tables: FloorTable[] }) {
                   <button className="h-12 rounded border border-[var(--border)] px-3 text-sm" type="submit">Fusion</button>
                 </form>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" className="min-h-12 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "kitchen", "", table.lines).then((result) => show(result, "floor.sent"))}>Cuisine</button>
-                  <button type="button" className="min-h-12 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "bar", "", table.lines).then((result) => show(result, "floor.sent"))}>Bar</button>
+                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "kitchen", "", table.lines).then((result) => show(result, "floor.sent"))}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button>
+                  <button type="button" className="inline-flex min-h-12 items-center justify-center gap-1 rounded border border-[var(--border)] text-sm font-semibold" onClick={() => void sendShopCourse(table.id, "bar", "", table.lines).then((result) => show(result, "floor.sent"))}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button>
                 </div>
-                <button type="button" className="min-h-12 w-full rounded border border-[var(--danger)] text-sm text-[var(--danger)]" onClick={() => void deleteShopTable(table.id).then((result) => show(result, "floor.deleted"))}>Supprimer</button>
+                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-red-600 text-sm font-semibold text-white" onClick={() => void deleteShopTable(table.id).then((result) => show(result, "floor.deleted"))}><Trash2 className="h-4 w-4" aria-hidden="true" />Supprimer</button>
               </article>
             ))}
           </div>
         </section>
       ))}
+      <ShopToast text={message} />
     </div>
   );
 }

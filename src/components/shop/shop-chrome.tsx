@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Package, Receipt, Settings, Store, Users } from "lucide-react";
 import { isRtl, isShopOwnerRole, t, type ShopLocale } from "@shop/core";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
@@ -11,15 +12,17 @@ export function useShopLocale(): ShopLocale {
 }
 
 const LINKS = [
-  { href: "/boutique", key: "nav.caisse" },
-  { href: "/boutique/tickets", key: "nav.tickets" },
-  { href: "/boutique/devis", key: "nav.quotes" },
-  { href: "/boutique/produits", key: "nav.products" },
-  { href: "/boutique/stock", key: "nav.stock", owner: true },
-  { href: "/boutique/clients", key: "nav.customers" },
-  { href: "/boutique/rapports", key: "nav.reports" },
-  { href: "/boutique/cloture", key: "nav.close" },
-  { href: "/boutique/parametres", key: "nav.settings", owner: true },
+  { href: "/boutique", key: "nav.caisse", icon: Store },
+  { href: "/boutique/salle", key: "nav.floor", icon: LayoutGrid },
+  { href: "/boutique/cuisine", key: "nav.kitchen", icon: ChefHat },
+  { href: "/boutique/tickets", key: "nav.tickets", icon: Receipt },
+  { href: "/boutique/devis", key: "nav.quotes", icon: FileText },
+  { href: "/boutique/produits", key: "nav.products", icon: Package },
+  { href: "/boutique/stock", key: "nav.stock", icon: Boxes, owner: true },
+  { href: "/boutique/clients", key: "nav.customers", icon: Users },
+  { href: "/boutique/rapports", key: "nav.reports", icon: BarChart3 },
+  { href: "/boutique/cloture", key: "nav.close", icon: Landmark },
+  { href: "/boutique/parametres", key: "nav.settings", icon: Settings, owner: true },
 ] as const;
 
 export function ShopChrome({
@@ -69,10 +72,12 @@ export function ShopChrome({
         </header>
         {preview ? <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)]">{t(locale, "common.preview")}</p> : null}
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label={t(locale, "app.name")}>
-          {LINKS.filter((link) => owner || !("owner" in link)).map((link) => (
-            preview ? <span key={link.href} className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm">{t(locale, link.key)}</span>
-              : <Link key={link.href} href={link.href} className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm font-medium text-[var(--foreground)]">{t(locale, link.key)}</Link>
-          ))}
+          {LINKS.filter((link) => owner || !("owner" in link)).map((link) => {
+            const Icon = link.icon;
+            const className = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--foreground)]";
+            const body = <><Icon className="h-4 w-4" aria-hidden="true" />{t(locale, link.key)}</>;
+            return preview ? <span key={link.href} className={className}>{body}</span> : <Link key={link.href} href={link.href} className={className}>{body}</Link>;
+          })}
         </nav>
         {children}
       </div>

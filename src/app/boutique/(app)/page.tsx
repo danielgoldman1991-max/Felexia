@@ -54,6 +54,7 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
         initialLines={initialLines}
         onSend={table ? send : undefined}
         onCheckout={checkout}
+        guide={{ hasProduct: data.products.length > 0, hasPreset: Boolean(data.businessType), hasStaff: data.staff.length > 0, hasSale: data.hasSale }}
       />
     </>
   );

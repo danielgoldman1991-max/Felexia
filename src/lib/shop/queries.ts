@@ -69,6 +69,7 @@ export type ShopScreenData = {
   session: ShopSessionInfo | null;
   businessType: string | null;
   staff: { id: string; name: string; role: string }[];
+  hasSale: boolean;
 };
 
 const DEFAULT_RATES: ShopRate[] = [
@@ -130,7 +131,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
   const org = workspace.organization.id;
-  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: preset }, { data: staffRows }] = await Promise.all([
+  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: preset }, { data: staffRows }, { count: saleCount }] = await Promise.all([
     supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates").eq("organization_id", org).maybeSingle(),
     supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
     loadSellableProducts(supabase, org),
@@ -140,6 +141,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     supabase.from("shop_sessions").select("opened_at, opening_float, opened_by").eq("organization_id", org).eq("status", "open").order("opened_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("shop_settings").select("business_type").eq("organization_id", org).maybeSingle(),
     supabase.from("shop_staff_directory").select("id, name, role").eq("organization_id", org).order("name"),
+    supabase.from("shop_tickets").select("id", { count: "exact", head: true }).eq("organization_id", org),
   ]);
   const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError) || shopMissing(sessionError);
   const pricesIncludeTax = settings?.prices_include_tax ?? true;
@@ -263,6 +265,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     } : null,
     businessType: typeof preset?.business_type === "string" ? preset.business_type : null,
     staff: (staffRows ?? []).map((person) => ({ id: person.id, name: person.name, role: person.role })),
+    hasSale: (saleCount ?? 0) > 0,
   };
 }
 

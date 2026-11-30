@@ -26,9 +26,14 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
 }
 
 export function ProductTileMedia({ name, imageUrl, compact = false }: { name: string; imageUrl: string | null; compact?: boolean }) {
-  const height = compact ? "h-12 w-12" : "h-16 w-full";
+  const height = compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
   if (imageUrl) return <Image src={imageUrl} alt="" width={320} height={180} unoptimized className={`${height} rounded-[var(--radius-md)] object-cover`} />;
-  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-lg font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+}
+
+export function ShopToast({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"><p className="pointer-events-auto inline-flex min-h-11 items-center rounded-full bg-[var(--foreground)] px-4 text-sm font-semibold text-[var(--background)] shadow-lg" role="status">{text}</p></div>;
 }
 
 function spoken(locale: ReturnType<typeof useShopLocale>, error: string) {
