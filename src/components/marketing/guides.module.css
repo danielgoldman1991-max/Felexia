@@ -35,7 +35,7 @@
 .filters::-webkit-scrollbar { display: none; }
 .filters a {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   padding: 8px 14px;
   border: 1px solid #d7e0ec;
