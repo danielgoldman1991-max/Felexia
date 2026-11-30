@@ -8,6 +8,7 @@ export type CsvProductRow = {
   unit: string;
   stock: string;
   minStock: string;
+  category: string;
 };
 
 function foldHeader(value: string): string {
@@ -58,6 +59,8 @@ const HEADER: Record<string, keyof CsvProductRow> = {
   stock: "stock",
   seuil: "minStock",
   minstock: "minStock",
+  categorie: "category",
+  category: "category",
 };
 
 export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: string[] } {
@@ -81,6 +84,7 @@ export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: 
       unit: "pièce",
       stock: "0",
       minStock: "0",
+      category: "",
     };
     columns.forEach((column, cellIndex) => {
       if (!column) return;
@@ -97,7 +101,70 @@ export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: 
   return { rows, errors };
 }
 
-export const PRODUCT_CSV_TEMPLATE = "nom;sku;code-barres;prix;prix achat;tva;unité;stock;seuil\nCafé grain;CAF-1;6111234567890;90;60;20;kg;5;1\n";
+export const PRODUCT_CSV_TEMPLATE = "nom;sku;code-barres;prix;prix achat;tva;unité;stock;seuil;catégorie\nCafé grain;CAF-1;6111234567890;90;60;20;kg;5;1;Boissons chaudes\n";
+
+export function shopCategoryKey(value: string | null | undefined): string {
+  return (value ?? "").normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
+}
+
+const CAFE_FIRST = ["Boissons chaudes", "Cafés", "Café", "Eau & boissons", "Boissons froides", "Softs", "Viennoiseries"];
+
+const PRESET_CATEGORY_ORDER: Record<string, string[]> = {
+  grocery: ["Épicerie", "Boissons", "Hygiène"],
+  clothing: ["Homme", "Femme", "Enfant"],
+  cafe: CAFE_FIRST,
+  restaurant: [...CAFE_FIRST, "Entrées", "Plats", "Desserts"],
+  bar: ["Softs", "Alcools", "Cocktails", ...CAFE_FIRST],
+  snack: ["Sandwichs", "Accompagnements", "Boissons", ...CAFE_FIRST],
+  hotel: ["Chambres", "Restauration", "Minibar", "Services", ...CAFE_FIRST],
+};
+
+export function sortShopCategories(names: string[], businessType: string | null | undefined): string[] {
+  const preferred = PRESET_CATEGORY_ORDER[businessType ?? ""] ?? [];
+  const rank = (name: string) => {
+    const index = preferred.findIndex((item) => shopCategoryKey(item) === shopCategoryKey(name));
+    return index === -1 ? preferred.length + 1 : index;
+  };
+  return [...names].sort((left, right) => rank(left) - rank(right) || left.localeCompare(right, "fr", { sensitivity: "base" }));
+}
+
+export function kitchenLineLabel(line: unknown): string {
+  if (typeof line === "string") {
+    const text = line.trim();
+    return text.toLocaleLowerCase("fr") === "article" ? "" : text;
+  }
+  if (!line || typeof line !== "object") return "";
+  const row = line as Record<string, unknown>;
+  for (const key of ["description", "name", "label", "productName", "product"]) {
+    const value = row[key];
+    if (typeof value === "string" && value.trim() && value.trim().toLocaleLowerCase("fr") !== "article") return value.trim();
+  }
+  return "";
+}
+
+export function kitchenLineQuantity(line: unknown): number | null {
+  if (!line || typeof line !== "object") return null;
+  const row = line as Record<string, unknown>;
+  const milli = row.quantityMilli ?? row.quantity_milli;
+  if (typeof milli === "number" && Number.isFinite(milli) && milli > 0) return milli / 1000;
+  const quantity = row.quantity ?? row.qty;
+  if (typeof quantity === "number" && Number.isFinite(quantity) && quantity > 0) return quantity;
+  return null;
+}
+
+export function filterShopTiles<T extends { name: string; sku: string | null; barcode: string | null; category: string | null }>(
+  products: T[],
+  category: string,
+  query: string,
+): T[] {
+  const selected = shopCategoryKey(category);
+  const needle = query.trim().toLocaleLowerCase("fr");
+  return products.filter((product) => {
+    if (selected && shopCategoryKey(product.category) !== selected) return false;
+    if (!needle) return true;
+    return [product.name, product.sku, product.barcode].some((value) => value?.toLocaleLowerCase("fr").includes(needle));
+  });
+}
 
 export function normalizeScannerCode(input: string): string {
   return input.replace(/[\r\n\t]/g, "").trim();

@@ -58,7 +58,7 @@ declare global {
   }
 }
 
-export function BarcodeScanner({ locale, autoStart, onScan }: { locale: ShopLocale; autoStart: boolean; onScan: (code: string) => void }) {
+export function BarcodeScanner({ locale, onScan }: { locale: ShopLocale; autoStart?: boolean; onScan: (code: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onScanRef = useRef(onScan);
   const lastRef = useRef({ code: "", at: 0 });
@@ -94,14 +94,6 @@ export function BarcodeScanner({ locale, autoStart, onScan }: { locale: ShopLoca
       stop();
     };
   }, [live, locale]);
-
-  useEffect(() => {
-    if (!autoStart) return;
-    const phone = window.matchMedia("(max-width: 900px)").matches;
-    if (!phone || !navigator.mediaDevices?.getUserMedia) return;
-    const timer = window.setTimeout(() => setLive(true), 300);
-    return () => window.clearTimeout(timer);
-  }, [autoStart]);
 
   return (
     <div className="space-y-2">

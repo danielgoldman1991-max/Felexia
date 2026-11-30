@@ -14,7 +14,7 @@ export function TicketDocument({ document, locale, paper, autoPrint = false }: {
     return () => window.clearTimeout(timer);
   }, [autoPrint]);
   return (
-    <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} data-ticket-width={widthMm} className="shop-print mx-auto bg-white p-4 text-black" style={{ width: paper === "thermal" ? "100%" : width, maxWidth: "100%" }}>
+    <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} data-ticket-width={widthMm} className="shop-print mx-auto bg-white p-4 text-black shadow-sm" style={{ width, maxWidth: "100%" }}>
       <style>{`${paper === "thermal" ? "" : "@page { size: A4; margin: 12mm; }"} @media print { body * { visibility: hidden !important; } .shop-print, .shop-print * { visibility: visible !important; } .shop-print { position: static; width: ${paper === "thermal" ? "100%" : "210mm"}; max-width: ${paper === "thermal" ? "100%" : "210mm"}; margin: 0; } .no-print { display: none !important; } }`}</style>
       <header className="text-center">
         <p className="text-xs uppercase tracking-wide">{t(locale, title)}</p>

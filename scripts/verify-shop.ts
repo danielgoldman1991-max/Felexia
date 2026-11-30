@@ -26,7 +26,11 @@ import {
   parseMad,
   tenderOrTotal,
   weightMilliFromInput,
+  filterShopTiles,
+  kitchenLineLabel,
+  kitchenLineQuantity,
   parseProductCsv,
+  sortShopCategories,
   priceTicket,
   roundDiv,
   shopErrorKey,
@@ -117,6 +121,22 @@ assert.equal(stockValue([{ sku: "CAF", name: "Café", quantityMilli: 2000, costC
 const csv = parseProductCsv("nom;prix;tva\nSavon;12,00;0\n");
 assert.equal(csv.rows[0].name, "Savon");
 assert.equal(csv.rows[0].salePrice, "12,00");
+const categorized = parseProductCsv("nom;catégorie\nEau;Eau & boissons\n");
+assert.equal(categorized.rows[0].category, "Eau & boissons");
+const tiles = [
+  { name: "Eau", sku: null, barcode: null, category: "Eau & boissons" },
+  { name: "Café", sku: "CAF", barcode: null, category: "Boissons chaudes" },
+];
+assert.equal(filterShopTiles(tiles, "Eau & boissons", "").length, 1);
+assert.equal(filterShopTiles(tiles, "eau  &   boissons", "eau").length, 1);
+assert.equal(filterShopTiles(tiles, "Eau & boissons", "café").length, 0);
+assert.equal(filterShopTiles(tiles, "", "caf").length, 1);
+assert.equal(sortShopCategories(["Hygiène", "Eau & boissons", "Plats"], "cafe")[0], "Eau & boissons");
+assert.equal(sortShopCategories(["Services", "Chambres", "Minibar"], "hotel")[0], "Chambres");
+assert.equal(kitchenLineLabel({ name: "Café" }), "Café");
+assert.equal(kitchenLineLabel({ description: "Article" }), "");
+assert.equal(kitchenLineLabel("Thé"), "Thé");
+assert.equal(kitchenLineQuantity({ quantityMilli: 2000 }), 2);
 const queued = mergeOfflineQueue([], { clientKey: "a", payload: { total: 1 }, createdAt: day });
 assert.equal(dropOfflineSale(mergeOfflineQueue(queued, { clientKey: "a", payload: { total: 2 }, createdAt: day }), "a").length, 0);
 
@@ -191,7 +211,8 @@ assert.equal(ticketPrint.includes("html, body { page: ${name}; }"), true);
 assert.equal(readFileSync("src/styles/shop-ticket-print.css", "utf8").includes("size: 80mm 1000mm;"), true);
 assert.equal(readFileSync("src/app/boutique/impression/[id]/ticket/page.tsx", "utf8").includes("shopTicketPageStyle(widthMm)"), true);
 assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("/boutique/impression/${result.ticketId}/ticket?auto=1"), true);
-assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("/boutique/impression/${ticket.id}/ticket?auto=1"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("/boutique/impression/${ticket.id}/ticket`"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("ticket?auto=1"), false);
 assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes("Type de commerce enregistré."), true);
 assert.equal(catalogActions.includes("shop_save_business_type"), true);
 assert.equal(catalogActions.includes(".limit(1)"), true);

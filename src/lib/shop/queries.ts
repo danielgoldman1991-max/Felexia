@@ -20,6 +20,7 @@ export type DeskProduct = {
   minStockMilli: number;
   low: boolean;
   category: string | null;
+  categoryId?: string | null;
   soldByWeight?: boolean;
   packBarcode?: string | null;
   packQuantity?: number | null;
@@ -71,6 +72,7 @@ export type ShopScreenData = {
   businessType: string | null;
   staff: { id: string; name: string; role: string }[];
   hasSale: boolean;
+  categories: { id: string; name: string }[];
 };
 
 const DEFAULT_RATES: ShopRate[] = [
@@ -84,7 +86,7 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
   return error?.code === "42P01" || error?.code === "PGRST205" || /shop_|product_variants|schema cache/i.test(message);
 }
 
-const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate), category:category_id(name)";
+const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate), category:category_id(id, name)";
 const CATALOG_COLUMNS = "sold_by_weight, pack_barcode, pack_quantity, pack_price_ttc, wholesale_price_ttc, semi_wholesale_price_ttc";
 
 async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
@@ -144,17 +146,17 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
   const org = workspace.organization.id;
-  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: preset }, { data: staffRows }, { count: saleCount }] = await Promise.all([
-    supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates").eq("organization_id", org).maybeSingle(),
+  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: staffRows }, { count: saleCount }, { data: categoryRows }] = await Promise.all([
+    supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates, business_type").eq("organization_id", org).maybeSingle(),
     supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
     loadSellableProducts(supabase, org),
     supabase.from("third_parties").select("id, name, phone, mobile, whatsapp, ice, credit_limit").eq("organization_id", org).in("type", ["customer", "both"]).eq("status", "active").is("archived_at", null).order("name").limit(300),
     supabase.from("product_variants").select("id, product_id, name, sku, barcode, sale_price_ht, stock_quantity").eq("organization_id", org).eq("status", "active").is("archived_at", null),
-    supabase.from("shop_credit_entries").select("id, third_party_id, direction, amount, created_at, note, ticket_id").eq("organization_id", org),
+    supabase.from("shop_credit_entries").select("third_party_id, direction, amount").eq("organization_id", org),
     supabase.from("shop_sessions").select("opened_at, opening_float, opened_by").eq("organization_id", org).eq("status", "open").order("opened_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("shop_settings").select("business_type").eq("organization_id", org).maybeSingle(),
     supabase.from("shop_staff_directory").select("id, name, role").eq("organization_id", org).order("name"),
     supabase.from("shop_tickets").select("id", { count: "exact", head: true }).eq("organization_id", org),
+    supabase.from("product_categories").select("id, name").eq("organization_id", org).eq("status", "active").is("archived_at", null).order("name"),
   ]);
   const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError) || shopMissing(sessionError);
   const pricesIncludeTax = settings?.prices_include_tax ?? true;
@@ -174,6 +176,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     const rate = linked != null && Number.isFinite(linked)
       ? linked
       : inferProductTaxRate(Number(product.sale_price_ht), Number(product.sale_price_ttc), rates.map((item) => item.rate));
+    const categoryRow = relation(product.category as { id?: string; name?: string } | { id?: string; name?: string }[] | null);
     const ownVariants = byProduct.get(product.id) ?? [];
     const minStockMilli = Math.round(Math.max(0, Number(product.min_stock) || 0) * 1000);
     const productStockMilli = Math.round(Number(product.current_stock) * 1000);
@@ -186,7 +189,8 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       trackStock: Boolean(product.track_stock),
       minStockMilli,
       low: isLowShopStock(productStockMilli, minStockMilli, Boolean(product.track_stock)),
-      category: relation(product.category as { name: string } | { name: string }[] | null)?.name ?? null,
+      category: categoryRow?.name ?? null,
+      categoryId: categoryRow?.id ?? null,
       soldByWeight: Boolean((product as { sold_by_weight?: boolean }).sold_by_weight),
       packBarcode: textField(product, "pack_barcode"),
       packQuantity: numberField(product, "pack_quantity"),
@@ -222,15 +226,15 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     }
   }
   deskProducts.sort((left, right) => left.name.localeCompare(right.name, "fr", { sensitivity: "base" }) || left.key.localeCompare(right.key));
-  const entries = (credits ?? []) as { id: string; third_party_id: string; direction: "debit" | "credit"; amount: number; created_at: string; note: string | null; ticket_id: string | null }[];
+  const entries = (credits ?? []) as { third_party_id: string; direction: "debit" | "credit"; amount: number }[];
   const customers: DeskCustomer[] = (parties ?? []).map((party) => {
-    const partyEntries: CreditEntry[] = entries.filter((entry) => entry.third_party_id === party.id).map((entry) => ({
-      id: entry.id,
-      at: entry.created_at,
+    const partyEntries: CreditEntry[] = entries.filter((entry) => entry.third_party_id === party.id).map((entry, index) => ({
+      id: `${party.id}-${index}`,
+      at: "",
       direction: entry.direction,
       amountCentimes: madToCentimes(entry.amount),
-      label: entry.note ?? "",
-      ticketNumber: entry.ticket_id,
+      label: "",
+      ticketNumber: null,
     }));
     return {
       id: party.id,
@@ -279,9 +283,10 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       openedBy,
       openingCentimes: madToCentimes(openSession.opening_float),
     } : null,
-    businessType: typeof preset?.business_type === "string" ? preset.business_type : null,
+    businessType: typeof settings?.business_type === "string" ? settings.business_type : null,
     staff: (staffRows ?? []).map((person) => ({ id: person.id, name: person.name, role: person.role })),
     hasSale: (saleCount ?? 0) > 0,
+    categories: (categoryRows ?? []).filter((row) => row.id && row.name).map((row) => ({ id: row.id, name: row.name })),
   };
 }
 

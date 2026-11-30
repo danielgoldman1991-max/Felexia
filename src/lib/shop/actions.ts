@@ -57,7 +57,6 @@ export async function checkoutShopTicket(payload: ShopTicketPayload): Promise<Sh
   if (rpcError) return failure(rpcError, "La vente n'a pas été enregistrée.");
   const result = data as Omit<ShopCheckoutResult, "ok"> & { error?: string };
   if (result?.error) return failure({ message: result.error }, "La vente n'a pas été enregistrée.");
-  revalidatePath("/boutique");
   return { ...result, ok: true };
 }
 
@@ -77,7 +76,43 @@ export async function createScannedProduct(input: { name: string; barcode: strin
   return created;
 }
 
-async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireActiveWorkspace>>, formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
+async function ensureShopCategory(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organizationId: string,
+  userId: string,
+  name: string,
+): Promise<{ id: string; name: string } | null> {
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  const found = await supabase.from("product_categories").select("id, name").eq("organization_id", organizationId).ilike("name", trimmed).limit(1);
+  if (found.data?.[0]?.id) return { id: found.data[0].id, name: found.data[0].name };
+  const created = await supabase.from("product_categories").insert({
+    organization_id: organizationId,
+    name: trimmed,
+    type: "mixed",
+    status: "active",
+    created_by: userId,
+  }).select("id, name").maybeSingle();
+  if (created.data?.id) return { id: created.data.id, name: created.data.name };
+  const again = await supabase.from("product_categories").select("id, name").eq("organization_id", organizationId).ilike("name", trimmed).limit(1);
+  return again.data?.[0]?.id ? { id: again.data[0].id, name: again.data[0].name } : null;
+}
+
+async function resolveShopCategory(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organizationId: string,
+  userId: string,
+  formData: FormData,
+): Promise<{ id: string; name: string } | null> {
+  const typed = String(formData.get("categoryName") ?? "").trim();
+  if (typed) return ensureShopCategory(supabase, organizationId, userId, typed);
+  const id = String(formData.get("categoryId") ?? "").trim();
+  if (!id) return null;
+  const row = await supabase.from("product_categories").select("id, name").eq("organization_id", organizationId).eq("id", id).maybeSingle();
+  return row.data?.id ? { id: row.data.id, name: row.data.name } : null;
+}
+
+async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireActiveWorkspace>>, formData: FormData, revalidate = true): Promise<{ ok: boolean; error?: string; id?: string; categoryId?: string | null; category?: string | null }> {
   const name = String(formData.get("name") ?? "").trim();
   const price = parseMad(String(formData.get("price") ?? ""));
   const cost = parseMad(String(formData.get("cost") ?? "0")) ?? 0;
@@ -90,9 +125,13 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
   const ht = pricesIncludeTax ? roundDiv(price * 10000, 10000 + rateBp) : price;
   const ttc = pricesIncludeTax ? price : price + roundDiv(price * rateBp, 10000);
   const supabase = await createClient();
-  const taxRateId = await findTaxRateId(supabase, taxRate);
+  const [taxRateId, category] = await Promise.all([
+    findTaxRateId(supabase, taxRate),
+    resolveShopCategory(supabase, workspace.organization.id, workspace.userId, formData),
+  ]);
   const { data: created, error: insertError } = await supabase.from("products").insert({
     organization_id: workspace.organization.id,
+    category_id: category?.id ?? null,
     type: "product",
     name,
     sku: String(formData.get("sku") ?? "").trim() || null,
@@ -112,10 +151,18 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
     created_by: workspace.userId,
   }).select("id").single();
   if (insertError || !created) return failure(insertError, "Le produit n'a pas été créé.");
-  const extraError = await saveCatalogExtras(supabase, workspace.organization.id, created.id, formData);
-  if (extraError) return failure(extraError, "Le produit est créé, mais les prix avancés n'ont pas été enregistrés.");
   const createdId = created.id;
   const variant = String(formData.get("variant") ?? "").trim();
+  const extraPromise = saveCatalogExtras(supabase, workspace.organization.id, createdId, formData);
+  const stockPromise = !variant && stock > 0
+    ? supabase.rpc("shop_receive_stock", {
+      p_product_id: createdId,
+      p_variant_id: null,
+      p_quantity_milli: Math.round(stock * 1000),
+    })
+    : Promise.resolve({ error: null });
+  const [extraError, stockResult] = await Promise.all([extraPromise, stockPromise]);
+  if (extraError) return failure(extraError, "Le produit est créé, mais les prix avancés n'ont pas été enregistrés.");
   if (variant) {
     const { error: variantError } = await supabase.rpc("shop_save_variant", {
       p_product_id: created.id,
@@ -126,17 +173,9 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
       p_opening_milli: Math.round((Number.isFinite(stock) ? stock : 0) * 1000),
     });
     if (variantError) return failure(variantError, "La variante n'a pas été créée.");
-  } else if (stock > 0) {
-    const { error: stockError } = await supabase.rpc("shop_receive_stock", {
-      p_product_id: created.id,
-      p_variant_id: null,
-      p_quantity_milli: Math.round(stock * 1000),
-    });
-    if (stockError) return failure(stockError, "Le stock initial n'a pas été enregistré.");
-  }
-  revalidatePath("/boutique/produits");
-  revalidatePath("/boutique");
-  return { ok: true, id: createdId };
+  } else if (stockResult.error) return failure(stockResult.error, "Le stock initial n'a pas été enregistré.");
+  if (revalidate) revalidatePath("/boutique/produits");
+  return { ok: true, id: createdId, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
 export async function setShopProductImage(productId: string, path: string): Promise<{ ok: boolean; error?: string; url?: string }> {
@@ -155,11 +194,10 @@ export async function setShopProductImage(productId: string, path: string): Prom
   }).eq("id", productId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La photo n'a pas été enregistrée.");
   revalidatePath("/boutique/produits");
-  revalidatePath("/boutique");
   return { ok: true, url: imageUrl };
 }
 
-export async function updateShopProduct(productId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
+export async function updateShopProduct(productId: string, formData: FormData): Promise<{ ok: boolean; error?: string; categoryId?: string | null; category?: string | null }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
   const name = String(formData.get("name") ?? "").trim();
@@ -171,9 +209,13 @@ export async function updateShopProduct(productId: string, formData: FormData): 
   const ht = pricesIncludeTax ? roundDiv(price * 10000, 10000 + rateBp) : price;
   const ttc = pricesIncludeTax ? price : price + roundDiv(price * rateBp, 10000);
   const supabase = await createClient();
-  const taxRateId = await findTaxRateId(supabase, taxRate);
+  const [taxRateId, category] = await Promise.all([
+    findTaxRateId(supabase, taxRate),
+    resolveShopCategory(supabase, workspace.organization.id, workspace.userId, formData),
+  ]);
   const { error: updateError } = await supabase.from("products").update({
     name,
+    category_id: category?.id ?? null,
     sku: String(formData.get("sku") ?? "").trim() || null,
     barcode: String(formData.get("barcode") ?? "").trim() || null,
     sale_price: ht / 100,
@@ -186,18 +228,17 @@ export async function updateShopProduct(productId: string, formData: FormData): 
   const extraError = await saveCatalogExtras(supabase, workspace.organization.id, productId, formData);
   if (extraError) return failure(extraError, "Les prix avancés n'ont pas été enregistrés.");
   revalidatePath("/boutique/produits");
-  revalidatePath("/boutique");
-  return { ok: true };
+  return { ok: true, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
-export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
+export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string; categoryId?: string | null; category?: string | null }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
   return insertShopProduct(workspace, formData);
 }
 
 export async function importShopProducts(csv: string, pricesIncludeTax: boolean): Promise<{ ok: boolean; error?: string; count?: number }> {
-  const { error } = await ownerWorkspace();
+  const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
   const parsed = parseProductCsv(csv);
   if (parsed.rows.length === 0) return { ok: false, error: parsed.errors[0] ?? "Aucune ligne." };
@@ -212,11 +253,14 @@ export async function importShopProducts(csv: string, pricesIncludeTax: boolean)
     form.set("stock", row.stock || "0");
     form.set("min", row.minStock || "0");
     form.set("tax", row.taxRate || "0");
+    form.set("unit", row.unit || "pièce");
+    form.set("categoryName", row.category || "");
     form.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
-    const result = await createShopProduct(form);
+    const result = await insertShopProduct(workspace, form, false);
     if (!result.ok) return { ok: false, error: result.error, count };
     count += 1;
   }
+  revalidatePath("/boutique/produits");
   return { ok: true, count };
 }
 
@@ -433,6 +477,7 @@ export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean
   });
   if (rpcError) return failure(rpcError, "Les paramètres n'ont pas été enregistrés.");
   revalidatePath("/boutique/parametres");
+  revalidatePath("/boutique");
   return { ok: true };
 }
 
@@ -443,6 +488,7 @@ const PRESET_CATEGORIES: Record<string, string[]> = {
   restaurant: ["Entrées", "Plats", "Desserts"],
   bar: ["Softs", "Alcools", "Cocktails"],
   snack: ["Sandwichs", "Accompagnements", "Boissons"],
+  hotel: ["Chambres", "Restauration", "Minibar", "Services"],
 };
 
 export async function applyShopPreset(kind: string): Promise<{ ok: boolean; error?: string }> {
@@ -457,6 +503,11 @@ export async function applyShopPreset(kind: string): Promise<{ ok: boolean; erro
   for (const name of names) {
     const existing = await supabase.from("product_categories").select("id").eq("organization_id", org).eq("name", name).maybeSingle();
     if (!existing.data) await supabase.from("product_categories").insert({ organization_id: org, name });
+  }
+  if (kind === "hotel") {
+    for (const index of [1, 2, 3, 4]) {
+      await supabase.from("shop_tables").upsert({ organization_id: org, zone: "salle", name: `Chambre ${index}`, status: "free" }, { onConflict: "organization_id,zone,name" });
+    }
   }
   if (kind === "cafe" || kind === "restaurant" || kind === "bar" || kind === "snack") {
     for (const zone of ["salle", "terrasse", "lounge"] as const) {
@@ -534,6 +585,28 @@ export async function deleteShopTable(tableId: string): Promise<{ ok: boolean; e
   const { error: deleteError } = await supabase.from("shop_tables").delete().eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (deleteError) return failure(deleteError, "La table n'a pas été supprimée.");
   revalidatePath("/boutique/salle");
+  return { ok: true };
+}
+
+export async function setKitchenOrderStatus(orderId: string, status: "queued" | "done"): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  if (status !== "queued" && status !== "done") return { ok: false, error: "Statut inconnu." };
+  const supabase = await createClient();
+  const patch = status === "queued" ? { status, created_at: new Date().toISOString() } : { status };
+  const { error: updateError } = await supabase.from("shop_kitchen_orders").update(patch).eq("id", orderId).eq("organization_id", workspace.organization.id);
+  if (updateError) return failure(updateError, "La commande cuisine n'a pas été mise à jour.");
+  revalidatePath("/boutique/cuisine");
+  return { ok: true };
+}
+
+export async function clearKitchenOrders(): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const { error: updateError } = await supabase.from("shop_kitchen_orders").update({ status: "done" }).eq("organization_id", workspace.organization.id).eq("status", "queued");
+  if (updateError) return failure(updateError, "Les commandes n'ont pas été retirées.");
+  revalidatePath("/boutique/cuisine");
   return { ok: true };
 }
 
