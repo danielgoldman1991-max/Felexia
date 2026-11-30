@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { creditBalance, madToCentimes, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+import { creditBalance, inferProductTaxRate, madToCentimes, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
 
 export type DeskProduct = {
   key: string;
@@ -13,6 +13,7 @@ export type DeskProduct = {
   priceCentimes: number;
   costCentimes: number;
   taxRate: number;
+  imageUrl: string | null;
   trackStock: boolean;
   stockMilli: number;
   low: boolean;
@@ -29,6 +30,22 @@ export type DeskCustomer = {
 
 export type ShopRate = { name: string; rate: number };
 
+export type ShopSessionInfo = {
+  openedAt: string;
+  openedBy: string | null;
+  openingCentimes: number;
+};
+
+export type ShopCompanyForm = {
+  legalName: string;
+  address: string;
+  city: string;
+  ice: string;
+  ifNumber: string;
+  rc: string;
+  tp: string;
+};
+
 export type ShopScreenData = {
   missing: boolean;
   organizationId: string;
@@ -40,6 +57,8 @@ export type ShopScreenData = {
   products: DeskProduct[];
   customers: DeskCustomer[];
   seller: ShopParty;
+  company: ShopCompanyForm;
+  session: ShopSessionInfo | null;
 };
 
 const DEFAULT_RATES: ShopRate[] = [
@@ -53,6 +72,21 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
   return error?.code === "42P01" || error?.code === "PGRST205" || /shop_|product_variants|schema cache/i.test(message);
 }
 
+const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate)";
+
+async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
+  const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+  if (!withImage.error) return withImage;
+  if (!/shop_image_url|column/i.test(withImage.error.message)) return withImage;
+  return supabase.from("products").select(PRODUCT_COLUMNS).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+}
+
+function imageUrlOf(product: object): string | null {
+  if (!("shop_image_url" in product)) return null;
+  const value = product.shop_image_url;
+  return typeof value === "string" && value ? value : null;
+}
+
 function relation<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
@@ -62,15 +96,16 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
   const org = workspace.organization.id;
-  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }] = await Promise.all([
+  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }] = await Promise.all([
     supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates").eq("organization_id", org).maybeSingle(),
     supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
-    supabase.from("products").select("id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, unit:unit_id(symbol), tax_rate:tax_rate_id(rate)").eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").limit(300),
+    loadSellableProducts(supabase, org),
     supabase.from("third_parties").select("id, name, phone, mobile, whatsapp, ice, credit_limit").eq("organization_id", org).in("type", ["customer", "both"]).eq("status", "active").is("archived_at", null).order("name").limit(300),
     supabase.from("product_variants").select("id, product_id, name, sku, barcode, sale_price_ht, stock_quantity").eq("organization_id", org).eq("status", "active").is("archived_at", null),
     supabase.from("shop_credit_entries").select("id, third_party_id, direction, amount, created_at, note, ticket_id").eq("organization_id", org),
+    supabase.from("shop_sessions").select("opened_at, opening_float, opened_by").eq("organization_id", org).eq("status", "open").order("opened_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError);
+  const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError) || shopMissing(sessionError);
   const pricesIncludeTax = settings?.prices_include_tax ?? true;
   const rates = Array.isArray(settings?.enabled_rates) ? settings.enabled_rates as ShopRate[] : DEFAULT_RATES;
   const variantRows = (variants ?? []) as { id: string; product_id: string; name: string; sku: string | null; barcode: string | null; sale_price_ht: number | null; stock_quantity: number }[];
@@ -84,13 +119,17 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   for (const product of products ?? []) {
     const tax = relation(product.tax_rate as { rate: number } | { rate: number }[] | null);
     const unit = relation(product.unit as { symbol: string } | { symbol: string }[] | null);
-    const rate = Number(tax?.rate ?? rates[0]?.rate ?? 0);
+    const linked = tax?.rate == null ? null : Number(tax.rate);
+    const rate = linked != null && Number.isFinite(linked)
+      ? linked
+      : inferProductTaxRate(Number(product.sale_price_ht), Number(product.sale_price_ttc), rates.map((item) => item.rate));
     const ownVariants = byProduct.get(product.id) ?? [];
     const base = {
       productId: product.id,
       unit: unit?.symbol ?? null,
       costCentimes: madToCentimes(product.purchase_price_ht),
       taxRate: rate,
+      imageUrl: imageUrlOf(product),
       trackStock: Boolean(product.track_stock),
       low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
     };
@@ -121,6 +160,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       }
     }
   }
+  deskProducts.sort((left, right) => left.name.localeCompare(right.name, "fr", { sensitivity: "base" }) || left.key.localeCompare(right.key));
   const entries = (credits ?? []) as { id: string; third_party_id: string; direction: "debit" | "credit"; amount: number; created_at: string; note: string | null; ticket_id: string | null }[];
   const customers: DeskCustomer[] = (parties ?? []).map((party) => {
     const partyEntries: CreditEntry[] = entries.filter((entry) => entry.third_party_id === party.id).map((entry) => ({
@@ -140,6 +180,12 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       balanceCentimes: creditBalance(partyEntries),
     };
   });
+  let openedBy: string | null = null;
+  if (openSession?.opened_by) {
+    const { data: profile } = await supabase.from("profiles").select("full_name, first_name, last_name").eq("id", openSession.opened_by).maybeSingle();
+    const named = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
+    openedBy = profile?.full_name?.trim() || named || null;
+  }
   return {
     missing,
     organizationId: org,
@@ -158,6 +204,20 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       tp: company?.tp ?? null,
       address: [company?.address, company?.city].filter(Boolean).join(", ") || null,
     },
+    company: {
+      legalName: company?.legal_name || workspace.organization.name,
+      address: company?.address ?? "",
+      city: company?.city ?? "",
+      ice: company?.ice ?? "",
+      ifNumber: company?.if_number ?? "",
+      rc: company?.rc ?? "",
+      tp: company?.tp ?? "",
+    },
+    session: openSession ? {
+      openedAt: openSession.opened_at,
+      openedBy,
+      openingCentimes: madToCentimes(openSession.opening_float),
+    } : null,
   };
 }
 

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { I18nManager, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
+import { I18nManager, Image, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import {
   barcodesMatch,
   formatCentimes,
+  inferProductTaxRate,
   isRtl,
   priceTicket,
+  productInitials,
+  productTileHue,
   settlePayments,
   t,
   type ShopLineDraft,
@@ -16,11 +19,11 @@ import {
 import { printerStatus, ticketBytes } from "./src/printer";
 import { shopSupabase, shopSupabaseConfigured } from "./src/supabase";
 
-type Product = { id: string; name: string; barcode: string | null; priceCentimes: number; taxRate: number };
+type Product = { id: string; name: string; barcode: string | null; priceCentimes: number; taxRate: number; imageUrl: string | null };
 
 const DEMO: Product[] = [
-  { id: "cafe", name: "Café grain", barcode: "6111234567890", priceCentimes: 9000, taxRate: 20 },
-  { id: "eau", name: "Eau minérale", barcode: "6111234567892", priceCentimes: 500, taxRate: 10 },
+  { id: "cafe", name: "Café grain", barcode: "6111234567890", priceCentimes: 9000, taxRate: 20, imageUrl: null },
+  { id: "eau", name: "Eau minérale", barcode: "6111234567892", priceCentimes: 500, taxRate: 10, imageUrl: null },
 ];
 
 export default function App() {
@@ -59,11 +62,22 @@ export default function App() {
       return;
     }
     setSession(true);
-    const { data } = await shopSupabase.from("products").select("id, name, barcode, sale_price_ttc, tax_rate:tax_rate_id(rate)").eq("status", "active").limit(40);
+    const withPhoto = await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, shop_image_url, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40);
+    const data = withPhoto.error && /shop_image_url|column/i.test(withPhoto.error.message)
+      ? (await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40)).data
+      : withPhoto.data;
     if (data?.length) {
       setProducts(data.map((row) => {
         const tax = Array.isArray(row.tax_rate) ? row.tax_rate[0] : row.tax_rate;
-        return { id: row.id, name: row.name, barcode: row.barcode, priceCentimes: Math.round(Number(row.sale_price_ttc) * 100), taxRate: Number(tax?.rate ?? 20) };
+        const linked = tax?.rate == null ? null : Number(tax.rate);
+        return {
+          id: row.id,
+          name: row.name,
+          barcode: row.barcode,
+          priceCentimes: Math.round(Number(row.sale_price_ttc) * 100),
+          taxRate: linked != null && Number.isFinite(linked) ? linked : inferProductTaxRate(Number(row.sale_price_ht), Number(row.sale_price_ttc), [20, 10, 0]),
+          imageUrl: "shop_image_url" in row && typeof row.shop_image_url === "string" ? row.shop_image_url : null,
+        };
       }));
     }
   }
@@ -158,6 +172,17 @@ export default function App() {
         <Pressable style={styles.button} onPress={() => { void requestPermission(); setScanning(true); }}><Text style={styles.buttonText}>{t(locale, "sale.scan")}</Text></Pressable>
       )}
       <Text style={styles.note}>{t(locale, "sale.scanning")}</Text>
+      <View style={styles.grid}>
+        {products.map((product) => (
+          <Pressable key={product.id} style={styles.product} onPress={() => add(product)}>
+            {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={styles.photo} /> : (
+              <View style={[styles.photo, { backgroundColor: `hsl(${productTileHue(product.name)} 42% 38%)` }]}><Text style={styles.initials}>{productInitials(product.name)}</Text></View>
+            )}
+            <Text style={styles.productName}>{product.name}</Text>
+            <Text>{formatCentimes(product.priceCentimes, locale)}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={styles.card}>
         <Text style={styles.total}>{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)} · {priced.lines.length}</Text>
         <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.cash")}</Text></Pressable>
@@ -172,7 +197,7 @@ export default function App() {
           <Pressable style={styles.button} onPress={() => {
             const cents = Math.round(Number(draftPrice.replace(",", ".")) * 100);
             if (!draftName.trim() || !Number.isFinite(cents)) return;
-            const created = { id: unknownCode ?? "", name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20 };
+            const created = { id: unknownCode ?? "", name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20, imageUrl: null };
             setProducts((current) => [...current, created]);
             add(created);
             setUnknownCode(null);
@@ -193,6 +218,8 @@ const styles = StyleSheet.create({
   buttonText: { color: "white", fontWeight: "700" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   product: { width: "48%", backgroundColor: "white", borderRadius: 16, padding: 12, minHeight: 88 },
+  photo: { height: 72, borderRadius: 12, marginBottom: 8, alignItems: "center", justifyContent: "center" },
+  initials: { color: "white", fontWeight: "700", fontSize: 18 },
   productName: { fontWeight: "700", color: "#14213d" },
   total: { fontSize: 18, fontWeight: "700" },
   link: { color: "#2454d8", fontWeight: "700" },

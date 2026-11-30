@@ -8,6 +8,8 @@ La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. 
 
 `supabase/migrations/157_shop_function_search_path.sql` fixe `search_path = public, app_private` sur `shop_guard_ticket`, `shop_guard_child` et `shop_round_div`. Elle est testée en local et n'est pas appliquée en production.
 
+`supabase/migrations/158_shop_product_images.sql` ajoute la photo produit et le dépôt `shop-product-images`, lisible publiquement et modifiable seulement par l'administrateur de l'entreprise. Elle n'est pas appliquée en production. Sans elle, la caisse continue d'afficher les initiales.
+
 Deux limites de conception :
 
 - Une entreprise qui a déjà des tickets de caisse ne peut pas être supprimée. Le ticket est un document durable : la suppression est refusée (`SHOP_DOCUMENT_IMMUTABLE`).

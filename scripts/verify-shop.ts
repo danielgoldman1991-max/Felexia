@@ -16,9 +16,14 @@ import {
   isShopCashierRole,
   isShopOwnerRole,
   mergeOfflineQueue,
+  inferProductTaxRate,
+  isShopProductImagePath,
+  productInitials,
   parseMad,
   parseProductCsv,
   priceTicket,
+  roundDiv,
+  shopErrorKey,
   settlePayments,
   shopDictionaries,
   stockValue,
@@ -118,6 +123,20 @@ assert.equal(isCashierPathAllowed("/comptabilite"), false);
 assert.equal(barcodesMatch("012345678905", "12345678905"), true);
 assert.equal(barcodesMatch("6111234567890", "6111234567890"), true);
 assert.equal(barcodesMatch("6111234567890", "999"), false);
+const sale = 10000;
+const tenHt = roundDiv(sale * 10000, 11000) / 100;
+const twentyHt = roundDiv(sale * 10000, 12000) / 100;
+assert.equal(inferProductTaxRate(tenHt, sale / 100, [20, 10, 0]), 10);
+assert.equal(inferProductTaxRate(twentyHt, sale / 100, [20, 10, 0]), 20);
+assert.equal(inferProductTaxRate(100, 100, [20, 10, 0]), 0);
+assert.equal(shopErrorKey("SHOP_SESSION"), "close.noSession");
+assert.equal(shopErrorKey("Could not find the function public.shop_close_session in the schema cache"), "common.migration");
+assert.notEqual(shopErrorKey("SHOP_SESSION"), "common.migration");
+const org = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const product = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+assert.equal(isShopProductImagePath(org, `organizations/${org}/${product}.jpg`), true);
+assert.equal(isShopProductImagePath(org, `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg`), false);
+assert.equal(productInitials("Café grain"), "CG");
 assert.deepEqual(Object.keys(shopDictionaries.fr).sort(), Object.keys(shopDictionaries.ar).sort());
 
 console.log("Felexia Shop : prix, crédit, clôture, import, file hors ligne, ESC/POS et FR/AR vérifiés.");

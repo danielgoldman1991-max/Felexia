@@ -1,16 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { bestSellers, dailySales, formatCentimes, grossMargin, stockValue, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
-import type { DeskCustomer, DeskProduct, ShopRate, ShopScreenData } from "@/lib/shop/queries";
-import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopSettings } from "@/lib/shop/actions";
+import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
+import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
-import { isShopOwnerRole } from "@shop/core";
+import { isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
+import { createClient } from "@/lib/supabase/client";
+import { compressProductPhoto } from "@/components/shop/compress-product-photo";
 
-function Notice({ text }: { text: string | null }) {
+function Notice({ text, tone = "ok" }: { text: string | null; tone?: "ok" | "err" }) {
   if (!text) return null;
-  return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{text}</p>;
+  const color = tone === "err" ? "border-[var(--danger)] text-[var(--danger)]" : "border-[var(--primary)] text-[var(--primary)]";
+  return <p className={`rounded-[var(--radius-md)] border bg-[var(--card)] px-3 py-2 text-sm font-semibold ${color}`} role="status" aria-live="assertive">{text}</p>;
+}
+
+export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
+  const locale = useShopLocale();
+  if (!session) return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{t(locale, "session.none")}</p>;
+  const when = new Date(session.openedAt).toLocaleString(locale === "ar" ? "ar-MA" : "fr-MA");
+  return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{t(locale, "session.open")} · {when}{session.openedBy ? ` · ${t(locale, "session.by")} ${session.openedBy}` : ""}</p>;
+}
+
+export function ProductTileMedia({ name, imageUrl, compact = false }: { name: string; imageUrl: string | null; compact?: boolean }) {
+  const height = compact ? "h-12 w-12" : "h-16 w-full";
+  if (imageUrl) return <Image src={imageUrl} alt="" width={320} height={180} unoptimized className={`${height} rounded-[var(--radius-md)] object-cover`} />;
+  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-lg font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+}
+
+function spoken(locale: ReturnType<typeof useShopLocale>, error: string) {
+  return error.startsWith("close.") || error.startsWith("sale.") || error.startsWith("common.") ? t(locale, error as ShopKey) : error;
 }
 
 function Field({ label, name, defaultValue = "" }: { label: string; name: string; defaultValue?: string }) {
@@ -26,15 +47,57 @@ export function MigrationBanner({ missing }: { missing: boolean }) {
 export function ProductScreen({ data }: { data: ShopScreenData }) {
   const locale = useShopLocale();
   const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<"ok" | "err">("ok");
+  const [pending, setPending] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
   const owner = isShopOwnerRole(data.role);
   return (
     <div className="space-y-4">
       <MigrationBanner missing={data.missing} />
+      <Notice text={message} tone={tone} />
       {owner ? (
-        <form className="grid gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 sm:grid-cols-2" action={async (formData) => {
+        <form className="grid gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 sm:grid-cols-2" onSubmit={async (event) => {
+          event.preventDefault();
+          if (pending) return;
+          const form = event.currentTarget;
+          const formData = new FormData(form);
           formData.set("pricesIncludeTax", data.pricesIncludeTax ? "1" : "0");
-          const result = await createShopProduct(formData);
-          setMessage(result.ok ? t(locale, "product.save") : (result.error ?? ""));
+          setPending(true);
+          try {
+            const result = await createShopProduct(formData);
+            setTone(result.ok ? "ok" : "err");
+            setMessage(result.ok ? t(locale, "product.saved") : (result.error ?? ""));
+            if (result.ok && result.id && photo) {
+              try {
+                const blob = await compressProductPhoto(photo);
+                const path = `organizations/${data.organizationId}/${result.id}.jpg`;
+                const storage = createClient();
+                const uploaded = await storage.storage.from("shop-product-images").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+                if (uploaded.error) {
+                  setTone("err");
+                  setMessage("Produit enregistré, mais la photo n'a pas été envoyée.");
+                } else {
+                  const saved = await setShopProductImage(result.id, path);
+                  if (!saved.ok) {
+                    setTone("err");
+                    setMessage(saved.error ?? "La photo n'a pas été enregistrée.");
+                  }
+                }
+              } catch {
+                setTone("err");
+                setMessage("Produit enregistré, mais la photo n'a pas pu être préparée.");
+              }
+            }
+            if (result.ok) {
+              form.reset();
+              setPhoto(null);
+            }
+          } catch {
+            setTone("err");
+            setMessage(t(locale, "close.failed"));
+          } finally {
+            setPending(false);
+          }
         }}>
           <h2 className="sm:col-span-2 font-semibold">{t(locale, "product.new")}</h2>
           <Field label={t(locale, "product.name")} name="name" />
@@ -46,16 +109,17 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.min")} name="min" defaultValue="0" />
           <label className="text-sm">{t(locale, "product.tax")}<select name="tax" className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
           <Field label={t(locale, "product.variant")} name="variant" />
-          <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "product.save")}</button>
+          <label className="text-sm sm:col-span-2">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /><span className="text-xs text-[var(--muted)]">{t(locale, "product.photoHint")}</span></label>
+          <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60 sm:col-span-2" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "product.save")}</button>
         </form>
       ) : null}
       {owner ? <label className="block text-sm">{t(locale, "product.import")}<input type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
         const result = await importShopProducts(await file.text(), data.pricesIncludeTax);
+        setTone(result.ok ? "ok" : "err");
         setMessage(result.ok ? `${result.count}` : (result.error ?? ""));
       }} /></label> : null}
-      <Notice text={message} />
       <ProductTable products={data.products} />
     </div>
   );
@@ -67,8 +131,8 @@ export function ProductTable({ products }: { products: DeskProduct[] }) {
     <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
       {products.map((product) => (
         <li key={product.key} className="flex items-center justify-between gap-3 px-3 py-3">
-          <span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span></span>
-          <span className="text-end text-sm">{formatCentimes(product.priceCentimes, locale)}{product.low ? <span className="block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}</span>
+          <span className="flex min-w-0 items-center gap-3"><ProductTileMedia name={product.name} imageUrl={product.imageUrl} compact /><span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span></span></span>
+          <span className="text-end text-sm">{formatCentimes(product.priceCentimes, locale)}<span className="block text-xs text-[var(--muted)]">{product.taxRate === 0 ? t(locale, "doc.exempt") : `${product.taxRate} %`}</span>{product.low ? <span className="block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}</span>
         </li>
       ))}
     </ul>
@@ -174,20 +238,58 @@ export function ReportScreen({ tickets, products, missing }: { tickets: ReportTi
   );
 }
 
-export function CloseScreen({ missing }: { missing: boolean }) {
+export function CloseScreen({ missing, session }: { missing: boolean; session: ShopSessionInfo | null }) {
   const locale = useShopLocale();
   const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<"ok" | "err">("ok");
+  const [pending, setPending] = useState(false);
+  const [summary, setSummary] = useState<{ openingCentimes: number; expectedCentimes: number; countedCentimes: number; differenceCentimes: number } | null>(null);
   return (
-    <form className="max-w-md space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" action={async (formData) => {
-      const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""));
-      setMessage(result.ok ? `${t(locale, "close.difference")} ${formatCentimes(result.differenceCentimes ?? 0, locale)}` : (result.error ?? ""));
+    <form className="max-w-md space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
+      event.preventDefault();
+      if (pending) return;
+      const form = event.currentTarget;
+      const formData = new FormData(form);
+      setPending(true);
+      setSummary(null);
+      try {
+        const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""));
+        if (!result.ok) {
+          setTone("err");
+          setMessage(spoken(locale, result.error ?? t(locale, "close.failed")));
+          return;
+        }
+        setTone("ok");
+        setMessage(t(locale, "close.done"));
+        setSummary({
+          openingCentimes: result.openingCentimes ?? 0,
+          expectedCentimes: result.expectedCentimes ?? 0,
+          countedCentimes: result.countedCentimes ?? 0,
+          differenceCentimes: result.differenceCentimes ?? 0,
+        });
+        form.reset();
+      } catch {
+        setTone("err");
+        setMessage(t(locale, "close.failed"));
+      } finally {
+        setPending(false);
+      }
     }}>
       <MigrationBanner missing={missing} />
+      <SessionLine session={session} />
       <h2 className="font-semibold">{t(locale, "nav.close")}</h2>
+      <Notice text={message} tone={tone} />
+      {summary ? (
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <div><dt className="text-[var(--muted)]">{t(locale, "close.opening")}</dt><dd className="font-semibold">{formatCentimes(summary.openingCentimes, locale)}</dd></div>
+          <div><dt className="text-[var(--muted)]">{t(locale, "close.expected")}</dt><dd className="font-semibold">{formatCentimes(summary.expectedCentimes, locale)}</dd></div>
+          <div><dt className="text-[var(--muted)]">{t(locale, "close.counted")}</dt><dd className="font-semibold">{formatCentimes(summary.countedCentimes, locale)}</dd></div>
+          <div><dt className="text-[var(--muted)]">{t(locale, "close.difference")}</dt><dd className="font-semibold">{formatCentimes(summary.differenceCentimes, locale)}</dd></div>
+        </dl>
+      ) : null}
       <Field label={t(locale, "close.counted")} name="counted" />
       <Field label={locale === "ar" ? "ملاحظة" : "Note"} name="notes" />
-      <button className="h-11 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "close.submit")}</button>
-      <Notice text={message} />
+      <button className="h-11 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "close.submit")}</button>
     </form>
   );
 }
@@ -198,11 +300,43 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   const [width, setWidth] = useState<58 | 80>(data.width);
   const [include, setInclude] = useState(data.pricesIncludeTax);
   const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<"ok" | "err">("ok");
+  const [identity, setIdentity] = useState<ShopCompanyForm>(data.company);
+  const [identityPending, setIdentityPending] = useState(false);
+  const owner = isShopOwnerRole(data.role);
   return (
-    <form className="max-w-xl space-y-3" onSubmit={async (event) => {
+    <div className="max-w-xl space-y-6">
+    <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
+      event.preventDefault();
+      if (!owner || identityPending) return;
+      setIdentityPending(true);
+      try {
+        const result = await saveShopIdentity(identity);
+        setTone(result.ok ? "ok" : "err");
+        setMessage(result.ok ? t(locale, "settings.identitySaved") : (result.error ?? ""));
+      } catch {
+        setTone("err");
+        setMessage(t(locale, "close.failed"));
+      } finally {
+        setIdentityPending(false);
+      }
+    }}>
+      <h2 className="font-semibold">{t(locale, "settings.identity")}</h2>
+      <p className="text-sm text-[var(--muted)]">{t(locale, "settings.identityHint")}</p>
+      <label className="block text-sm">{t(locale, "settings.name")}<input required value={identity.legalName} onChange={(event) => setIdentity({ ...identity, legalName: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">{t(locale, "settings.address")}<input value={identity.address} onChange={(event) => setIdentity({ ...identity, address: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">{t(locale, "settings.city")}<input value={identity.city} onChange={(event) => setIdentity({ ...identity, city: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">ICE<input inputMode="numeric" value={identity.ice} onChange={(event) => setIdentity({ ...identity, ice: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">{t(locale, "settings.if")}<input value={identity.ifNumber} onChange={(event) => setIdentity({ ...identity, ifNumber: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">{t(locale, "settings.rc")}<input value={identity.rc} onChange={(event) => setIdentity({ ...identity, rc: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm">{t(locale, "settings.tp")}<input value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
+    </form>
+    <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const result = await saveShopSettings(width, include, rates);
-      setMessage(result.ok ? t(locale, "settings.save") : (result.error ?? ""));
+      setTone(result.ok ? "ok" : "err");
+      setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
     }}>
       <MigrationBanner missing={data.missing} />
       <label className="block text-sm">{t(locale, "settings.width")}<select className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--card)] px-2" value={width} onChange={(event) => setWidth(event.target.value === "58" ? 58 : 80)}><option value={80}>80 mm</option><option value={58}>58 mm</option></select></label>
@@ -217,8 +351,9 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <button type="button" className="text-sm font-semibold text-[var(--primary)]" onClick={() => setRates([{ name: "20 %", rate: 20 }, { name: "10 %", rate: 10 }, { name: "Exonéré", rate: 0 }])}>{t(locale, "settings.addRates")}</button>
       <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "app.fiscal")}</p>
       <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
-      <Notice text={message} />
+      <Notice text={message} tone={tone} />
     </form>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import { SaleDesk } from "@/components/shop/sale-desk";
 import { MigrationBanner } from "@/components/shop/shop-screens";
 import { checkoutShopTicket } from "@/lib/shop/actions";
+import { isShopOwnerRole } from "@shop/core";
 import { loadShopScreen } from "@/lib/shop/queries";
 
 export default async function ShopRegisterPage() {
@@ -16,6 +17,8 @@ export default async function ShopRegisterPage() {
         pricesIncludeTax={data.pricesIncludeTax}
         width={data.width}
         rates={data.rates}
+        session={data.session}
+        settingsHref={isShopOwnerRole(data.role) ? "/boutique/parametres" : null}
         onCheckout={checkoutShopTicket}
       />
     </>

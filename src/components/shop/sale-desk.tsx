@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   barcodesMatch,
@@ -20,9 +21,10 @@ import {
   type ShopParty,
   type ShopTicketPayload,
 } from "@shop/core";
-import type { DeskCustomer, DeskProduct, ShopRate } from "@/lib/shop/queries";
+import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
 import { createScannedProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
+import { ProductTileMedia, SessionLine } from "@/components/shop/shop-screens";
 import { TicketDocument } from "@/components/shop/ticket-document";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
@@ -53,6 +55,8 @@ export function SaleDesk({
   rates = [{ name: "20 %", rate: 20 }, { name: "10 %", rate: 10 }, { name: "Exonéré", rate: 0 }],
   onCheckout,
   preview = false,
+  session = null,
+  settingsHref = null,
 }: {
   organizationId: string;
   products: DeskProduct[];
@@ -63,6 +67,8 @@ export function SaleDesk({
   rates?: ShopRate[];
   onCheckout: (payload: ShopTicketPayload) => Promise<ShopCheckoutResult>;
   preview?: boolean;
+  session?: ShopSessionInfo | null;
+  settingsHref?: string | null;
 }) {
   const locale = useShopLocale();
   const [query, setQuery] = useState("");
@@ -75,6 +81,7 @@ export function SaleDesk({
   const [cartOpen, setCartOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [document, setDocument] = useState<ShopDocumentModel | null>(null);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
@@ -155,7 +162,7 @@ export function SaleDesk({
     if (preview) {
       const local: DeskProduct = {
         key: unknownCode, productId: unknownCode, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, trackStock: false, stockMilli: 0, low: false,
+        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false,
       };
       setCatalog((current) => [...current, local]);
       addProduct(local);
@@ -170,7 +177,7 @@ export function SaleDesk({
     }
     const created: DeskProduct = {
       key: result.id, productId: result.id, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, trackStock: false, stockMilli: 0, low: false,
+      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false,
     };
     setCatalog((current) => [...current, created]);
     addProduct(created);
@@ -179,6 +186,7 @@ export function SaleDesk({
   }
 
   async function submit(status: ShopTicketPayload["status"]) {
+    if (saving) return;
     if (priced.lines.length === 0) {
       setMessage(t(locale, "sale.empty"));
       return;
@@ -207,6 +215,7 @@ export function SaleDesk({
       lines: priced.lines,
       payments: status === "paid" ? parsedPayments.filter((payment) => payment.amountCentimes > 0) : [],
     };
+    setSaving(true);
     try {
       const result = await onCheckout(payload);
       if (!result.ok) {
@@ -240,6 +249,8 @@ export function SaleDesk({
       setLines([]);
       setPayments([]);
       setMessage(t(locale, "sale.offline"));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -249,14 +260,22 @@ export function SaleDesk({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <section className="space-y-3">
+        <SessionLine session={session} />
+        <p className="text-sm">
+          <span className="font-semibold">{seller.name}</span>
+          {seller.ice ? ` · ICE ${seller.ice}` : ""}
+          {seller.address ? ` · ${seller.address}` : ""}
+          {settingsHref ? <> · <Link className="font-semibold text-[var(--primary)]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}
+        </p>
         <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} />
         {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
         <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
-            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
-              <span className="block font-semibold text-[var(--foreground)]">{product.name}</span>
-              <span className="mt-2 block text-sm text-[var(--primary)]">{formatCentimes(product.priceCentimes, locale)}</span>
+            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
+              <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
+              <span className="mt-2 block font-semibold text-[var(--foreground)]">{product.name}</span>
+              <span className="mt-1 block text-sm text-[var(--primary)]">{formatCentimes(product.priceCentimes, locale)}</span>
               {product.low ? <span className="mt-1 block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}
             </button>
           ))}
@@ -311,7 +330,7 @@ export function SaleDesk({
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("held")}>{t(locale, "sale.hold")}</button>
           <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
-          <button type="button" className="col-span-2 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => void submit("paid")}>{t(locale, "sale.confirm")}</button>
+          <button type="button" className="col-span-2 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={saving} aria-busy={saving} onClick={() => void submit("paid")}>{saving ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
         </div>
         <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t(locale, "app.fiscal")}</p>
       </aside>
