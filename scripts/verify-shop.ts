@@ -26,7 +26,12 @@ import {
   parseMad,
   tenderOrTotal,
   weightMilliFromInput,
+  combineImportResults,
   creditExceedsLimit,
+  importBatchSpans,
+  importSummaryLine,
+  vatLegend,
+  vatLetter,
   decodeScaleBarcode,
   filterShopTiles,
   kitchenLineLabel,
@@ -137,6 +142,18 @@ assert.equal(decodeScaleBarcode("2112345001256")?.grams, 125);
 assert.equal(decodeScaleBarcode("2212345001506")?.priceCentimes, 150);
 assert.equal(creditExceedsLimit(0, 0, 100), true);
 assert.equal(creditExceedsLimit(5000, 1000, 1000), false);
+const spans = importBatchSpans(21, 20);
+assert.deepEqual(spans, [{ start: 0, end: 20 }, { start: 20, end: 21 }]);
+const imported = combineImportResults([
+  { created: 20, updated: 0, skipped: 0, errors: [] },
+  { created: 1, updated: 0, skipped: 0, errors: [] },
+]);
+assert.equal(imported.created, 21);
+assert.equal(importSummaryLine(imported, { created: "créés", updated: "mis à jour", skipped: "ignorés" }), "21 créés · 0 mis à jour · 0 ignorés");
+assert.equal(vatLetter(20), "A");
+assert.equal(vatLetter(10), "B");
+assert.equal(vatLetter(0), "E");
+assert.equal(vatLegend([10, 20, 0]), "A: TVA 20 % · B: TVA 10 % · E: Exonéré");
 const tiles = [
   { name: "Eau", sku: null, barcode: null, category: "Eau & boissons" },
   { name: "Café", sku: "CAF", barcode: null, category: "Boissons chaudes" },

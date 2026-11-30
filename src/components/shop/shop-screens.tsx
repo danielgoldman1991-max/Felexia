@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PRODUCT_CSV_TEMPLATE, bestSellers, dailySales, formatCentimes, grossMargin, isLowShopStock, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
@@ -83,29 +83,34 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
   async function importCatalog(file: File) {
     const parsed = parseProductCsv(await file.text());
     if (parsed.rows.length === 0) {
+      setImporting(null);
       setTone("err");
       setMessage(parsed.errors[0] ?? "");
       setImportErrors([]);
       return;
     }
-    let created = 0;
-    let updated = 0;
-    let skipped = 0;
-    const errors: ShopImportIssue[] = parsed.errors.map((text, index) => ({ line: index + 1, message: text }));
-    for (let index = 0; index < parsed.rows.length; index += 20) {
-      const done = Math.min(index + 20, parsed.rows.length);
-      setImporting(`${t(locale, "import.progress")} ${done} / ${parsed.rows.length}`);
-      const batch = await importShopProductBatch(parsed.rows.slice(index, index + 20), data.pricesIncludeTax, index + 2);
-      created += batch.created;
-      updated += batch.updated;
-      skipped += batch.skipped;
-      errors.push(...batch.errors);
+    const headerErrors: ShopImportIssue[] = parsed.errors.map((text, index) => ({ line: index + 1, message: text }));
+    const batches: ImportTally[] = [{ created: 0, updated: 0, skipped: 0, errors: headerErrors }];
+    try {
+      const spans = importBatchSpans(parsed.rows.length, 20);
+      for (const span of spans) {
+        setImporting(`${t(locale, "import.progress")} ${span.start} / ${parsed.rows.length}`);
+        const batch = await importShopProductBatch(parsed.rows.slice(span.start, span.end), data.pricesIncludeTax, span.start + 2);
+        batches.push(batch);
+        const soFar = combineImportResults(batches);
+        setImporting(`${t(locale, "import.progress")} ${span.end} / ${parsed.rows.length}`);
+        setMessage(importSummaryLine(soFar, { created: t(locale, "import.created"), updated: t(locale, "import.updated"), skipped: t(locale, "import.skipped") }));
+      }
+    } catch {
+      batches.push({ created: 0, updated: 0, skipped: 0, errors: [{ line: 0, message: "L'import s'est interrompu. Les lignes déjà enregistrées sont conservées." }] });
+    } finally {
+      const tally = combineImportResults(batches);
+      setImporting(null);
+      setImportErrors(tally.errors);
+      setTone(tally.errors.length ? "err" : "ok");
+      setMessage(importSummaryLine(tally, { created: t(locale, "import.created"), updated: t(locale, "import.updated"), skipped: t(locale, "import.skipped") }));
+      if (tally.created + tally.updated > 0) router.refresh();
     }
-    setImporting(null);
-    setImportErrors(errors);
-    setTone(errors.length ? "err" : "ok");
-    setMessage(`${created} ${t(locale, "import.created")} · ${updated} ${t(locale, "import.updated")} · ${skipped} ${t(locale, "import.skipped")}`);
-    if (created + updated > 0) router.refresh();
   }
   return (
     <div className="space-y-4">

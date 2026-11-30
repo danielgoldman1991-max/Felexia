@@ -163,6 +163,45 @@ export function creditExceedsLimit(limitCentimes: number, balanceCentimes: numbe
   return addedCentimes > 0 && balanceCentimes + addedCentimes > Math.max(0, limitCentimes);
 }
 
+export type ImportTally = { created: number; updated: number; skipped: number; errors: { line: number; message: string }[] };
+
+/** Slices of a file, including a short last batch. 21 rows of 20 become 0–20 then 20–21. */
+export function importBatchSpans(total: number, size: number): { start: number; end: number }[] {
+  const spans: { start: number; end: number }[] = [];
+  const step = Math.max(1, size);
+  for (let start = 0; start < total; start += step) spans.push({ start, end: Math.min(start + step, total) });
+  return spans;
+}
+
+export function combineImportResults(batches: ImportTally[]): ImportTally {
+  return batches.reduce<ImportTally>((sum, batch) => ({
+    created: sum.created + batch.created,
+    updated: sum.updated + batch.updated,
+    skipped: sum.skipped + batch.skipped,
+    errors: [...sum.errors, ...batch.errors],
+  }), { created: 0, updated: 0, skipped: 0, errors: [] });
+}
+
+export function importSummaryLine(tally: ImportTally, labels: { created: string; updated: string; skipped: string }): string {
+  return `${tally.created} ${labels.created} · ${tally.updated} ${labels.updated} · ${tally.skipped} ${labels.skipped}`;
+}
+
+export function vatLetter(rate: number): string {
+  if (rate === 20) return "A";
+  if (rate === 10) return "B";
+  if (rate === 14) return "C";
+  if (rate === 7) return "D";
+  if (rate === 0) return "E";
+  return String(rate);
+}
+
+export function vatLegend(rates: number[]): string {
+  return [...new Set(rates)].sort((left, right) => right - left).map((rate) => {
+    const letter = vatLetter(rate);
+    return rate === 0 ? `${letter}: Exonéré` : `${letter}: TVA ${rate} %`;
+  }).join(" · ");
+}
+
 export function shopCategoryKey(value: string | null | undefined): string {
   return (value ?? "").normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
 }
