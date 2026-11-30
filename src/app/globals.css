@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* Tailwind ne scanne que le code de l’application (src/). Sans cette limite, il
+   lisait aussi AGENTS.md, training/, scripts/… et générait des couleurs hors
+   charte jamais utilisées par le site. */
+@import "tailwindcss" source("..");
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Charte FelexiaERP v2 « Clarté & Performance » (30/11/2026).
