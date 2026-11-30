@@ -32,7 +32,7 @@ const content: ProductOfferContent = {
   ctaLabel: "Essai gratuit " + DEFAULT_TRIAL_DURATION_LABEL,
   ctaHref: "/login?mode=register",
   ctaFacts: number(plan.monthlyPrice) + " MAD HT/mois · Sans carte bancaire",
-  ctaNote: "Sans carte bancaire. Puis " + number(plan.monthlyPrice) + " HT MAD/mois pour votre entreprise, jusqu’à " + plan.limits.users + " utilisateurs.",
+  ctaNote: "Ensuite " + number(plan.monthlyPrice) + " MAD HT/mois pour votre entreprise, jusqu’à " + plan.limits.users + " utilisateurs.",
   featureHeading: "Factures, avoirs et règlements, avec les mentions ICE et IF",
   featureIntroduction: "L’offre s’adresse aux entreprises qui veulent structurer leur gestion courante, retrouver les documents d’un tiers et savoir ce qui reste à encaisser ou à payer.",
   features: [
@@ -70,8 +70,8 @@ const content: ProductOfferContent = {
     { title: "Suivre ce qui reste", description: "Retrouvez le solde de la facture, les mouvements de trésorerie et les écritures correspondantes dans votre espace." },
   ],
   electronicInvoicing: "ESSENTIEL inclut un parcours de facture électronique complet : génération PDF/XML, émission et archivage après activation par l’administrateur. Il n’attend plus que l’entrée en vigueur de la loi au Maroc. La connexion à la plateforme officielle n’est pas active aujourd’hui.",
-  scopeHeading: "Ce qui reste dans PRO : devis, stock, paie et OCR",
-  scopeIntroduction: "La facturation, les journaux et la déclaration de TVA sont déjà dans ESSENTIEL. PRO ajoute le cycle commercial, le stock, la paie et l’OCR interne, sur devis.",
+  scopeHeading: "Ce qui reste dans PRO : devis, stock et paie",
+  scopeIntroduction: "La facturation, les journaux et la déclaration de TVA sont déjà dans ESSENTIEL. PRO ajoute le cycle commercial, le stock et la paie, sur devis.",
   scope: [
     { title: "Une entreprise, une équipe restreinte", description: "L’offre comprend " + plan.limits.organizations + " entreprise et jusqu’à " + plan.limits.users + " utilisateurs. Les droits de chaque compte déterminent les actions accessibles." },
     { title: "Un essai pour vos nouveaux comptes", description: "Les nouveaux essais ESSENTIEL durent " + DEFAULT_TRIAL_DURATION_LABEL + ". À l’échéance, un abonnement actif est nécessaire pour poursuivre les créations et modifications ; vos données restent consultables selon vos droits." },
@@ -83,7 +83,7 @@ const content: ProductOfferContent = {
     { question: "Puis-je travailler avec mes propres clients et fournisseurs ?", answer: "Oui. Vous pouvez créer leurs fiches et saisir vos documents dans votre propre entreprise. Vous pouvez aussi préparer des factures avec des lignes libres, sans devoir créer chaque prestation dans le catalogue d’articles." },
     { question: "Puis-je afficher mon logo et mon ICE sur mes factures ?", answer: "Oui. Renseignez le logo, les coordonnées et l’ICE de votre entreprise dans vos paramètres. Ces informations figurent sur les factures PDF ; vérifiez-les avant de transmettre vos documents à vos clients." },
     { question: "La déclaration de TVA est-elle incluse ?", answer: "Oui. ESSENTIEL prépare la déclaration et l’export XML SIMPL-TVA, comme PRO. Vous téléchargez le fichier et vous le déposez vous-même sur SIMPL." },
-    { question: "Quand choisir PRO plutôt qu’ESSENTIEL ?", answer: "PRO convient si vous enchaînez devis, commandes, livraisons, stock, paie ou OCR interne. La déclaration de TVA est déjà dans ESSENTIEL. PRO est proposé sur devis." },
+    { question: "Quand choisir PRO plutôt qu’ESSENTIEL ?", answer: "PRO convient si vous enchaînez devis, commandes, livraisons, stock ou paie. La déclaration de TVA est déjà dans ESSENTIEL. PRO est proposé sur devis." },
   ],
   nextHeading: "Tarif : " + number(plan.monthlyPrice) + " MAD HT/mois, essai de 15 jours",
   nextDescription: "Découvrez ESSENTIEL pendant " + DEFAULT_TRIAL_DURATION_LABEL + ", sans carte bancaire. Commencez par votre compte et les informations de votre entreprise.",

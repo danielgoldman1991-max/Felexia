@@ -218,7 +218,7 @@ export function LandingEssentiel() {
         </div>
         <div id="facturation-electronique" className={styles.einvoice}>
           <span className={styles.einvoiceIcon}><FileCheck2 size={23} aria-hidden="true" /></span>
-          <div><h2>Un parcours de facture électronique déjà complet</h2><p>Génération PDF et XML, émission et archivage. Il n’attend plus que l’entrée en vigueur de la loi au Maroc. Aucune facture n’est transmise automatiquement.</p></div>
+          <div><h2>Un parcours de facture électronique déjà complet</h2><p>Génération PDF et XML, émission et archivage. Il n’attend plus que l’entrée en vigueur de la loi au Maroc pour la transmission à la DGI.</p></div>
           <div className={styles.resourceLinks}><Link href="/facturation-electronique-maroc">La facture électronique <ArrowUpRight size={14} aria-hidden="true" /></Link><Link href="/logiciel-facturation-maroc">Logiciel de facturation au Maroc <ArrowUpRight size={14} aria-hidden="true" /></Link></div>
         </div>
       </div>

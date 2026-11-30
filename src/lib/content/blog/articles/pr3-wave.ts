@@ -35,7 +35,7 @@ specs.push({
   sections: [
     {
       id: "deux-reglages",
-      title: "Deux réglages, pas un choix fiscal automatique",
+      title: "Deux réglages : le choix fiscal reste le vôtre",
       paragraphs: [
         "Dans les paramètres de TVA, l’entreprise peut être suivie à l’encaissement ou sur les débits. S’il n’y a pas de choix, ou si le réglage est mixte, l’export actuel rattache la déduction à la date du paiement, comme pour l’encaissement. Ce n’est pas un conseil. C’est le comportement du logiciel tant que vous n’avez pas indiqué les débits.",
         "Passer d’un réglage à l’autre déplace des montants d’une période à l’autre. Une facture de mars payée en avril n’apparaît pas au même endroit selon le régime. Avant de changer le paramètre, notez la période déjà déposée et demandez à votre conseil si le changement est possible pour votre activité.",
@@ -62,7 +62,7 @@ specs.push({
       title: "Ce que le fichier SIMPL-TVA emporte",
       paragraphs: [
         "L’export écrit un code de régime : 1 quand ce n’est pas les débits, 2 quand le régime est les débits. Ce code décrit le fichier Felexia. Il ne remplace pas la notice du jour sur SIMPL. Si le portail attend autre chose, vous ne forcez pas le dépôt.",
-        "Vous préparez la période, vous contrôlez les anomalies, vous téléchargez le XML, puis vous l’importez vous-même. Felexia ne se connecte pas à la DGI et ne signe pas le dépôt. Aucune déclaration n’est envoyée automatiquement.",
+        "Vous préparez la période, vous contrôlez les anomalies, vous téléchargez le XML, puis vous l’importez vous-même. Felexia ne se connecte pas à la DGI et ne signe pas le dépôt.",
       ],
     },
     {

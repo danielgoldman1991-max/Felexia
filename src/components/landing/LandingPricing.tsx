@@ -27,7 +27,7 @@ const proFeatures = [
   "Stock, emplacements et mouvements",
   "Plan comptable, grand livre et balance",
   "Prévisions et rapprochement de trésorerie",
-  "Dossiers du personnel, paie CNSS et OCR interne",
+  "Dossiers du personnel et paie CNSS",
   "Gestion documentaire et tableaux de bord",
   "Jusqu’à 25 utilisateurs",
 ];

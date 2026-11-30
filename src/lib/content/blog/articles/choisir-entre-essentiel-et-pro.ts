@@ -45,7 +45,7 @@ const article: BlogArticle = {
     h3("parcours-decrits", "Les parcours décrits sur la page PRO"),
     p("Le cycle de vente va au-delà de la facture : prospects, devis, commandes, conversion d’un devis en commande, livraisons et retours. Côté achats, les commandes fournisseurs et les réceptions liées à ces commandes s’ajoutent aux factures et aux règlements déjà présents dans ESSENTIEL."),
     p("Le stock couvre les emplacements, les entrées, les sorties, les transferts et l’historique des mouvements. L’objectif décrit est de rapprocher les quantités du terrain et les documents de gestion. Le détail de ce périmètre est repris dans le guide sur la gestion de stock."),
-    p("Le suivi comptable cité comprend le plan comptable, le grand livre, la balance, le rapprochement bancaire et les prévisions de trésorerie selon vos hypothèses. La gestion documentaire, les exports et les tableaux de bord sont aussi présentés. La déclaration de TVA est déjà dans ESSENTIEL. Aucune déclaration n’est transmise automatiquement à l’administration."),
+    p("Le suivi comptable cité comprend le plan comptable, le grand livre, la balance, le rapprochement bancaire et les prévisions de trésorerie selon vos hypothèses. La gestion documentaire, les exports et les tableaux de bord sont aussi présentés. La déclaration de TVA est déjà dans ESSENTIEL ; vous la déposez vous-même."),
     p("Les dossiers du personnel permettent de créer et de modifier les fiches des salariés, puis de retrouver les contrats. La paie livrée est une préparation de base. Les variables, la validation finale et les déclarations sociales ne constituent pas un cycle de paie complet. Plusieurs écrans RH, notamment les congés, les présences et les frais, sont des consultations, sans parcours complet de création et d’approbation."),
     h2("tableau-comparatif", "Le tableau pour trancher"),
     p("Chaque ligne reprend une formulation déjà publiée. Si une fonction n’apparaît pas ici, elle n’est pas annoncée comme disponible dans ce guide."),
@@ -70,7 +70,7 @@ const article: BlogArticle = {
       ],
     },
     h2("ce-qu-il-ne-faut-pas-confondre", "Ce qu’il ne faut pas confondre avec une obligation remplie"),
-    p("Les journaux et la déclaration TVA, déjà dans ESSENTIEL, ainsi que la paie de base, aident à rassembler des données. Ils ne remplacent pas les professionnels qui accompagnent l’entreprise. Aucune déclaration officielle n’est transmise automatiquement."),
+    p("Les journaux et la déclaration TVA, déjà dans ESSENTIEL, ainsi que la paie de base, aident à rassembler des données. Ils ne remplacent pas les professionnels qui accompagnent l’entreprise. Les déclarations officielles restent déposées par l’entreprise."),
     p("L’inventaire physique et l’agenda ne sont pas encore disponibles. Le détail complet des contrats et les attestations non plus : la paie reste une préparation de base, à valider avec votre conseil."),
     {
       type: "callout",
@@ -163,7 +163,7 @@ const article: BlogArticle = {
     },
     {
       question: "La paie et la TVA sont-elles des déclarations prêtes à déposer ?",
-      answer: "Non pour un dépôt automatique. La déclaration de TVA et l’export XML SIMPL-TVA sont dans ESSENTIEL comme dans PRO : l’entreprise dépose le fichier sur SIMPL. La paie reste préparatoire. Aucune déclaration officielle n’est transmise automatiquement.",
+      answer: "Non, Felexia ne dépose rien à votre place. La déclaration de TVA et l’export XML SIMPL-TVA sont dans ESSENTIEL comme dans PRO : l’entreprise dépose le fichier sur SIMPL. La paie reste préparatoire. Les déclarations officielles restent déposées par l’entreprise.",
     },
   ],
   cta: {

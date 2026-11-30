@@ -7,7 +7,7 @@ import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 
 export const metadata = createPublicMetadata({
   title: "ERP, stock et paie au Maroc | Felexia PRO",
-  description: "ERP pour PME au Maroc : devis, stock, achats, ventes, paie CNSS et OCR, en plus d’ESSENTIEL (facturation et déclaration TVA). Felexia PRO, sur devis.",
+  description: "ERP pour PME au Maroc : devis, stock, achats, ventes et paie CNSS, en plus d’ESSENTIEL (facturation et déclaration TVA). Felexia PRO, sur devis.",
   path: "/pro",
 });
 
@@ -61,7 +61,7 @@ const content: ProductOfferContent = {
     {
       title: "Rassembler les pièces de gestion",
       description: "Retrouvez vos documents dans une bibliothèque liée à votre entreprise et préparez les éléments utiles aux travaux fiscaux avec vos conseils.",
-      points: ["Bibliothèque documentaire et import de fichiers", "Consultation et téléchargement des pièces", "OCR interne des pièces, sans dépôt automatique"],
+      points: ["Bibliothèque documentaire et import de fichiers", "Consultation et téléchargement des pièces", "Pré-saisie des factures fournisseurs depuis un scan, à vérifier avant validation"],
     },
   ],
   workflowHeading: "Un même fil entre la vente et le terrain.",
@@ -71,7 +71,7 @@ const content: ProductOfferContent = {
     { title: "De la commande à la livraison", description: "Retrouvez les articles et les quantités à livrer, puis suivez les livraisons et les retours dans votre cycle de vente." },
     { title: "De l’opération au pilotage", description: "Rassemblez les mouvements, les factures, les règlements et les écritures pour suivre votre activité et échanger avec vos conseils." },
   ],
-  electronicInvoicing: "Comme dans ESSENTIEL, le parcours PDF/XML, l’émission et l’archivage sont complets après activation. Il n’attend plus que l’entrée en vigueur de la loi sur la facture électronique au Maroc. Aucune facture n’est transmise automatiquement.",
+  electronicInvoicing: "Comme dans ESSENTIEL, le parcours PDF/XML, l’émission et l’archivage sont complets après activation. Il n’attend plus que l’entrée en vigueur de la loi sur la facture électronique au Maroc. La transmission à la DGI n’est pas encore active.",
   scopeHeading: "Un périmètre clair avant votre mise en place.",
   scopeIntroduction: "Un ERP couvre plusieurs métiers. Nous distinguons les opérations disponibles, les outils préparatoires et les fonctions qui restent à venir pour construire un projet adapté à votre activité.",
   scope: [
@@ -82,7 +82,7 @@ const content: ProductOfferContent = {
   questions: [
     { question: "Pourquoi PRO est-il uniquement sur devis ?", answer: "Le projet dépend des métiers concernés et des parcours que vous souhaitez mettre en place. Notre équipe précise les fonctions utilisables et vous transmet une proposition ; aucun prix PRO ni achat direct en ligne n’est proposé." },
     { question: "PRO comprend-il les fonctions ESSENTIEL ?", answer: "Oui. Le suivi courant des ventes, achats, clients, fournisseurs, règlements et trésorerie reste inclus. PRO ajoute les fonctions avancées prévues au devis, avec jusqu’à " + plan.limits.users + " utilisateurs pour votre entreprise." },
-    { question: "La paie et la TVA peuvent-elles être utilisées sans validation professionnelle ?", answer: "Non. Ces fonctions servent à préparer et contrôler des données. Elles ne remplacent pas la validation de votre expert-comptable, de votre conseil fiscal ou de votre conseil social. Aucune déclaration officielle DGI ou sociale n’est transmise automatiquement." },
+    { question: "La paie et la TVA peuvent-elles être utilisées sans validation professionnelle ?", answer: "Non. Ces fonctions servent à préparer et contrôler des données. Elles ne remplacent pas la validation de votre expert-comptable, de votre conseil fiscal ou de votre conseil social. Les déclarations officielles (DGI, CNSS) restent déposées par vous ou votre conseil." },
     { question: "Comment préparer une demande de devis utile ?", answer: "Indiquez les métiers concernés, le nombre d’utilisateurs et les parcours prioritaires : par exemple devis et livraisons, achats et réceptions, stock, suivi comptable ou dossiers du personnel. Notre équipe vous aide à cadrer le périmètre disponible." },
     { question: "Puis-je essayer PRO avec l’essai gratuit de " + DEFAULT_TRIAL_DURATION_LABEL + " ?", answer: "L’essai public gratuit concerne uniquement ESSENTIEL. Pour découvrir les parcours PRO et discuter d’une démonstration adaptée, contactez notre équipe. L’ouverture de votre messagerie ne transmet pas encore de demande : vous devez envoyer votre message." },
     { question: "PRO convient-il à une PME de négoce ou de services ?", answer: "Pour le négoce, présentez vos besoins de devis, commandes, livraisons, achats et mouvements de stock. Pour les services, précisez vos étapes commerciales et votre suivi des règlements. Nous vérifions avec vous les parcours disponibles avant de définir votre projet." },

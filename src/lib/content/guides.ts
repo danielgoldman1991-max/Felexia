@@ -312,7 +312,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         heading: "Un parcours complet, prêt pour la loi",
         paragraphs: [
           "Le parcours de facture électronique de Felexia est complet : génération PDF et XML, émission, archivage de la version retenue et téléchargements. Il n’attend plus que l’entrée en vigueur de la loi sur la facture électronique au Maroc.",
-          "Dès que la loi s’appliquera et que la plateforme officielle de la DGI sera ouverte, Felexia activera la connexion et la signature requises. D’ici là, aucune facture ni déclaration n’est transmise automatiquement à l’administration.",
+          "Dès que la loi s’appliquera et que la plateforme officielle de la DGI sera ouverte, Felexia activera la connexion et la signature requises. D’ici là, Felexia ne transmet ni facture ni déclaration à l’administration.",
           "L’article 145-IX inscrit le principe d’une facture électronique. Le décret d’application n’est pas publié : aucun seuil, aucune date d’obligation et aucun format officiel ne sont annoncés ici. Le détail sourcé est dans l’état des lieux.",
         ],
       },
@@ -331,11 +331,11 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Les fichiers sont-ils transmis à la DGI ?",
-        answer: "Non. Le parcours est complet, mais aucune facture n’est transmise automatiquement. La connexion et la signature seront activées lorsque la loi s’appliquera et que la plateforme officielle de la DGI sera ouverte.",
+        answer: "Pas encore. Le parcours est complet ; la connexion et la signature seront activées lorsque la loi s’appliquera et que la plateforme officielle de la DGI sera ouverte.",
       },
       {
         question: "Qui active la fonction ?",
-        answer: "L’administrateur de l’entreprise, depuis Ventes → Facturation électronique → Configuration. L’activation n’est pas faite automatiquement pour toutes les entreprises.",
+        answer: "L’administrateur de l’entreprise, depuis Ventes → Facturation électronique → Configuration. Chaque entreprise l’active pour elle-même ; elle n’est pas activée d’office.",
       },
       {
         question: "Que devient une facture déjà émise ?",
@@ -405,7 +405,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Felexia dépose-t-il le fichier sur SIMPL ?",
-        answer: "Non. Vous téléchargez le XML, puis vous l’importez et vous le validez sur SIMPL. Aucune déclaration n’est transmise automatiquement à la DGI.",
+        answer: "Non. Vous téléchargez le XML, puis vous l’importez et vous le validez sur SIMPL. Felexia ne transmet rien à la DGI à votre place.",
       },
       {
         question: "Le XML est-il une acceptation fiscale ?",
@@ -474,7 +474,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         answer: "Non. Le logiciel aide à rassembler les pièces et à préparer des états. La validation comptable et fiscale reste celle de votre conseil.",
       },
       {
-        question: "La liasse est-elle déposée automatiquement ?",
+        question: "Felexia dépose-t-il la liasse ?",
         answer: "Non. PRO peut préparer une liasse de gestion à partir des écritures, pour la relire. Elle n’est ni certifiée ni transmise à l’administration.",
       },
       {
