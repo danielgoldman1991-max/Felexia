@@ -104,6 +104,12 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.sku")} name="sku" />
           <Field label={t(locale, "product.barcode")} name="barcode" />
           <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button>
+          <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="weight" value="1" />{t(locale, "product.weight")}</label>
+          <Field label={t(locale, "product.pack")} name="packBarcode" />
+          <Field label={t(locale, "product.packQty")} name="packQty" />
+          <Field label={t(locale, "product.packPrice")} name="packPrice" />
+          <Field label={t(locale, "product.wholesale")} name="wholesale" />
+          <Field label={t(locale, "product.semi")} name="semi" />
           <Field label={t(locale, "product.price")} name="price" />
           <Field label={t(locale, "product.cost")} name="cost" />
           <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />

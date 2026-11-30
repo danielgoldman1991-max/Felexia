@@ -1,4 +1,4 @@
-import { setShopTableStatus } from "@/lib/shop/actions";
+import { saveOpenTab, sendShopCourse, setShopTableStatus, transferShopTable } from "@/lib/shop/actions";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
 
@@ -34,6 +34,12 @@ export default async function Page() {
                   <option value="topay">À encaisser</option>
                 </select>
                 <button className="min-h-12 w-full rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" type="submit">Enregistrer</button>
+                <input name="note" placeholder="Note" className="h-12 w-full rounded border border-[var(--border)] px-2 text-sm" />
+                <button className="min-h-12 w-full rounded border border-[var(--border)] text-sm font-semibold" formAction={async (formData) => { "use server"; await saveOpenTab(String(formData.get("id") ?? ""), String(formData.get("note") ?? "")); }}>Addition</button>
+                <button className="min-h-12 w-full rounded border border-[var(--border)] text-sm font-semibold" formAction={async (formData) => { "use server"; await sendShopCourse(String(formData.get("id") ?? ""), "kitchen", String(formData.get("note") ?? "")); }}>Cuisine</button>
+                <button className="min-h-12 w-full rounded border border-[var(--border)] text-sm font-semibold" formAction={async (formData) => { "use server"; await sendShopCourse(String(formData.get("id") ?? ""), "bar", String(formData.get("note") ?? "")); }}>Bar</button>
+                <select name="target" className="h-12 w-full rounded border border-[var(--border)] px-2 text-sm">{tables.filter((item) => item.id !== table.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                <button className="min-h-12 w-full rounded border border-[var(--border)] text-sm font-semibold" formAction={async (formData) => { "use server"; await transferShopTable(String(formData.get("id") ?? ""), String(formData.get("target") ?? "")); }}>Transférer</button>
               </form>
             ))}
           </div>

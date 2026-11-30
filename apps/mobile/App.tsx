@@ -8,6 +8,7 @@ import {
   inferProductTaxRate,
   isRtl,
   shopProductImageUrl,
+  paymentLabel,
   priceTicket,
   productInitials,
   productTileHue,
@@ -35,6 +36,9 @@ export default function App() {
   const [message, setMessage] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>(DEMO);
   const [lines, setLines] = useState<ShopLineDraft[]>([]);
+  const [method, setMethod] = useState<"cash" | "card" | "cheque" | "transfer" | "credit">("cash");
+  const [tender, setTender] = useState("");
+  const [managerPin, setManagerPin] = useState("");
   const [scanning, setScanning] = useState(true);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -126,7 +130,8 @@ export default function App() {
   }
 
   async function sell() {
-    const settlement = settlePayments(priced.totalCentimes, [{ method: "cash", amountCentimes: priced.totalCentimes }], false);
+    const cash = method === "cash" && tender ? Math.round(Number(tender.replace(",", ".")) * 100) : priced.totalCentimes;
+    const settlement = settlePayments(priced.totalCentimes, [{ method, amountCentimes: method === "cash" ? Math.max(cash, priced.totalCentimes) : priced.totalCentimes }], method === "credit");
     if (!settlement.ok) return;
     const payload: ShopTicketPayload = {
       clientKey: `${Date.now()}`,
@@ -137,6 +142,8 @@ export default function App() {
       ticketDiscountRate: 0,
       ticketDiscountCentimes: 0,
       note: null,
+      cashierName: null,
+      managerPin: managerPin || null,
       parentTicketId: null,
       quoteTicketId: null,
       issueInvoice: false,
@@ -199,7 +206,10 @@ export default function App() {
       ))}
       <View style={styles.card}>
         <Text style={styles.total}>{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)} · {priced.lines.length}</Text>
-        <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.cash")}</Text></Pressable>
+        <View style={styles.line}>{(["cash", "card", "cheque", "transfer", "credit"] as const).map((item) => <Pressable key={item} style={styles.step} onPress={() => setMethod((current) => current === item ? current : item)}><Text>{paymentLabel(locale, item)}</Text></Pressable>)}</View>
+        {method === "cash" ? <View style={styles.line}>{[20, 50, 100, 200].map((note) => <Pressable key={note} style={styles.step} onPress={() => setTender(String(note))}><Text>{note}</Text></Pressable>)}<Text>{t(locale, "sale.change")} {formatCentimes(Math.max(Math.round(Number(tender.replace(",", ".")) * 100 || 0) - priced.totalCentimes, 0), locale)}</Text></View> : null}
+        <TextInput style={styles.input} keyboardType="number-pad" value={managerPin} onChangeText={setManagerPin} placeholder={t(locale, "lock.pin")} />
+        <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.confirm")}</Text></Pressable>
         {message ? <Text>{message}</Text> : null}
       </View>
       <Modal visible={unknownCode != null} animationType="slide" transparent>

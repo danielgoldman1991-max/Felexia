@@ -19,6 +19,12 @@ export type DeskProduct = {
   stockMilli: number;
   low: boolean;
   category: string | null;
+  soldByWeight?: boolean;
+  packBarcode?: string | null;
+  packQuantity?: number | null;
+  packPriceCentimes?: number | null;
+  wholesaleCentimes?: number | null;
+  semiWholesaleCentimes?: number | null;
 };
 
 export type DeskCustomer = {
@@ -75,18 +81,32 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
 }
 
 const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate), category:category_id(name)";
+const CATALOG_COLUMNS = "sold_by_weight, pack_barcode, pack_quantity, pack_price_ttc, wholesale_price_ttc, semi_wholesale_price_ttc";
 
 async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
+  const withCatalog = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url, ${CATALOG_COLUMNS}`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+  if (!withCatalog.error) return withCatalog;
   const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
   if (!withImage.error) return withImage;
   if (!/shop_image_(path|url)|column/i.test(withImage.error.message)) return withImage;
   return supabase.from("products").select(PRODUCT_COLUMNS).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
 }
 
-function textField(product: object, key: "shop_image_path" | "shop_image_url"): string | null {
+function textField(product: object, key: string): string | null {
   if (!(key in product)) return null;
   const value = (product as Record<string, unknown>)[key];
   return typeof value === "string" && value ? value : null;
+}
+
+function numberField(product: object, key: string): number | null {
+  if (!(key in product)) return null;
+  const value = Number((product as Record<string, unknown>)[key]);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function moneyField(product: object, key: string): number | null {
+  const value = numberField(product, key);
+  return value == null ? null : Math.round(value * 100);
 }
 
 function imageUrlOf(product: object, organizationId: string, productId: string): string | null {
@@ -145,6 +165,12 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       trackStock: Boolean(product.track_stock),
       low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
       category: relation(product.category as { name: string } | { name: string }[] | null)?.name ?? null,
+      soldByWeight: Boolean((product as { sold_by_weight?: boolean }).sold_by_weight),
+      packBarcode: textField(product, "pack_barcode"),
+      packQuantity: numberField(product, "pack_quantity"),
+      packPriceCentimes: moneyField(product, "pack_price_ttc"),
+      wholesaleCentimes: moneyField(product, "wholesale_price_ttc"),
+      semiWholesaleCentimes: moneyField(product, "semi_wholesale_price_ttc"),
     };
     if (ownVariants.length === 0) {
       deskProducts.push({

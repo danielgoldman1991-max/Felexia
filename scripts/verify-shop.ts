@@ -152,6 +152,7 @@ assert.equal(staffSql.includes("p_manager_pin"), true);
 assert.equal(staffSql.includes("is_operator_org_member"), true);
 assert.equal(staffSql.includes("unique (id, organization_id)"), true);
 assert.equal(staffSql.includes("sha256"), false);
+assert.equal(readFileSync("supabase/migrations/162_shop_floor_catalog.sql", "utf8").includes("v_kind = 'return'"), true);
 assert.equal(shopErrorKey("SHOP_PIN_LOCKED"), "lock.locked");
 assert.equal(shopErrorKey("SHOP_MANAGER_PIN"), "lock.manager");
 const casablanca = new Intl.DateTimeFormat("fr-MA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date("2026-11-30T17:03:00.000Z"));
