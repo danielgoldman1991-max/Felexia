@@ -10,13 +10,13 @@ import {
   normalizeScannerCode,
   parseMad,
   paymentLabel,
+  discountRejected,
   priceTicket,
   settlePayments,
   t,
   type OfflineSale,
   type PaymentMethod,
   type ShopCheckoutResult,
-  type ShopDocumentModel,
   type ShopLineDraft,
   type ShopParty,
   type ShopTicketPayload,
@@ -24,8 +24,8 @@ import {
 import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
 import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
-import { ProductTileMedia, SessionLine } from "@/components/shop/shop-screens";
-import { TicketDocument } from "@/components/shop/ticket-document";
+import { Check, ChefHat, Minus, Pause, Plus, Trash2, Wine } from "lucide-react";
+import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
 type CartLine = ShopLineDraft;
@@ -57,6 +57,10 @@ export function SaleDesk({
   preview = false,
   session = null,
   settingsHref = null,
+  table = null,
+  initialLines = [],
+  onSend,
+  guide = null,
 }: {
   organizationId: string;
   products: DeskProduct[];
@@ -69,11 +73,15 @@ export function SaleDesk({
   preview?: boolean;
   session?: ShopSessionInfo | null;
   settingsHref?: string | null;
+  table?: { id: string; name: string } | null;
+  initialLines?: ShopLineDraft[];
+  onSend?: (destination: "kitchen" | "bar", lines: ShopLineDraft[]) => Promise<{ ok: boolean; error?: string }>;
+  guide?: { hasProduct: boolean; hasPreset: boolean; hasStaff: boolean; hasSale: boolean } | null;
 }) {
   const locale = useShopLocale();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [lines, setLines] = useState<CartLine[]>(initialLines);
   const [customerId, setCustomerId] = useState("");
   const [discount, setDiscount] = useState("0");
   const [payments, setPayments] = useState<{ method: PaymentMethod; amount: string }[]>([]);
@@ -93,7 +101,6 @@ export function SaleDesk({
   const [tip, setTip] = useState("");
   const [service, setService] = useState("");
   const [persons, setPersons] = useState("1");
-  const [document, setDocument] = useState<ShopDocumentModel | null>(null);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -237,7 +244,12 @@ export function SaleDesk({
     if (tipCentimes > 0) extras.push({ key: "tip", productId: null, variantId: null, description: t(locale, "sale.tip"), sku: null, barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: tipCentimes, discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
     const serviceRate = Number(service.replace(",", ".")) || 0;
     if (serviceRate > 0) extras.push({ key: "service", productId: null, variantId: null, description: t(locale, "sale.service"), sku: null, barcode: null, unit: null, quantityMilli: 1000, unitPriceCentimes: Math.round(priced.totalCentimes * serviceRate / 100), discountRate: 0, taxRate: 0, direction: "out", trackStock: false });
-    const sale = extras.length ? priceTicket([...lines, ...extras], { pricesIncludeTax, ticketDiscountRate: Number(discount.replace(",", ".")) || 0 }) : priced;
+    const ticketRate = Number(discount.replace(",", ".")) || 0;
+    const sale = extras.length ? priceTicket([...lines, ...extras], { pricesIncludeTax, ticketDiscountRate: ticketRate }) : priced;
+    if (discountRejected(ticketRate, sale.lines.map((line) => line.discountRate), sale.lines.some((line) => line.direction === "in") ? 0 : sale.totalCentimes)) {
+      setMessage(t(locale, "sale.discountInvalid"));
+      return;
+    }
     let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: parseMad(payment.amount) ?? 0, reference: null }));
     if (status === "paid" && customerId) {
       const gap = Math.abs(sale.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
@@ -254,7 +266,6 @@ export function SaleDesk({
         return;
       }
     }
-    const customer = customers.find((item) => item.id === customerId) ?? null;
     const payload: ShopTicketPayload = {
       clientKey: crypto.randomUUID(),
       kind: sale.totalCentimes < 0 ? "return" : sale.lines.some((line) => line.direction === "in") ? "exchange" : status === "quoted" ? "quote" : "sale",
@@ -270,6 +281,7 @@ export function SaleDesk({
       parentTicketId: null,
       quoteTicketId: null,
       issueInvoice: invoice && status === "paid",
+      ticketWidthMm: width,
       lines: sale.lines,
       payments: status === "paid" ? parsedPayments.filter((payment) => payment.amountCentimes > 0) : [],
     };
@@ -281,22 +293,6 @@ export function SaleDesk({
         setMessage(known ? t(locale, result.error as "sale.limit") : (result.error ?? ""));
         return;
       }
-      const model: ShopDocumentModel = {
-        kind: payload.issueInvoice ? "invoice" : payload.kind === "return" ? "credit" : payload.kind === "quote" ? "quote" : "ticket",
-        number: result.number ?? "—",
-        invoiceNumber: result.invoiceNumber ?? null,
-        at: new Date().toLocaleString(locale === "ar" ? "ar-MA" : "fr-MA"),
-        widthMm: width,
-        seller,
-        customer: customer ? { name: customer.name, ice: customer.ice } : null,
-        lines: priced.lines,
-        subtotalCentimes: priced.subtotalCentimes,
-        taxCentimes: priced.taxCentimes,
-        totalCentimes: priced.totalCentimes,
-        payments: payload.payments,
-        changeCentimes: result.changeCentimes ?? 0,
-      };
-      setDocument(model);
       setLines([]);
       setPayments([]);
       setCartOpen(false);
@@ -325,8 +321,8 @@ export function SaleDesk({
           <p className="text-sm">{cashier ? `${t(locale, "doc.seller")} ${cashier.name}` : null}</p>
           <span className="flex gap-2"><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/salle">{t(locale, "floor.link")}</Link><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/cuisine">{t(locale, "kitchen.link")}</Link><button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button></span>
         </div>
-        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { setMessage(result.error ?? ""); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); }}>
-          <p className="font-semibold">{t(locale, "lock.title")}</p>
+        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { const key = result.error ?? ""; const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : ""; setMessage(key.startsWith("lock.") ? `${t(locale, key.split(":")[0] as "lock.invalid")}${lockedMinutes ? ` ${lockedMinutes} min` : ""}` : key); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); setMessage(null); }}>
+          <p className="font-semibold">{message || t(locale, "lock.title")}</p>
           <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
           <button type="submit" className="min-h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">{t(locale, "lock.open")}</button>
         </form> : null}
@@ -334,37 +330,42 @@ export function SaleDesk({
           <span className="font-semibold">{seller.name}</span>
           {seller.ice ? ` · ICE ${seller.ice}` : ""}
           {seller.address ? ` · ${seller.address}` : ""}
-          {settingsHref ? <> · <Link className="font-semibold text-[var(--primary)]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}
+          {settingsHref ? <> · <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}
         </p>
         <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} />
         {message ? <p className="text-sm font-semibold" role="status">{message} {receiptHref ? <Link className="text-[var(--primary)]" href={receiptHref}>{t(locale, "sale.print")}</Link> : null} {receiptHref ? <a className="ms-2 text-[var(--primary)]" href={`https://wa.me/?text=${encodeURIComponent(`${message}\n${typeof window === "undefined" ? "" : window.location.origin}${receiptHref}`)}`} target="_blank" rel="noreferrer">{t(locale, "sale.share")}</a> : null}</p> : null}
         <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" />
         <div className="flex gap-2">{(["detail", "semi", "wholesale"] as const).map((item) => <button key={item} type="button" className={`min-h-12 rounded-full px-4 text-sm font-semibold ${level === item ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}`} onClick={() => setLevel(item)}>{item === "detail" ? t(locale, "sale.level") : item === "semi" ? t(locale, "product.semi") : t(locale, "product.wholesale")}</button>)}</div>
         {categories.length > 0 ? <div className="flex gap-2 overflow-x-auto">{[{ id: "", label: t(locale, "sale.all") }, ...categories.map((name) => ({ id: name, label: name }))].map((item) => <button key={item.id || "all"} type="button" className={`min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold ${category === item.id ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}`} onClick={() => setCategory(item.id)}>{item.label}</button>)}</div> : null}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+        {guide && !(guide.hasProduct && guide.hasPreset && guide.hasStaff && guide.hasSale) ? <ol className="grid gap-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 sm:grid-cols-2 xl:grid-cols-4">
+          <li className="text-sm font-semibold sm:col-span-2 xl:col-span-4">{t(locale, "guide.title")}</li>
+          {([["guide.product", guide.hasProduct, "/boutique/produits"], ["guide.preset", guide.hasPreset, "/boutique/parametres"], ["guide.pin", guide.hasStaff, "/boutique/parametres"], ["guide.sale", guide.hasSale, "/boutique"]] as const).map(([key, done, href]) => (
+            <li key={key}><Link href={href} className={`inline-flex min-h-11 items-center gap-2 ${done ? "text-[var(--muted)] line-through" : "font-semibold"}`}>{done ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="h-4 w-4 rounded-full border border-[var(--border)]" /> }{t(locale, key)}</Link></li>
+          ))}
+        </ol> : null}
+        {visible.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "guide.empty")} <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href="/boutique/produits">{t(locale, "guide.product")}</Link></p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
-            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
+            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-44 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
               <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
-              <span className="mt-2 block font-semibold text-[var(--foreground)]">{product.name}</span>
-              <span className="mt-1 block text-sm text-[var(--primary)]">{formatCentimes(product.priceCentimes, locale)}</span>
-              {product.trackStock && product.stockMilli > 0 && product.stockMilli <= 3000 ? <span className="mt-1 block text-xs font-semibold text-[var(--warning,#b45309)]">{t(locale, "sale.few")} {product.stockMilli / 1000}</span> : null}
-              {product.low ? <span className="mt-1 block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}
+              <span className="mt-2 block text-base font-semibold text-[var(--foreground)]">{product.name}</span>
+              <span className="mt-1 block text-lg font-semibold text-[var(--primary)]">{formatCentimes(level === "wholesale" && product.wholesaleCentimes ? product.wholesaleCentimes : level === "semi" && product.semiWholesaleCentimes ? product.semiWholesaleCentimes : product.priceCentimes, locale)}</span>
+              {product.trackStock && product.stockMilli <= 0 ? <span className="mt-1 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : product.low || (product.trackStock && product.stockMilli > 0 && product.stockMilli <= 3000) ? <span className="mt-1 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
             </button>
           ))}
-        </div>
+        </div>}
       </section>
-      <aside className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-auto" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 lg:static lg:block lg:max-h-none lg:rounded-[var(--radius-lg)]`}>
+      <aside className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-auto" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] lg:overflow-auto lg:rounded-[var(--radius-lg)]`}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">{t(locale, "sale.cart")}</h2>
-          <button type="button" className="text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button>
+          <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
+          <span className="flex gap-2">{table && onSend ? <><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => void onSend("kitchen", lines).then((result) => setMessage(result.ok ? t(locale, "floor.sent") : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed"))))}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => void onSend("bar", lines).then((result) => setMessage(result.ok ? t(locale, "floor.sent") : result.error === "floor.empty" ? t(locale, "floor.empty") : (result.error || t(locale, "close.failed"))))}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button></> : null}<button type="button" className="min-h-11 text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button></span>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">{[{ name: "Sucre", cents: 0 }, { name: "Taille", cents: 200 }, { name: "Cuisson", cents: 0 }, { name: "Supplément", cents: 500 }].map((modifier) => <button key={modifier.name} type="button" className="min-h-12 rounded-full border border-[var(--border)] px-3 text-sm" onClick={() => setLines((current) => { const last = current.at(-1); if (!last) return current; return current.map((line) => line.key === last.key ? { ...line, description: `${line.description} · ${modifier.name}`, unitPriceCentimes: line.unitPriceCentimes + modifier.cents } : line); })}>{modifier.name}{modifier.cents ? ` +${modifier.cents / 100}` : ""}</button>)}</div>
         <ul className="space-y-3">
           {priced.lines.map((line) => (
             <li key={line.key} className="space-y-1 border-b border-[var(--border)] pb-2">
-              <div className="flex items-start justify-between gap-2"><span>{line.description}</span><button type="button" className="text-xs text-[var(--danger)]" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>{t(locale, "sale.remove")}</button></div>
+              <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold">{line.description}</span></div>
               <div className="flex gap-2">
-                <div className="flex items-center gap-1"><span className="text-xs">{t(locale, "sale.qty")}</span><button type="button" className="h-12 w-12 rounded border border-[var(--border)] text-lg" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" ? 100 : 1000, item.quantityMilli - (item.unit === "kg" ? 100 : 1000)) } : item))}>−</button><span className="min-w-10 text-center">{line.quantityMilli / 1000}</span><button type="button" className="h-12 w-12 rounded border border-[var(--border)] text-lg" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" ? 100 : 1000) } : item))}>+</button></div>
+                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" ? 100 : 1000, item.quantityMilli - (item.unit === "kg" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-14 w-20 rounded border border-[var(--border)] px-2 text-center" value={String(line.quantityMilli / 1000)} onChange={(event) => { const next = Number(event.target.value.replace(",", ".")); if (!Number.isFinite(next) || next < 0) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.round(next * 1000) } : item)); }} /> : <span className="min-w-10 text-center text-lg">{line.quantityMilli / 1000}</span>}<button type="button" aria-label="+" className="inline-flex h-14 w-14 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.remove")}</button></div>
                 <label className="text-xs">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-10 w-20 rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
                 <span className="ms-auto self-end text-sm font-semibold">{formatCentimes(line.totalCentimes, locale)}</span>
               </div>
@@ -384,7 +385,7 @@ export function SaleDesk({
           <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
         </div>
         <button type="button" className="mt-2 min-h-12 text-sm font-semibold text-[var(--primary)]" onClick={() => { const count = Math.max(1, Number(persons) || 1); setLines((current) => current.map((line) => ({ ...line, quantityMilli: Math.max(line.unit === "kg" ? 100 : 1000, Math.round(line.quantityMilli / count)) }))); }}>{t(locale, "sale.split")}</button>
-        <label className="mt-3 block text-sm">{t(locale, "sale.discount")}
+        <label className="mt-3 block text-sm text-amber-700">{t(locale, "sale.discount")}
           <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
         </label>
         <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(priced.taxCentimes, locale)}</p>
@@ -397,8 +398,8 @@ export function SaleDesk({
             })}>{paymentLabel(locale, method)}</button>
           ))}
         </div>
-        <button type="button" className="mt-2 text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
-        {payments.some((payment) => payment.method === "cash") ? <div className="mt-2 flex flex-wrap gap-2">{[20, 50, 100, 200].map((note) => <button key={note} type="button" className="min-h-12 min-w-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => setPayments((current) => current.map((item) => item.method === "cash" ? { ...item, amount: String(note) } : item))}>{note}</button>)}<span className="self-center text-sm">{t(locale, "sale.change")} {formatCentimes(Math.max((parseMad(payments.find((payment) => payment.method === "cash")?.amount ?? "") ?? 0) - due, 0), locale)}</span></div> : null}
+        <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
+        <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm">{t(locale, "sale.received")}</span>{[20, 50, 100, 200].map((note) => <button key={note} type="button" className="min-h-12 min-w-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => setPayments([{ method: "cash", amount: String(note) }])}>{note}</button>)}<span className="text-sm">{t(locale, "sale.change")} {formatCentimes(Math.max((parseMad(payments.find((payment) => payment.method === "cash")?.amount ?? "") ?? 0) - due, 0), locale)}</span></div>
         <ul className="mt-2 space-y-2">
           {payments.map((payment, index) => (
             <li key={`${payment.method}-${index}`} className="flex gap-2">
@@ -412,13 +413,14 @@ export function SaleDesk({
         {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
         {pending > 0 ? <p className="text-sm">{pending} {t(locale, "sale.pending")}</p> : null}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("held")}>{t(locale, "sale.hold")}</button>
-          <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
-          <button type="button" className="col-span-2 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={saving} aria-busy={saving} onClick={() => void submit("paid")}>{saving ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
+          <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-amber-500 text-sm font-semibold text-white" onClick={() => void submit("held")}><Pause className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.hold")}</button>
+          <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
+          <button type="button" className="col-span-2 inline-flex min-h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white disabled:opacity-60" disabled={saving} aria-busy={saving} onClick={() => void submit("paid")}>{saving ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
         </div>
         <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t(locale, "app.fiscal")}</p>
       </aside>
-      <button type="button" className="fixed inset-x-4 bottom-4 z-20 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] lg:hidden" onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
+      <button type="button" className="fixed inset-x-4 bottom-4 z-20 inline-flex h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white lg:hidden" onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
+      <ShopToast text={message} />
       {unknownCode ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="unknown-code">
           <form className="w-full max-w-md space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); void saveUnknown(); }}>
@@ -434,7 +436,6 @@ export function SaleDesk({
           </form>
         </div>
       ) : null}
-      {document ? <div className="lg:col-span-2"><TicketDocument document={document} locale={locale} paper={document.kind === "invoice" ? "a4" : "thermal"} /></div> : null}
     </div>
   );
 }

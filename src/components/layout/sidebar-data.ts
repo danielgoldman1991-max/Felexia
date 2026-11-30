@@ -31,6 +31,8 @@ import {
   CalendarDays,
   FileBadge,
   Store,
+  LayoutGrid,
+  ChefHat,
 } from "lucide-react";
 
 export type SidebarItem = {
@@ -59,6 +61,8 @@ const shopSection: SidebarSection = {
   icon: Store,
   items: [
     { label: "Caisse", href: "/boutique", icon: Store },
+    { label: "Salle", href: "/boutique/salle", icon: LayoutGrid },
+    { label: "Cuisine", href: "/boutique/cuisine", icon: ChefHat },
     { label: "Tickets", href: "/boutique/tickets", icon: Receipt },
     { label: "Devis", href: "/boutique/devis", icon: FileText },
     { label: "Produits", href: "/boutique/produits", icon: Package },

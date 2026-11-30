@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
@@ -25,9 +26,14 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
 }
 
 export function ProductTileMedia({ name, imageUrl, compact = false }: { name: string; imageUrl: string | null; compact?: boolean }) {
-  const height = compact ? "h-12 w-12" : "h-16 w-full";
+  const height = compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
   if (imageUrl) return <Image src={imageUrl} alt="" width={320} height={180} unoptimized className={`${height} rounded-[var(--radius-md)] object-cover`} />;
-  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-lg font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+}
+
+export function ShopToast({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"><p className="pointer-events-auto inline-flex min-h-11 items-center rounded-full bg-[var(--foreground)] px-4 text-sm font-semibold text-[var(--background)] shadow-lg" role="status">{text}</p></div>;
 }
 
 function spoken(locale: ReturnType<typeof useShopLocale>, error: string) {
@@ -104,7 +110,7 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.sku")} name="sku" />
           <Field label={t(locale, "product.barcode")} name="barcode" />
           <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button>
-          <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="weight" value="1" />{t(locale, "product.weight")}</label>
+          <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue="pièce" className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select><span className="text-xs text-[var(--muted)]">{t(locale, "product.priceKg")}</span></label>
           <Field label={t(locale, "product.pack")} name="packBarcode" />
           <Field label={t(locale, "product.packQty")} name="packQty" />
           <Field label={t(locale, "product.packPrice")} name="packPrice" />
@@ -174,6 +180,12 @@ export function ProductTable({ products, organizationId, pricesIncludeTax = true
                 <Field label={t(locale, "product.price")} name="price" defaultValue={(product.priceCentimes / 100).toFixed(2)} />
                 <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
                 <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} />
+                <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue={product.soldByWeight ? "kg" : product.unit ?? "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
+                <Field label={t(locale, "product.pack")} name="packBarcode" defaultValue={product.packBarcode ?? ""} />
+                <Field label={t(locale, "product.packQty")} name="packQty" defaultValue={product.packQuantity ? String(product.packQuantity) : ""} />
+                <Field label={t(locale, "product.packPrice")} name="packPrice" defaultValue={product.packPriceCentimes ? (product.packPriceCentimes / 100).toFixed(2) : ""} />
+                <Field label={t(locale, "product.wholesale")} name="wholesale" defaultValue={product.wholesaleCentimes ? (product.wholesaleCentimes / 100).toFixed(2) : ""} />
+                <Field label={t(locale, "product.semi")} name="semi" defaultValue={product.semiWholesaleCentimes ? (product.semiWholesaleCentimes / 100).toFixed(2) : ""} />
                 <button type="button" className="h-11 self-end rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement && !input.value) input.value = suggestEan13(product.productId); }}>{t(locale, "product.ean")}</button>
                 <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
                 <label className="text-sm">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
@@ -358,7 +370,9 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   const [tone, setTone] = useState<"ok" | "err">("ok");
   const [identity, setIdentity] = useState<ShopCompanyForm>(data.company);
   const [identityPending, setIdentityPending] = useState(false);
+  const [preset, setPreset] = useState(data.businessType ?? "grocery");
   const owner = isShopOwnerRole(data.role);
+  const router = useRouter();
   return (
     <div className="max-w-xl space-y-6">
     <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
@@ -390,12 +404,15 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
-      const result = await applyShopPreset(String(form.get("preset") ?? ""));
+      const next = String(form.get("preset") ?? "");
+      const result = await applyShopPreset(next);
       setTone(result.ok ? "ok" : "err");
+      if (result.ok) setPreset(next);
       setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
     }}>
       <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
-      <select name="preset" className="h-12 w-full rounded border border-[var(--border)] px-2">
+      <Notice text={message} tone={tone} />
+      <select name="preset" value={preset} onChange={(event) => setPreset(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-2">
         <option value="grocery">Épicerie / Supérette</option>
         <option value="clothing">Boutique / Vêtements</option>
         <option value="cafe">Café</option>
@@ -411,10 +428,16 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       const role = String(form.get("role") ?? "cashier");
       const result = await saveShopStaff(String(form.get("name") ?? ""), role === "server" || role === "manager" ? role : "cashier", String(form.get("pin") ?? ""));
       setTone(result.ok ? "ok" : "err");
-      setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
-      if (result.ok) event.currentTarget.reset();
+      setMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
+      if (result.ok) {
+        event.currentTarget.reset();
+        router.refresh();
+      }
     }}>
       <h2 className="font-semibold">{t(locale, "lock.pin")}</h2>
+      <Notice text={message} tone={tone} />
+      <p className="text-sm font-semibold">{t(locale, "staff.list")}</p>
+      <ul className="text-sm">{data.staff.length === 0 ? <li className="text-[var(--muted)]">—</li> : data.staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>
       <input name="name" required placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
       <select name="role" className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">Caissier</option><option value="server">Serveur</option><option value="manager">Gérant</option></select>
       <input name="pin" required inputMode="numeric" autoComplete="off" placeholder="0000" className="h-12 w-full rounded border border-[var(--border)] px-2" />

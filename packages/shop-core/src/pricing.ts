@@ -130,6 +130,12 @@ export type Settlement = {
  * A positive total is collected. A negative total is refunded and must match exactly.
  * Cash may exceed a collection and produces change. Other methods cannot exceed the due amount.
  */
+export function discountRejected(ticketRate: number, lineRates: number[], totalCentimes: number): boolean {
+  if (!Number.isFinite(ticketRate) || ticketRate < 0 || ticketRate > 100) return true;
+  if (lineRates.some((rate) => !Number.isFinite(rate) || rate < 0 || rate > 100)) return true;
+  return totalCentimes < 0;
+}
+
 export function settlePayments(totalCentimes: number, payments: PaymentDraft[], hasCustomer: boolean): Settlement {
   const due = Math.round(totalCentimes);
   const cleaned = payments

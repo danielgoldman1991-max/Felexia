@@ -29,6 +29,7 @@ import {
   shopErrorKey,
   shopProductImageUrl,
   suggestEan13,
+  discountRejected,
   settlePayments,
   shopDictionaries,
   stockValue,
@@ -153,6 +154,13 @@ assert.equal(staffSql.includes("is_operator_org_member"), true);
 assert.equal(staffSql.includes("unique (id, organization_id)"), true);
 assert.equal(staffSql.includes("sha256"), false);
 assert.equal(readFileSync("supabase/migrations/162_shop_floor_catalog.sql", "utf8").includes("v_kind = 'return'"), true);
+assert.equal(readFileSync("supabase/migrations/163_shop_pin_lock_minutes.sql", "utf8").includes("SHOP_PIN_LOCKED:%"), true);
+const tender = settlePayments(1700, [{ method: "cash", amountCentimes: 2000 }], false);
+assert.equal(tender.ok, true);
+assert.equal(tender.changeCentimes, 300);
+assert.equal(discountRejected(150, [0], 100), true);
+assert.equal(discountRejected(10, [0], -1), true);
+assert.equal(discountRejected(10, [0], 100), false);
 assert.equal(shopErrorKey("SHOP_PIN_LOCKED"), "lock.locked");
 assert.equal(shopErrorKey("SHOP_MANAGER_PIN"), "lock.manager");
 const casablanca = new Intl.DateTimeFormat("fr-MA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date("2026-11-30T17:03:00.000Z"));
