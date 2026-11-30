@@ -85,23 +85,42 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   },
 ];
 
-/** Visible pricing FAQ. Amounts come from the public plan catalogue, not from a second price list. */
+/** Visible pricing FAQ (also the /pricing FAQPage JSON-LD). Facts come from the plan catalogue and the CGU (art. 6 to 9). */
 export const PRICING_FAQS: readonly PublicFaqItem[] = [
   {
-    question: `Qu’est-ce qui est inclus à ${price} HT MAD par mois ?`,
-    answer: `La facturation, les règlements, les journaux comptables et la déclaration de TVA avec l’export XML SIMPL-TVA, jusqu’à ${essential.limits.users} utilisateurs, ${essential.limits.commercialDocumentsPerMonth?.toLocaleString("fr-FR")} documents commerciaux par mois et ${essential.limits.storageMb / 1024} Go de stockage. La facturation annuelle est de ${yearly} HT MAD, soit douze mois sans remise. Vous déposez le fichier vous-même sur SIMPL. Les devis ne sont pas dans ESSENTIEL. Le parcours PDF/XML et l’archivage sont inclus.`,
+    question: `Qu’est-ce qui est inclus à ${price} MAD HT/mois ?`,
+    answer: `La facturation (factures, avoirs, PDF avec ICE et IF), les règlements, les achats fournisseurs, la banque et la caisse, les journaux comptables et la déclaration de TVA avec l’export XML SIMPL-TVA. Jusqu’à ${essential.limits.users} utilisateurs, ${essential.limits.commercialDocumentsPerMonth?.toLocaleString("fr-FR")} documents commerciaux par mois et ${essential.limits.storageMb / 1024} Go de stockage. Les devis, le stock et la paie sont dans PRO.`,
+  },
+  {
+    question: "Mensuel ou annuel : quelle différence ?",
+    answer: `Le prix est le même : ${price} MAD HT par mois, ou ${yearly} MAD HT payés en une fois pour douze mois, sans remise. L’abonnement se renouvelle selon la formule choisie. Les prix sont hors taxes : la TVA applicable s’ajoute.`,
+  },
+  {
+    question: "Y a-t-il un engagement ?",
+    answer: "L’essai est sans engagement. Une fois abonné, vous pouvez résilier : la résiliation prend effet à la fin de la période déjà payée (le mois ou l’année en cours). Pensez à exporter vos données avant de clôturer le compte. Le détail figure dans les conditions générales, article 9.",
   },
   {
     question: "L’essai est-il vraiment sans carte ?",
     answer: `Oui. L’essai ESSENTIEL de ${DEFAULT_TRIAL_DURATION_LABEL} est gratuit et ne demande pas de carte bancaire. Créez votre compte, puis confirmez votre entreprise pour accéder à votre espace.`,
   },
   {
-    question: "Comment est proposé PRO ?",
-    answer: "PRO dépend des métiers et des parcours à mettre en place : devis, commandes, livraisons, stock, comptabilité ou dossiers du personnel. Aucun prix PRO ni achat direct en ligne n’est proposé. L’essai public gratuit concerne uniquement ESSENTIEL.",
+    question: `Que se passe-t-il à la fin des ${DEFAULT_TRIAL_DURATION_LABEL} ?`,
+    answer: "Rien n’est prélevé, puisque aucune carte n’a été demandée. L’espace passe en consultation : vos données restent lisibles et exportables. Pour continuer à créer ou modifier des opérations, souscrivez ESSENTIEL depuis Paramètres > Abonnement.",
   },
   {
-    question: "Le logiciel de facturation électronique est-il dans le tarif ?",
-    answer:
-      "Oui, dans ESSENTIEL comme dans PRO. Le parcours PDF, XML, émission et archivage est complet après activation par l’administrateur. La connexion à la plateforme officielle attend l’entrée en vigueur de la loi.",
+    question: "Comment se fait le paiement ?",
+    answer: "En ligne, depuis Paramètres > Abonnement dans votre espace. Le paiement est traité par Stripe, prestataire de paiement indiqué dans les conditions générales (article 8). Pour PRO, les modalités de paiement sont précisées dans le devis.",
+  },
+  {
+    question: "Puis-je passer d’ESSENTIEL à PRO ?",
+    answer: "Oui, sur devis. Vous gardez la même entreprise et les mêmes données : les modules PRO (devis, commandes, stock, RH) s’ajoutent à votre espace. Écrivez-nous sur WhatsApp ou par e-mail avec votre activité et le nombre d’utilisateurs.",
+  },
+  {
+    question: "Pourquoi PRO n’a-t-il pas de prix public ?",
+    answer: `PRO dépend des métiers à mettre en place : devis, commandes, livraisons, stock, comptabilité ou dossiers du personnel. La proposition se fait avec vous, sans achat direct en ligne. L’essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} concerne uniquement ESSENTIEL.`,
+  },
+  {
+    question: "La facture électronique est-elle comprise dans le prix ?",
+    answer: "Oui, dans ESSENTIEL comme dans PRO. Les factures PDF et XML, l’émission et l’archivage sont en place après activation par l’administrateur de votre espace. Felexia est prêt pour la facture électronique ; la connexion à la plateforme officielle n’est pas active et attend l’entrée en vigueur du texte.",
   },
 ];
