@@ -3,7 +3,6 @@
 -- Pricing must stay aligned with packages/shop-core/src/pricing.ts.
 -- Fiscal rates are stored per company and are not a tax opinion.
 
-begin;
 
 create table if not exists public.product_variants (
   id uuid primary key default gen_random_uuid(),
@@ -884,4 +883,3 @@ revoke all on function public.shop_close_session(integer, text) from public, ano
 grant execute on function public.shop_close_session(integer, text) to authenticated;
 
 notify pgrst, 'reload schema';
-commit;

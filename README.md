@@ -4,7 +4,14 @@ Felexia Pro est un ERP SaaS pour PME marocaines. La version de lancement se conc
 
 ## Felexia Shop
 
-La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. Elle réutilise les produits, les clients, les taux et le stock déjà enregistrés. Les tickets, la clôture et le carnet de crédit sont ajoutés par la migration `supabase/migrations/156_felexia_shop.sql`, à appliquer avant le premier encaissement. Les numéros `CS-`, `FS-`, `DS-` et `AS-` sont propres à la caisse et ne renumérotent pas les factures existantes.
+La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. Elle réutilise les produits, les clients, les taux et le stock déjà enregistrés. Les tickets, la clôture et le carnet de crédit viennent de `supabase/migrations/20261130160306_felexia_shop.sql`. Cette migration est appliquée en production (version `20261130160306`, nom `felexia_shop`). Le fichier du dépôt est le SQL appliqué, sans le `begin` / `commit` que l'outil d'application enveloppe déjà. Il ne doit pas être réappliqué. Les numéros `CS-`, `FS-`, `DS-` et `AS-` sont propres à la caisse et ne renumérotent pas les factures existantes.
+
+`supabase/migrations/157_shop_function_search_path.sql` fixe `search_path = public, app_private` sur `shop_guard_ticket`, `shop_guard_child` et `shop_round_div`. Elle est testée en local et n'est pas appliquée en production.
+
+Deux limites de conception :
+
+- Une entreprise qui a déjà des tickets de caisse ne peut pas être supprimée. Le ticket est un document durable : la suppression est refusée (`SHOP_DOCUMENT_IMMUTABLE`).
+- Un utilisateur de plusieurs entreprises encaisse dans sa première entreprise active, la plus ancienne. Le sélecteur d'entreprise est un point de la phase 2.
 
 Les prix et la TVA sont calculés dans `packages/shop-core`, partagé avec l'application Expo `apps/mobile` (Android et iOS, non publiée). Les taux proposés par défaut sont 20 %, 10 % et exonéré ; chaque entreprise peut les modifier. **Ces réglages doivent être validés par un expert avant une utilisation réelle. Felexia ne fournit pas de conseil fiscal.** Le détail du build mobile est dans `apps/mobile/README.md`.
 
