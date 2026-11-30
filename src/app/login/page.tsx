@@ -13,17 +13,17 @@ import "./auth-public.css";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google_auth_failed:
-    "La connexion avec Google n'a pas pu aboutir. Réessayez ou utilisez votre email.",
+    "La connexion avec Google n'a pas pu aboutir. Réessayez ou utilisez votre e-mail.",
   oauth_callback_failed:
-    "La connexion avec Google n'a pas pu aboutir. Réessayez ou utilisez votre email.",
+    "La connexion avec Google n'a pas pu aboutir. Réessayez ou utilisez votre e-mail.",
   missing_oauth_code:
-    "La connexion avec Google a été interrompue. Réessayez ou utilisez votre email.",
+    "La connexion avec Google a été interrompue. Réessayez ou utilisez votre e-mail.",
   access_denied:
     "Accès refusé par Google. Vous avez peut-être annulé la connexion.",
   account_conflict:
-    "Un compte existe déjà avec cet email. Connectez-vous avec votre email et mot de passe, ou contactez le support.",
+    "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre e-mail et votre mot de passe, ou contactez le support.",
   oauth_profile_initialization_failed:
-    "Nous n'avons pas pu finaliser votre compte. Réessayez ou utilisez votre email.",
+    "Nous n'avons pas pu finaliser votre compte. Réessayez ou utilisez votre e-mail.",
 };
 
 function friendlyAuthError(errorCode: string | undefined): string | null {

@@ -4,6 +4,7 @@
 .breadcrumb a { display: inline-flex; min-height: 44px; align-items: center; }
 .breadcrumb a:hover { color: #2454d8; }
 .breadcrumb [aria-current] { color: #14213d; }
+.breadcrumb + :global(.marketing-eyebrow) { margin-top: 12px; }
 .heroGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; gap: clamp(36px, 6vw, 90px); margin-top: 65px; }
 .title { max-width: 830px; margin: 0; color: #14213d; font-size: clamp(38px, 4.5vw, 64px); font-weight: 550; line-height: 1.12; letter-spacing: -.05em; text-wrap: balance; }
 .introduction { max-width: 650px; margin: 25px 0 0; color: #586980; font-size: 18px; line-height: 1.8; }
