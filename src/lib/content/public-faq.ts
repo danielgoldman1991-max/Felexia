@@ -1,4 +1,5 @@
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 
 export type PublicFaqItem = { question: string; answer: string };
@@ -93,7 +94,7 @@ export const PRICING_FAQS: readonly PublicFaqItem[] = [
   },
   {
     question: "Mensuel ou annuel : quelle différence ?",
-    answer: `Le prix est le même : ${price} MAD HT par mois, ou ${yearly} MAD HT payés en une fois pour douze mois, sans remise. L’abonnement se renouvelle selon la formule choisie. Les prix sont hors taxes : la TVA applicable s’ajoute.`,
+    answer: `${ESSENTIEL_ANNUAL_OFFER_ACTIVE ? `L’annuel vous fait gagner 2 mois : ${price} MAD HT par mois, ou ${yearly} MAD HT payés en une fois pour douze mois.` : `Le prix est le même : ${price} MAD HT par mois, ou ${yearly} MAD HT payés en une fois pour douze mois, sans remise.`} L’abonnement se renouvelle selon la formule choisie. Les prix sont hors taxes : la TVA applicable s’ajoute.`,
   },
   {
     question: "Y a-t-il un engagement ?",

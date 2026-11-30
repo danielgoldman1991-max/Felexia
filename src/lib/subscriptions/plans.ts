@@ -137,13 +137,27 @@ const PREMIUM_FEATURES: PlanFeatureKey[] = [
   "light_customization",
 ];
 
+/**
+ * Price Stripe de l'offre annuelle « 2 mois offerts » (voir annual-offer.ts). Next remplace la variable au build ;
+ * le try/catch couvre les contrôles CI qui chargent ce fichier sans `process`.
+ */
+function annualOfferPriceId(): string {
+  try {
+    return (process.env.NEXT_PUBLIC_STRIPE_PRICE_ESSENTIEL_ANNUAL_OFFER ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
 export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
   {
     code: "essentiel",
     name: "Essentiel",
     description: "Pour démarrer simplement : factures de vente et d’achat, règlements, trésorerie et journaux.",
     monthlyPrice: 99,
-    yearlyPrice: 1188,
+    // 1 188 by default; 990 once the annual offer Price is configured (same rule as annual-offer.ts, inlined
+    // because several CI harnesses load this file alone).
+    yearlyPrice: /^price_[A-Za-z0-9]+$/.test(annualOfferPriceId()) ? 990 : 1188,
     currency: "MAD",
     isRecommended: false,
     limits: {

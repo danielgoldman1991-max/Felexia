@@ -10,6 +10,7 @@ import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import { GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import "./offer-pricing.css";
 
 const formatPrice = (value: number) => value.toLocaleString("fr-FR").replace(/\s/g, "\u00a0");
@@ -65,14 +66,14 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
                 {isPro ? null : (
                   <div className="fx-plan__cycle" data-yearly={yearly} role="group" aria-label="Période de facturation ESSENTIEL">
                     <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>Mensuel</button>
-                    <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>Annuel</button>
+                    <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>Annuel{ESSENTIEL_ANNUAL_OFFER_ACTIVE ? " · 2 mois offerts" : ""}</button>
                   </div>
                 )}
                 <p className="fx-plan__price" aria-live="polite" aria-atomic="true">
                   {isPro ? <strong>Sur devis</strong> : <><strong>{formatPrice(yearly ? plan.yearlyPrice : plan.monthlyPrice)}</strong><span> MAD HT/{yearly ? "an" : "mois"}</span></>}
                 </p>
                 <p className="fx-plan__price-note">
-                  {isPro ? "Proposition selon vos métiers et le nombre d’utilisateurs." : yearly ? `Payé en une fois : 12 × ${formatPrice(plan.monthlyPrice)}, sans remise.` : `Ou ${formatPrice(plan.yearlyPrice)} MAD HT par an, payé en une fois.`}
+                  {isPro ? "Proposition selon vos métiers et le nombre d’utilisateurs." : yearly ? (ESSENTIEL_ANNUAL_OFFER_ACTIVE ? `Payé en une fois : 2 mois offerts au lieu de 12 × ${formatPrice(plan.monthlyPrice)}.` : `Payé en une fois : 12 × ${formatPrice(plan.monthlyPrice)}, sans remise.`) : (ESSENTIEL_ANNUAL_OFFER_ACTIVE ? `Ou ${formatPrice(plan.yearlyPrice)} MAD HT par an : 2 mois offerts.` : `Ou ${formatPrice(plan.yearlyPrice)} MAD HT par an, payé en une fois.`)}
                 </p>
                 <Link
                   id={!isPro && standalone ? "pricing-trial-cta" : undefined}

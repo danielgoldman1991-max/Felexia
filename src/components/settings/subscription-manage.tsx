@@ -11,6 +11,7 @@ import { getPlanDefinition, SUBSCRIPTION_PLANS, type PlanCode } from "@/lib/subs
 import { filterPubliclyAvailablePlans, isPlanQuoteOnly } from "@/lib/subscriptions/commercial-offers";
 import { getProQuoteHref } from "@/lib/subscriptions/quote-contact";
 import { GUARANTEE_DETAIL, GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 
 type BillingInterval = "monthly" | "yearly";
 
@@ -289,6 +290,7 @@ export function SubscriptionManage({
           )}
         >
           Annuel
+          {ESSENTIEL_ANNUAL_OFFER_ACTIVE ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">2 mois offerts</span> : null}
         </button>
       </div>
 

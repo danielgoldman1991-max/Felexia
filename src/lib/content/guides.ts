@@ -1,4 +1,5 @@
 import type { PublicSitePath } from "@/lib/public-site";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import type { PublicFaqItem } from "@/lib/content/public-faq";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
@@ -54,7 +55,7 @@ const storage = essential.limits.storageMb / 1024;
 const proUsers = pro.limits.users;
 const proStorage = pro.limits.storageMb / 1024;
 
-const billingFacts = `ESSENTIEL est affiché à ${monthly} HT MAD par mois, ou ${yearly} HT MAD par an sans remise. L’essai dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. PRO, l’ERP complet, est proposé uniquement sur devis.`;
+const billingFacts = `ESSENTIEL est affiché à ${monthly} HT MAD par mois, ou ${yearly} HT MAD par an ${ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "(2 mois offerts)" : "sans remise"}. L’essai dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. PRO, l’ERP complet, est proposé uniquement sur devis.`;
 
 export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
@@ -141,7 +142,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       {
         heading: `ESSENTIEL ou PRO : ce que comprend chaque offre`,
         paragraphs: [
-          `ESSENTIEL est affiché à ${monthly} MAD HT par mois, ou ${yearly} MAD HT par an sans remise, pour 1 entreprise, jusqu’à ${users} utilisateurs, ${documents} documents commerciaux par mois et ${storage} Go de stockage. PRO, l’ERP complet, est proposé uniquement sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go ; aucun prix PRO n’est publié.`,
+          `ESSENTIEL est affiché à ${monthly} MAD HT par mois, ou ${yearly} MAD HT par an ${ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "(2 mois offerts)" : "sans remise"}, pour 1 entreprise, jusqu’à ${users} utilisateurs, ${documents} documents commerciaux par mois et ${storage} Go de stockage. PRO, l’ERP complet, est proposé uniquement sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go ; aucun prix PRO n’est publié.`,
           "L’essai gratuit ouvre ESSENTIEL. Les devis, les commandes, le stock et la paie se demandent depuis la page PRO.",
         ],
         table: {
