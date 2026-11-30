@@ -5,6 +5,9 @@ import { GUARANTEE_DETAIL, GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee
 import { getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import "./landing-trust.css";
 
+/** Fiche Google de Felexia Conseils (relevé du 30/11/2026 : 5,0, 16 avis). Ce ne sont pas des avis sur le logiciel. */
+const CONSEILS_GOOGLE_URL = "https://www.google.com/maps/place/FELEXIA+CONSEILS+SARL+AU/@31.6608302,-8.0347941,17z/data=!3m1!4b1!4m6!3m5!1s0x82048370f5c487d:0xfa202a49c4ffcc30!8m2!3d31.6608302!4d-8.0347941!16s%2Fg%2F11p1hvs3zq";
+
 /** Faits vérifiables uniquement (code, hébergement, décision du propriétaire). Aucun chiffre ni client inventé. */
 const FACTS = [
   {
@@ -35,6 +38,7 @@ export function LandingTrust() {
       <div className="marketing-container">
         <p className="marketing-eyebrow">POURQUOI NOUS FAIRE CONFIANCE</p>
         <h2 id="fx-trust-title" className="marketing-section-title">Un logiciel marocain, des engagements clairs.</h2>
+        <p className="fx-trust__team">Par l’équipe de Felexia Conseils, <a href={CONSEILS_GOOGLE_URL} target="_blank" rel="noopener noreferrer">notée 5,0 sur Google (16 avis)</a>.</p>
         <ul className="fx-trust__grid">
           {FACTS.map((fact) => (
             <li key={fact.title} className="fx-trust__item">

@@ -16,3 +16,5 @@
 .landing .fx-trust__quotes blockquote { margin: 0; color: #0f2548; font-size: 16px; line-height: 1.55; }
 .landing .fx-trust__quotes p { margin: 10px 0 0; color: #475569; font-size: 14px; }
 @media (max-width: 640px) { .landing .fx-trust { padding: 48px 0; } .landing .fx-trust__guarantee { padding: 18px; } }
+.landing .fx-trust__team { margin: 12px 0 0; color: #334155; font-size: 15px; }
+.landing .fx-trust__team a { color: #1456b8; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
