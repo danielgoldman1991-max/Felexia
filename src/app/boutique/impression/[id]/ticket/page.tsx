@@ -84,17 +84,21 @@ export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: 
     changeCentimes: madToCentimes(ticket.change_amount),
   };
   const widthMm = model.widthMm === 58 ? 58 : 80;
-  const document = <TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} />;
+  const document = <div className="flex min-h-screen justify-center bg-neutral-200 px-4 py-8 print:block print:bg-white print:p-0"><TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} /></div>;
   return paper === "thermal" ? <TicketPrintFrame widthMm={widthMm}>{document}</TicketPrintFrame> : document;
 }
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string; auto?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string; auto?: string; width?: string }> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const locale = query.lang === "ar" ? "ar" : "fr";
   if (id === "fixture" && process.env.SHOP_PRINT_FIXTURE === "1") {
+    const widthMm: 58 | 80 = query.width === "58" ? 58 : 80;
+    const ticket = { ...fixtureTicket(), widthMm };
     return (
-      <TicketPrintFrame widthMm={80}>
-        <TicketDocument document={fixtureTicket()} locale={locale} paper="thermal" autoPrint={query.auto === "1"} />
+      <TicketPrintFrame widthMm={widthMm}>
+        <div className="flex min-h-screen justify-center bg-neutral-200 px-4 py-8 print:block print:bg-white print:p-0">
+          <TicketDocument document={ticket} locale={locale} paper="thermal" autoPrint={query.auto === "1"} />
+        </div>
       </TicketPrintFrame>
     );
   }

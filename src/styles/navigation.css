@@ -123,4 +123,27 @@
   .felexia-app .app-sidebar-nav { padding-top: 10px; padding-bottom: 8px; }
   .felexia-app .app-nav-caption { display: none; }
 }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .felexia-app:has(.shop-root) .app-sidebar {
+    width: 72px !important;
+  }
+  .felexia-app:has(.shop-root) .app-main-workspace {
+    padding-left: 72px !important;
+  }
+  .felexia-app:has(.shop-root) .app-nav-label,
+  .felexia-app:has(.shop-root) .app-nav-caption,
+  .felexia-app:has(.shop-root) .app-nav-children,
+  .felexia-app:has(.shop-root) .app-nav-toggle,
+  .felexia-app:has(.shop-root) .app-sidebar-workspace > span,
+  .felexia-app:has(.shop-root) .app-sidebar-workspace > svg,
+  .felexia-app:has(.shop-root) .app-sidebar-brand {
+    display: none;
+  }
+  .felexia-app:has(.shop-root) .app-sidebar-heading,
+  .felexia-app:has(.shop-root) .app-sidebar-nav,
+  .felexia-app:has(.shop-root) .app-sidebar-workspace,
+  .felexia-app:has(.shop-root) .app-nav-link {
+    padding-inline: 8px;
+  }
+}
 @media print { .felexia-app .app-sidebar, .felexia-app .app-topbar { display: none; } }
