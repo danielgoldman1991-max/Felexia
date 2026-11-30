@@ -51,7 +51,13 @@ for (const route of ["essentiel", "pro"]) {
     for (const id of match[1].split(" ")) check(ids.includes(id), route + ": accessible reference resolves: " + id);
   }
   for (const match of html.matchAll(/href="#([^"]+)"/g)) check(ids.includes(match[1]), route + ": local navigation target resolves: " + match[1]);
-  check(!html.includes("<form"), route + ": no unconnected form masquerades as a lead submission");
+  if (route === "pro") {
+    // The PRO quote form is connected: it posts to /api/pro-quote (with WhatsApp / e-mail fallback).
+    const forms = (html.match(/<form\b/g) || []).length;
+    check(forms <= 1 && (forms === 0 || (html.includes('name="fullName"') && fs.existsSync(path.resolve(root, "src/app/api/pro-quote/route.ts")))), route + ": the only form is the connected PRO quote form");
+  } else {
+    check(!html.includes("<form"), route + ": no unconnected form masquerades as a lead submission");
+  }
   check(html.includes("<details>") && html.includes("<summary>"), route + ": FAQ uses native keyboard-accessible disclosure");
   check(!html.includes("1290") && !html.includes("12900"), route + ": historical PRO contract prices stay private");
   pages[route] = html;
@@ -67,10 +73,11 @@ check(essential.includes("99") && essential.includes("HT MAD / mois") && essenti
 check(essential.includes("logo") && essential.includes("ICE"), "ESSENTIEL explains the implemented invoice identity");
 check(pro.includes("Un ERP pour relier facturation, stock et paie au Maroc") && pro.includes("Jusqu’à 25"), "PRO explains its target use and real user limit");
 const mailLinks = [...pro.matchAll(/href="(mailto:[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
-check(mailLinks.length === 2 && mailLinks.every(href => href === mailLinks[0]), "Both PRO CTAs open the same real quote draft");
+check((pro.match(/href="#demande-devis"/g) || []).length === 2 && pro.includes('id="demande-devis"'), "Both PRO CTAs lead to the connected quote form");
+check(mailLinks.length === 1, "The e-mail draft stays available once, as the quote form fallback");
 const quote = new URL(mailLinks[0]);
 check(quote.pathname === "contact@felexia.pro" && quote.searchParams.get("subject").includes("demande de devis"), "PRO uses the verified default business address and quote subject");
-check(pro.includes("ouvre un brouillon") && pro.includes("vous devez envoyer votre message"), "PRO makes mail draft versus actual submission explicit");
+check(pro.includes("https://wa.me/212614505090"), "PRO keeps the WhatsApp fallback");
 check(!pro.includes("plan=pro") && !pro.includes("plan=premium"), "PRO does not route paid demand into a public trial or direct checkout");
 check(pro.includes("uniquement ESSENTIEL") && pro.includes("pas un cycle de paie complet"), "PRO maintains trial and payroll scope boundaries");
 

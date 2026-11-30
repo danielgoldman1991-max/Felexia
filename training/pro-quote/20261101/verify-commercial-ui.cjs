@@ -60,7 +60,7 @@ function main() {
     const card = html.match(/<article[^>]*aria-labelledby="conversion-plan-premium"[\s\S]*?<\/article>/)?.[0];
     check('Landing PRO card renders, annual=' + yearly, Boolean(card));
     check('Landing PRO says Sur devis, annual=' + yearly, card.includes('Sur devis') && card.includes('Demander un devis'));
-    check('Landing PRO opens a quote draft, annual=' + yearly, card.includes('href="mailto:') && card.includes(encodeURIComponent('demande de devis')));
+    check('Landing PRO leads to the connected quote form, annual=' + yearly, card.includes('href="/pro#demande-devis"'));
     check('Landing PRO shows no cadence or discounts, annual=' + yearly, !card.includes('MAD') && !card.includes('Facturé') && !card.includes('mois offerts'));
     check('ESSENTIEL approved HT price renders, annual=' + yearly, html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').includes(`${yearly ? '1 188' : '99'} HT MAD /${yearly ? 'an' : 'mois'}`));
     check('ESSENTIEL advertises no annual free months or discount', !/mois offerts|économis|remise de|-[0-9]+%/i.test(html.replace(/<[^>]*>/g, ' ')));
@@ -110,7 +110,7 @@ function main() {
   const essentialBanner = render('src/components/dashboard/trial-started-banner.tsx', 'TrialStartedBanner', { planCode: 'essentiel' });
   check('ESSENTIEL dashboard trial copy retained', essentialBanner.includes('Votre essai Essentiel a démarré.'));
   const proSection = render('src/components/landing/LandingPro.tsx', 'LandingPro');
-  check('ERP highlight requests a quote', proSection.includes('Demander un devis PRO') && proSection.includes('href="mailto:'));
+  check('ERP highlight requests a quote', proSection.includes('Demander un devis PRO') && proSection.includes('href="/pro#demande-devis"'));
   noProPrice('ERP highlight', proSection);
   const faq = render('src/components/landing/LandingStory.tsx', 'LandingStory');
   check('FAQ describes quote process without PRO cycle', faq.includes('PRO est proposé uniquement sur devis.') && !faq.includes('choisit PRO'));
