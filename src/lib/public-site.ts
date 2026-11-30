@@ -14,6 +14,7 @@ export const PUBLIC_SITE_PATHS = [
   "/logiciel-gestion-stock-maroc",
   "/logiciel-devis-facture-maroc",
   "/guides",
+  "/verifier-ice",
   "/blog",
   "/blog/facturation-electronique-maroc-etat-des-lieux",
   "/blog/mentions-obligatoires-facture-maroc",
