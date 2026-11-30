@@ -372,7 +372,11 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   const [width, setWidth] = useState<58 | 80>(data.width);
   const [include, setInclude] = useState(data.pricesIncludeTax);
   const [message, setMessage] = useState<string | null>(null);
+  const [presetMessage, setPresetMessage] = useState<string | null>(null);
+  const [staffMessage, setStaffMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
+  const [presetTone, setPresetTone] = useState<"ok" | "err">("ok");
+  const [staffTone, setStaffTone] = useState<"ok" | "err">("ok");
   const [identity, setIdentity] = useState<ShopCompanyForm>(data.company);
   const [identityPending, setIdentityPending] = useState(false);
   const [preset, setPreset] = useState(data.businessType ?? "grocery");
@@ -409,18 +413,10 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <label className="block text-sm">{t(locale, "settings.tp")}<input value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
       {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
     </form>
-    {owner ? <form className="space-y-3" onSubmit={async (event) => {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const next = String(form.get("preset") ?? "");
-      const result = await applyShopPreset(next);
-      setTone(result.ok ? "ok" : "err");
-      if (result.ok) setPreset(next);
-      setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
-    }}>
+    {owner ? <div className="space-y-3">
       <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
-      <Notice text={message} tone={tone} />
-      <select name="preset" value={preset} onChange={(event) => setPreset(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-2">
+      <Notice text={presetMessage} tone={presetTone} />
+      <select value={preset} onChange={(event) => setPreset(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-2">
         <option value="grocery">Épicerie / Supérette</option>
         <option value="clothing">Boutique / Vêtements</option>
         <option value="cafe">Café</option>
@@ -428,8 +424,8 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
         <option value="bar">Bar / Lounge</option>
         <option value="snack">Snack</option>
       </select>
-      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
-    </form> : null}
+      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="button" onClick={() => void applyShopPreset(preset).then((result) => { setPresetTone(result.ok ? "ok" : "err"); setPresetMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? "")); })}>{t(locale, "settings.save")}</button>
+    </div> : null}
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -439,8 +435,8 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       setStaffPending(true);
       try {
         const result = await saveShopStaff(name, role === "server" || role === "manager" ? role : "cashier", String(form.get("pin") ?? ""));
-        setTone(result.ok ? "ok" : "err");
-        setMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
+        setStaffTone(result.ok ? "ok" : "err");
+        setStaffMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
         if (result.ok) {
           setCreatedStaff((current) => [...current, { id: crypto.randomUUID(), name: name.trim(), role }]);
           event.currentTarget.reset();
@@ -451,7 +447,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       }
     }}>
       <h2 className="font-semibold">{t(locale, "lock.pin")}</h2>
-      <Notice text={message} tone={tone} />
+      <Notice text={staffMessage} tone={staffTone} />
       <p className="text-sm font-semibold">{t(locale, "staff.list")}</p>
       <ul className="text-sm">{staff.length === 0 ? <li className="text-[var(--muted)]">—</li> : staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>
       <input name="name" required placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />

@@ -13,6 +13,7 @@ import {
   discountRejected,
   priceTicket,
   settlePayments,
+  isLowShopStock,
   tenderOrTotal,
   weightMilliFromInput,
   t,
@@ -227,7 +228,7 @@ export function SaleDesk({
     if (preview) {
       const local: DeskProduct = {
         key: unknownCode, productId: unknownCode, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false, category: null,
+        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, minStockMilli: 0, low: false, category: null,
       };
       setCatalog((current) => [...current, local]);
       addProduct(local);
@@ -242,7 +243,7 @@ export function SaleDesk({
     }
     const created: DeskProduct = {
       key: result.id, productId: result.id, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
-      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, low: false, category: null,
+      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, imageUrl: null, trackStock: false, stockMilli: 0, minStockMilli: 0, low: false, category: null,
     };
     setCatalog((current) => [...current, created]);
     addProduct(created);
@@ -306,6 +307,11 @@ export function SaleDesk({
       }
       setLines([]);
       setPayments([]);
+      setTip("");
+      setService("");
+      setPersons("1");
+      setDiscount("0");
+      setWeightText({});
       setCartOpen(false);
       setReceiptHref(status === "paid" && result.ticketId ? `/boutique/impression/${result.ticketId}/${result.invoiceNumber ? "facture" : "ticket"}?auto=1` : null);
       setMessage(result.warning || t(locale, status === "held" ? "sale.held" : status === "quoted" ? "sale.quoted" : "sale.paid"));
@@ -315,6 +321,11 @@ export function SaleDesk({
       setPending(queued.length);
       setLines([]);
       setPayments([]);
+      setTip("");
+      setService("");
+      setPersons("1");
+      setDiscount("0");
+      setWeightText({});
       setMessage(t(locale, "sale.offline"));
     } finally {
       setSaving(false);
@@ -376,10 +387,12 @@ export function SaleDesk({
         {visible.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "guide.empty")} <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href="/boutique/produits">{t(locale, "guide.product")}</Link></p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
             <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-44 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
-              <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
+              <span className="relative block">
+                <ProductTileMedia name={product.name} imageUrl={product.imageUrl} />
+                {product.trackStock && product.stockMilli <= 0 ? <span className="absolute start-2 top-2 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : isLowShopStock(product.stockMilli, product.minStockMilli, product.trackStock) ? <span className="absolute start-2 top-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
+              </span>
               <span className="mt-2 block text-base font-semibold text-[var(--foreground)]">{product.name}</span>
               <span className="mt-1 block text-lg font-semibold text-[var(--primary)]">{formatCentimes(level === "wholesale" && product.wholesaleCentimes ? product.wholesaleCentimes : level === "semi" && product.semiWholesaleCentimes ? product.semiWholesaleCentimes : product.priceCentimes, locale)}</span>
-              {product.trackStock && product.stockMilli <= 0 ? <span className="mt-1 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : product.low ? <span className="mt-1 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
             </button>
           ))}
         </div>}

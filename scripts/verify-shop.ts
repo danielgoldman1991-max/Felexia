@@ -22,6 +22,7 @@ import {
   inferProductTaxRate,
   isShopProductImagePath,
   productInitials,
+  isLowShopStock,
   parseMad,
   tenderOrTotal,
   weightMilliFromInput,
@@ -174,11 +175,18 @@ assert.equal(weightMilliFromInput("0.5"), 500);
 assert.equal(weightMilliFromInput("0,5"), 500);
 assert.equal(tenderOrTotal("", 1700), 1700);
 assert.equal(tenderOrTotal("20", 1700), 2000);
-assert.equal(readFileSync("src/app/boutique/impression/[id]/ticket/page.tsx", "utf8").includes("@page { size: ${widthMm}mm auto; margin: 0; }"), true);
 const catalogActions = readFileSync("src/lib/shop/actions.ts", "utf8");
 const presetAction = catalogActions.slice(catalogActions.indexOf("export async function applyShopPreset"), catalogActions.indexOf("export async function saveShopStaff"));
 assert.equal(presetAction.includes('rpc("shop_save_business_type"'), true);
 assert.equal(presetAction.includes("shop_settings"), false);
+assert.equal(/from\("shop_settings"\)\.(insert|update|upsert)/.test(catalogActions), false);
+assert.equal(isLowShopStock(3000, 5000, true), true);
+assert.equal(isLowShopStock(0, 5000, true), false);
+assert.equal(isLowShopStock(8000, 5000, true), false);
+const ticketPrint = readFileSync("src/lib/shop/ticket-print.ts", "utf8");
+assert.equal(ticketPrint.includes("@page { size: ${size}; margin: 0; }"), true);
+assert.equal(ticketPrint.includes("html, body { width: ${widthMm}mm !important;"), true);
+assert.equal(readFileSync("src/app/boutique/impression/[id]/ticket/page.tsx", "utf8").includes("shopTicketPageStyle(widthMm)"), true);
 assert.equal(catalogActions.includes("shop_save_business_type"), true);
 assert.equal(catalogActions.includes(".limit(1)"), true);
 assert.equal(/sold_by_weight\|pack_barcode\|column/.test(catalogActions), false);

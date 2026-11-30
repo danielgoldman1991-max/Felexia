@@ -3,6 +3,7 @@ import { TicketDocument } from "@/components/shop/ticket-document";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { formatShopDateTime, madToCentimes, type ShopDocumentModel, type ShopLocale } from "@shop/core";
+import { shopTicketPageStyle } from "@/lib/shop/ticket-print";
 
 export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: string; locale: ShopLocale; paper: "thermal" | "a4"; autoPrint?: boolean }) {
   const workspace = await requireActiveWorkspace();
@@ -53,7 +54,7 @@ export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: 
   const widthMm = model.widthMm === 58 ? 58 : 80;
   return (
     <>
-      <style>{`@page { size: ${widthMm}mm auto; margin: 0; } @page shop-ticket { size: ${widthMm}mm auto; margin: 0; } html, body, .shop-print { page: shop-ticket; }`}</style>
+      {paper === "thermal" ? <style>{shopTicketPageStyle(widthMm)}</style> : null}
       <TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} />
     </>
   );
