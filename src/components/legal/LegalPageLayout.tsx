@@ -154,7 +154,7 @@ export function LegalPageLayout({
             className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#14213D]"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Retour à l&apos;accueil</span>
+            <span className="hidden sm:inline">Retour à l’accueil</span>
             <span className="sm:hidden">Accueil</span>
           </Link>
         </div>
@@ -215,7 +215,7 @@ export function LegalPageLayout({
                 href="/"
                 className="inline-flex min-h-11 items-center text-sm text-slate-600 transition-colors hover:text-[#2454D8]"
               >
-                Retour à l&apos;accueil
+                Retour à l’accueil
               </Link>
               <AnalyticsSettingsButton className="min-h-11 text-sm text-slate-600 underline underline-offset-4 hover:text-[#2454D8]" />
             </nav>
