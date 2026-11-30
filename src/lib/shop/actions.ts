@@ -236,8 +236,10 @@ export async function updateShopProduct(productId: string, formData: FormData): 
   if (stockTarget) {
     const qty = Number(stockTarget.replace(",", "."));
     if (!Number.isFinite(qty) || qty < 0) return { ok: false, error: "Stock invalide." };
-    const stockWrite = await supabase.rpc("shop_set_stock", { p_product_id: productId, p_target_milli: Math.round(qty * 1000) });
+    const variantId = String(formData.get("variantId") ?? "").trim() || null;
+    const stockWrite = await supabase.rpc("shop_set_stock", { p_product_id: productId, p_target_milli: Math.round(qty * 1000), p_variant_id: variantId });
     if (stockWrite.error) {
+      if ((stockWrite.error.message ?? "").includes("SHOP_VARIANT")) return { ok: false, error: "Cet article a des variantes. Ajustez le stock de chaque variante." };
       const stockError = failure(stockWrite.error, "Le stock n'a pas été ajusté.");
       if (stockError.error === "common.migration") return { ok: false, error: "Le produit est modifié, mais le stock attend la migration 167." };
       return stockError;
@@ -284,13 +286,25 @@ function csvForm(row: CsvProductRow, pricesIncludeTax: boolean, tax: number): Fo
   return form;
 }
 
-async function findShopProductId(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, barcode: string | null, name: string): Promise<string | null> {
-  if (barcode) {
-    const byBarcode = await supabase.from("products").select("id").eq("organization_id", organizationId).eq("barcode", barcode).is("archived_at", null).maybeSingle();
-    if (byBarcode.data?.id) return byBarcode.data.id;
+function escapeIlike(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+async function findShopProductId(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, barcode: string | null, name: string): Promise<{ id: string | null; error?: string }> {
+  const code = barcode?.trim() ?? "";
+  const exactName = name.trim();
+  if (code) {
+    const byBarcode = await supabase.from("products").select("id").eq("organization_id", organizationId).eq("barcode", code).is("archived_at", null).limit(2);
+    if (byBarcode.error) return { id: null, error: "La recherche par code-barres a échoué." };
+    const rows = byBarcode.data ?? [];
+    if (rows.length > 1) return { id: null, error: "Plusieurs articles ont ce code-barres." };
+    return { id: rows[0]?.id ?? null };
   }
-  const byName = await supabase.from("products").select("id").eq("organization_id", organizationId).ilike("name", name).is("archived_at", null).limit(1);
-  return byName.data?.[0]?.id ?? null;
+  const named = await supabase.from("products").select("id, name").eq("organization_id", organizationId).ilike("name", escapeIlike(exactName)).is("archived_at", null).limit(10);
+  if (named.error) return { id: null, error: "La recherche par nom a échoué." };
+  const exact = (named.data ?? []).filter((row) => row.name.trim().toLocaleLowerCase("fr") === exactName.toLocaleLowerCase("fr"));
+  if (exact.length > 1) return { id: null, error: "Plusieurs articles portent ce nom." };
+  return { id: exact[0]?.id ?? null };
 }
 
 export async function importShopProductBatch(rows: CsvProductRow[], pricesIncludeTax: boolean, firstLine: number): Promise<ShopImportResult> {
@@ -317,16 +331,21 @@ export async function importShopProductBatch(rows: CsvProductRow[], pricesInclud
       continue;
     }
     const form = csvForm(row, pricesIncludeTax, tax);
-    const existingId = await findShopProductId(supabase, workspace.organization.id, row.barcode, row.name.trim());
-    const saved = existingId
-      ? await updateShopProduct(existingId, form)
+    const match = await findShopProductId(supabase, workspace.organization.id, row.barcode, row.name.trim());
+    if (match.error) {
+      result.skipped += 1;
+      result.errors.push({ line, message: match.error });
+      continue;
+    }
+    const saved = match.id
+      ? await updateShopProduct(match.id, form)
       : await insertShopProduct(workspace, form, false);
     if (!saved.ok) {
       result.skipped += 1;
       result.errors.push({ line, message: saved.error ?? "Ligne ignorée." });
       continue;
     }
-    if (existingId) result.updated += 1;
+    if (match.id) result.updated += 1;
     else result.created += 1;
   }
   return result;

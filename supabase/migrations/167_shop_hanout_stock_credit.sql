@@ -1,6 +1,7 @@
 -- Shop lot 5. Additive. Apply manually. No begin/commit.
--- Plafond 0 means no credit. A pack line can move more stock than it sells.
--- shop_set_stock sets an absolute quantity through one stock movement.
+-- Pack stock is quantity times the product's pack_quantity. The client quantity is not trusted.
+-- A credit ceiling is checked before any ticket row is written. A failed manager PIN returns an error so the lockout stays.
+-- shop_set_stock locks the product row and refuses a parent adjustment when variants exist.
 
 create or replace function public.shop_save_ticket(p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path = public, app_private, extensions as $$
@@ -73,6 +74,11 @@ declare
   v_effective_discount bigint := 0;
   v_cashier_name text;
   v_pin_name text;
+  v_preview bigint := 0;
+  v_preview_credit bigint := 0;
+  v_stock_milli integer;
+  v_pack_barcode text;
+  v_pack_qty integer;
 begin
   if v_org is null then raise exception 'SHOP_MEMBERSHIP_REQUIRED' using errcode = '42501'; end if;
   v_actor := app_private.shop_actor(v_org);
@@ -168,6 +174,57 @@ begin
     v_shares := v_shares || v_share;
   end loop;
 
+  v_preview := 0;
+  for v_index in 1..v_count loop
+    v_element := v_clean -> (v_index - 1);
+    v_discount := (v_element->>'discountRate')::numeric;
+    v_tax_rate := least(100, greatest(0, round(coalesce((v_element->>'taxRate')::numeric, 0), 2)));
+    v_tax_bp := round(v_tax_rate * 100)::bigint;
+    v_gross := app_private.shop_round_div(round((v_element->>'quantityMilli')::numeric) * greatest(round(coalesce((v_element->>'unitPriceCentimes')::numeric, 0)), 0), 1000);
+    v_line_discount := app_private.shop_round_div(v_gross * round(v_discount * 100)::bigint, 10000);
+    v_after_line := greatest(0, v_gross - v_line_discount);
+    v_share := v_shares[v_index];
+    v_net := greatest(0, v_after_line - (app_private.shop_round_div(v_after_line * v_ticket_bp, 10000) + v_share));
+    if v_prices_include then
+      v_line_total := v_net;
+    else
+      v_tax := app_private.shop_round_div(v_net * v_tax_bp, 10000);
+      v_line_total := v_net + v_tax;
+    end if;
+    v_sign := case when coalesce(v_element->>'direction', 'out') = 'in' then -1 else 1 end;
+    v_preview := v_preview + v_sign * v_line_total;
+  end loop;
+
+  if v_status = 'paid' and v_preview > 0 then
+    v_preview_credit := 0;
+    for v_row in select value as line from jsonb_array_elements(coalesce(p_payload->'payments', '[]'::jsonb))
+    loop
+      v_payment := v_row.line;
+      if coalesce(v_payment->>'method', '') = 'credit' and coalesce((v_payment->>'amountCentimes')::bigint, 0) > 0 then
+        v_preview_credit := v_preview_credit + (v_payment->>'amountCentimes')::bigint;
+      end if;
+    end loop;
+    if v_preview_credit > 0 and v_customer_id is not null then
+      select coalesce(sum(case when e.direction = 'debit' then e.amount else -e.amount end), 0) into v_balance
+      from public.shop_credit_entries as e
+      where e.organization_id = v_org and e.third_party_id = v_customer_id;
+      select coalesce(tp.credit_limit, 0) into v_limit from public.third_parties as tp
+      where tp.id = v_customer_id and tp.organization_id = v_org;
+      if v_balance + round(v_preview_credit::numeric / 100, 2) > v_limit then
+        if not exists (
+          select 1 from public.shop_staff as staff
+          where staff.organization_id = v_org and staff.role = 'manager' and staff.active
+        ) then
+          return jsonb_build_object('error', 'SHOP_CREDIT_LIMIT');
+        end if;
+        v_gate := app_private.shop_require_manager_pin(v_org, nullif(p_payload->>'managerPin', ''));
+        if v_gate is not null then
+          return jsonb_build_object('error', coalesce(v_gate, 'SHOP_CREDIT_LIMIT'));
+        end if;
+      end if;
+    end if;
+  end if;
+
   if v_existing.id is null then
     insert into public.shop_tickets (
       organization_id, register_id, client_key, kind, status, third_party_id, prices_include_tax,
@@ -244,25 +301,6 @@ begin
     if v_non_cash > v_target or (v_grand < 0 and v_paid <> v_target) then raise exception 'SHOP_PAYMENT_OVER' using errcode = '23514'; end if;
     if v_paid < v_target then raise exception 'SHOP_PAYMENT_SHORT' using errcode = '23514'; end if;
     v_change := case when v_grand > 0 then v_paid - v_target else 0 end;
-    if v_credit > 0 then
-      select coalesce(sum(case when e.direction = 'debit' then e.amount else -e.amount end), 0) into v_balance
-      from public.shop_credit_entries as e
-      where e.organization_id = v_org and e.third_party_id = v_customer_id;
-      select coalesce(tp.credit_limit, 0) into v_limit from public.third_parties as tp
-      where tp.id = v_customer_id and tp.organization_id = v_org;
-      if v_balance + round(v_credit::numeric / 100, 2) > v_limit then
-        if not exists (
-          select 1 from public.shop_staff as staff
-          where staff.organization_id = v_org and staff.role = 'manager' and staff.active
-        ) then
-          raise exception 'SHOP_CREDIT_LIMIT' using errcode = '23514';
-        end if;
-        v_gate := app_private.shop_require_manager_pin(v_org, nullif(p_payload->>'managerPin', ''));
-        if v_gate is not null then
-          raise exception 'SHOP_CREDIT_LIMIT' using errcode = '23514';
-        end if;
-      end if;
-    end if;
   end if;
 
   if v_status = 'paid' then
@@ -289,12 +327,34 @@ begin
       v_element := v_row.line;
       v_index := v_index + 1;
       if coalesce((v_element->>'trackStock')::boolean, false) then
-        perform app_private.shop_apply_stock(
-          v_org, nullif(v_element->>'productId', '')::uuid, nullif(v_element->>'variantId', '')::uuid,
-          round(coalesce(nullif(v_element->>'stockQuantityMilli', '')::numeric, (v_element->>'quantityMilli')::numeric))::integer,
-          case when coalesce(v_element->>'direction', 'out') = 'in' then 'in' else 'out' end,
-          'Felexia Shop', v_ticket_id, v_index
-        );
+        v_stock_milli := greatest(0, round(coalesce((v_element->>'quantityMilli')::numeric, 0))::integer);
+        v_pack_barcode := null;
+        v_pack_qty := null;
+        if nullif(v_element->>'productId', '') is not null then
+          select nullif(btrim(p.pack_barcode), ''), p.pack_quantity
+            into v_pack_barcode, v_pack_qty
+          from public.products as p
+          where p.id = (v_element->>'productId')::uuid
+            and p.organization_id = v_org
+            and p.archived_at is null;
+          if v_pack_qty is not null and v_pack_qty > 0 and (
+            coalesce((v_element->>'pack')::boolean, false)
+            or (
+              v_pack_barcode is not null
+              and lower(btrim(coalesce(v_element->>'barcode', ''))) = lower(v_pack_barcode)
+            )
+          ) then
+            v_stock_milli := v_stock_milli * v_pack_qty;
+          end if;
+        end if;
+        if v_stock_milli > 0 then
+          perform app_private.shop_apply_stock(
+            v_org, nullif(v_element->>'productId', '')::uuid, nullif(v_element->>'variantId', '')::uuid,
+            v_stock_milli,
+            case when coalesce(v_element->>'direction', 'out') = 'in' then 'in' else 'out' end,
+            'Felexia Shop', v_ticket_id, v_index
+          );
+        end if;
       end if;
     end loop;
     if v_credit > 0 then
@@ -365,7 +425,7 @@ revoke all on function public.shop_save_ticket(jsonb) from public, anon;
 grant execute on function public.shop_save_ticket(jsonb) to authenticated;
 
 
-create or replace function public.shop_set_stock(p_product_id uuid, p_target_milli integer)
+create or replace function public.shop_set_stock(p_product_id uuid, p_target_milli integer, p_variant_id uuid default null)
 returns void
 language plpgsql
 security definer
@@ -375,6 +435,7 @@ declare
   org uuid := app_private.shop_org();
   current_milli integer;
   delta integer;
+  variant_count integer;
 begin
   if org is null or not app_private.is_org_admin(org) then
     raise exception 'SHOP_OWNER' using errcode = '42501';
@@ -383,11 +444,28 @@ begin
   if p_target_milli is null or p_target_milli < 0 then
     raise exception 'SHOP_QUANTITY' using errcode = '22023';
   end if;
-  select round(coalesce(current_stock, 0) * 1000)::integer into current_milli
-  from public.products
-  where id = p_product_id and organization_id = org and type = 'product';
+  select round(coalesce(p.current_stock, 0) * 1000)::integer into current_milli
+  from public.products as p
+  where p.id = p_product_id and p.organization_id = org and p.type = 'product'
+  for update;
   if not found then
     raise exception 'SHOP_PRODUCT' using errcode = '23514';
+  end if;
+  if p_variant_id is null then
+    select count(*) into variant_count
+    from public.product_variants as v
+    where v.product_id = p_product_id and v.organization_id = org and v.archived_at is null;
+    if variant_count > 0 then
+      raise exception 'SHOP_VARIANT' using errcode = '23514';
+    end if;
+  else
+    select round(coalesce(v.stock_quantity, 0) * 1000)::integer into current_milli
+    from public.product_variants as v
+    where v.id = p_variant_id and v.product_id = p_product_id and v.organization_id = org
+    for update;
+    if not found then
+      raise exception 'SHOP_VARIANT' using errcode = '23514';
+    end if;
   end if;
   delta := p_target_milli - coalesce(current_milli, 0);
   if delta = 0 then
@@ -397,11 +475,11 @@ begin
   set track_stock = true, updated_at = now()
   where id = p_product_id and organization_id = org;
   perform app_private.shop_apply_stock(
-    org, p_product_id, null, abs(delta),
+    org, p_product_id, p_variant_id, abs(delta),
     case when delta > 0 then 'in' else 'out' end,
     'Ajustement Felexia Shop', gen_random_uuid(), 1
   );
 end $$;
 
-revoke all on function public.shop_set_stock(uuid, integer) from public, anon;
-grant execute on function public.shop_set_stock(uuid, integer) to authenticated;
+revoke all on function public.shop_set_stock(uuid, integer, uuid) from public, anon;
+grant execute on function public.shop_set_stock(uuid, integer, uuid) to authenticated;

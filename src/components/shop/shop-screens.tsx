@@ -283,6 +283,7 @@ export function ProductTable({ products, categories = [], organizationId, prices
                 setEditing(null);
                 setPhoto(null);
               }}>
+                <input type="hidden" name="variantId" value={product.variantId ?? ""} />
                 <Field label={t(locale, "product.name")} name="name" defaultValue={product.name} />
                 <CategoryFields categories={categories} categoryId={product.categoryId ?? ""} />
                 <Field label={t(locale, "product.price")} name="price" required defaultValue={((prices[product.productId] ?? product.priceCentimes) / 100).toFixed(2)} />

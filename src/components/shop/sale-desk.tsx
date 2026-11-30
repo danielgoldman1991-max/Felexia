@@ -197,8 +197,9 @@ export function SaleDesk({
         variantId: product.variantId,
         description: extra.description ?? product.name,
         sku: product.sku,
-        barcode: product.barcode,
+        barcode: extra.barcode ?? product.barcode,
         unit: extra.unit ?? (product.soldByWeight ? "kg" : product.unit),
+        pack: extra.pack,
         quantityMilli: step,
         stockQuantityMilli: extra.stockQuantityMilli,
         unitPriceCentimes: unitPrice,
@@ -229,6 +230,8 @@ export function SaleDesk({
     addProduct(product, 1000, product.packPriceCentimes ?? priceOf(product), {
       description: `${product.name} · ${t(locale, "sale.pack")} ${pieces}`,
       unit: "pack",
+      barcode: product.packBarcode ?? product.barcode,
+      pack: true,
       stockQuantityMilli: Math.round(pieces * 1000),
     });
     setPackPrompt(null);
