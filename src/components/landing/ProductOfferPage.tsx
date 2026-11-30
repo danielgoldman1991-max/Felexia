@@ -3,6 +3,8 @@ import { ArrowUpRight, Check, FileCheck2, Plus } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { ProGuideCta } from "@/components/marketing/ProGuideCta";
 import { LandingHeader } from "@/components/landing/LandingHeader";
+import { MobileTrialBar } from "@/components/landing/MobileTrialBar";
+import { TrialHeroCta } from "@/components/landing/TrialHeroCta";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getBreadcrumbStructuredData, getFaqPageStructuredData, getSoftwareApplicationStructuredData } from "@/lib/seo";
 import "@/styles/landing.css";
@@ -39,6 +41,8 @@ export type ProductOfferContent = {
   nextHeading: string;
   nextDescription: string;
   related: { href: "/essentiel" | "/pro"; label: string };
+  /** ESSENTIEL only: price and card-free condition beside the hero trial button, reused by the mobile bar. */
+  ctaFacts?: string;
   reading?: readonly { href: string; label: string }[];
 };
 
@@ -64,13 +68,14 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
               <div>
                 <p className="marketing-eyebrow">{content.eyebrow}</p>
                 <h1 id="offer-title" className={styles.title}>{content.title}</h1>
+                {content.ctaFacts ? <TrialHeroCta id="offer-trial-cta" href={content.ctaHref} label={content.ctaLabel} facts={content.ctaFacts} /> : null}
                 <p className={styles.introduction}>{content.introduction}</p>
-                <div className={styles.actions}>
+                {content.ctaFacts ? null : <div className={styles.actions}>
                   <a href={content.ctaHref} aria-describedby="offer-cta-note" className={`marketing-button ${content.name === "PRO" ? "fx-pro-quote" : "marketing-button-primary"}`}>
                     {content.ctaLabel}<ArrowUpRight size={17} aria-hidden="true" />
                   </a>
                   <a href="#offer-features" className={styles.textLink}>Découvrir les usages<ArrowUpRight size={16} aria-hidden="true" /></a>
-                </div>
+                </div>}
                 <p id="offer-cta-note" className={styles.ctaNote}>{content.ctaNote}</p>
                 {content.contactEmail ? <p className={styles.contactEmail}>Vous pouvez aussi écrire à <span>{content.contactEmail}</span>.</p> : null}
               </div>
@@ -176,6 +181,7 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
           </div>
         </section>
       </main>
+      {content.ctaFacts ? <MobileTrialBar watchId="offer-trial-cta" href={content.ctaHref} label={content.ctaLabel} facts={content.ctaFacts} /> : null}
       <LandingFooter />
     </div>
   );

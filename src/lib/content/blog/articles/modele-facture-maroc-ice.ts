@@ -109,7 +109,7 @@ const article: BlogArticle = {
       title: "Avec Felexia",
       paragraphs: [[
         "Dans ESSENTIEL, vous établissez les factures de vente, les avoirs et les règlements. Le PDF reprend le logo, les coordonnées et l’ICE lorsque vous les avez renseignés. Vous vérifiez les mentions avant d’envoyer la pièce. ",
-        { href: "/logiciel-facturation-maroc", label: "Le logiciel de facturation au Maroc" },
+        { href: "/logiciel-facturation-maroc", label: "Le logiciel de facturation avec ICE" },
         " décrit ce quotidien. La génération PDF/XML, l’émission et l’archivage sont inclus après activation par l’administrateur. Felexia est prêt pour la facture électronique au sens de ce parcours documentaire. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Les fonctions seront mises à jour à la publication des textes.",
       ], [
         offer.offerPitch,

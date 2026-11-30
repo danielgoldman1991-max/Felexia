@@ -166,7 +166,7 @@ export function LandingEssentiel() {
           <span><FileText size={17} aria-hidden="true" /> Facturez</span><span><Landmark size={17} aria-hidden="true" /> Suivez</span><span><BookOpen size={17} aria-hidden="true" /> Pilotez</span>
         </div>
         <div className={styles.introduction}>
-          <div><p className={styles.eyebrow}><span>FACTUREZ</span> / ESSENTIEL</p><h2 id="essentiel-title">Des factures conformes,<br /><span>prêtes à envoyer.</span></h2></div>
+          <div><p className={styles.eyebrow}><span>FACTUREZ</span> / ESSENTIEL</p><h2 id="essentiel-title">Des factures conformes,{" "}<br /><span>prêtes à envoyer.</span></h2></div>
           <p className={styles.introCopy}>ICE, IF et RC, HT, TVA et TTC en dirhams, puis les règlements, les journaux et la déclaration de TVA. Les devis, les commandes et le stock sont dans PRO.</p>
         </div>
         <div id="features" className={styles.product} aria-describedby={`${id}-caption`}>
@@ -197,6 +197,13 @@ export function LandingEssentiel() {
           <p>Facturez, suivez les règlements, retrouvez les journaux.<br /><strong>Dès {essential.monthlyPrice.toLocaleString("fr-FR")} MAD HT/mois, après {DEFAULT_TRIAL_DURATION_LABEL} d’essai.</strong></p>
           <div className={styles.actions}><Link href="/login?mode=register" className={styles.primaryAction}>Essayer gratuitement <ArrowUpRight size={17} aria-hidden="true" /></Link><Link href="#pricing" className={styles.textAction}>Voir les tarifs <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
           <p className={styles.priceNote}>15 jours · sans carte bancaire · les devis sont dans PRO</p>
+        </div>
+        <div className={styles.vat}>
+          <h2>Facturation et gestion comptable dans le même espace</h2>
+          <p>Chaque facture validée, chaque avoir et chaque règlement alimente les journaux de vente, d’achat, de banque et de caisse. Le plan comptable, le grand livre et la balance s’ajoutent avec PRO.</p>
+          <div className={styles.resourceLinks}>
+            <Link href="/logiciel-facturation-maroc">Logiciel de facturation et gestion comptable <ArrowUpRight size={14} aria-hidden="true" /></Link>
+          </div>
         </div>
         <div className={styles.vat}>
           <h2>Déclaration de TVA et export XML SIMPL-TVA</h2>

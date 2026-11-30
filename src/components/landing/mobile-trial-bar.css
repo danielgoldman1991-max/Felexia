@@ -1,0 +1,17 @@
+/* Mobile trial bar (charte v2 : Nuit #0A0F1E, bouton Bleu #2454D8). Desktop never shows it. */
+.fx-trial-bar { display: none; }
+@media (max-width: 760px) {
+  .fx-trial-bar { position: fixed; z-index: 65; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left)); background: #0a0f1e; box-shadow: 0 -10px 30px -12px #0a0f1e66; transform: translateY(110%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+  .fx-trial-bar[data-visible="true"] { transform: none; visibility: visible; transition: transform .2s ease; }
+  .fx-trial-bar__facts { margin: 0; color: #e2e8f0; font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .fx-trial-bar__button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; background: #2454d8; color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .fx-trial-bar__button:focus-visible { outline: 2px solid #5aa2ee; outline-offset: 3px; }
+  /* Never over the cookie choices or the newsletter invitation. */
+  body:has(section[aria-label="Préférences de cookies"]) .fx-trial-bar,
+  body:has(aside[aria-label="Inscription à la lettre d’information"]) .fx-trial-bar,
+  body:has(.felexia-support__panel[open]) .fx-trial-bar { display: none; }
+  /* Help buttons (AI + WhatsApp) sit above the bar instead of under it. */
+  body:has(.fx-trial-bar[data-visible="true"]) .felexia-support__dock { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.fx-trial-bar) footer:last-of-type::after { height: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .fx-trial-bar, .fx-trial-bar[data-visible="true"] { transition: none; } }

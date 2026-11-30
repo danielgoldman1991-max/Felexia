@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { PUBLIC_SITE_ORIGIN, PUBLIC_SITE_PATHS, isPublicSitePath } from "../../../src/lib/public-site";
-import { ROOT_METADATA, canonicalUrl, createPublicMetadata, getFaqPageStructuredData, getSiteStructuredData, getSoftwareApplicationStructuredData, readGoogleSiteVerification, serializeJsonLd, SEO_CONTENT_UPDATED_AT, SEO_DEFAULT_TITLE, SEO_DEFAULT_DESCRIPTION } from "../../../src/lib/seo";
+import { PAGE_CONTENT_UPDATED_AT, ROOT_METADATA, canonicalUrl, createPublicMetadata, getFaqPageStructuredData, getSiteStructuredData, getSoftwareApplicationStructuredData, readGoogleSiteVerification, serializeJsonLd, SEO_CONTENT_UPDATED_AT, SEO_DEFAULT_TITLE, SEO_DEFAULT_DESCRIPTION } from "../../../src/lib/seo";
 import { HOME_FAQS } from "../../../src/lib/content/public-faq";
 import { GUIDES } from "../../../src/lib/content/guides";
 import { BLOG_ARTICLES } from "../../../src/lib/content/blog";
@@ -45,7 +45,7 @@ async function main() {
   check(map.every(entry => {
     const path = new URL(entry.url).pathname;
     const article = BLOG_ARTICLES.find((item) => item.path === path);
-    const expected = article?.updatedAt ?? SEO_CONTENT_UPDATED_AT;
+    const expected = article?.updatedAt ?? PAGE_CONTENT_UPDATED_AT[path] ?? SEO_CONTENT_UPDATED_AT;
     return entry.lastModified === expected;
   }), "Sitemap dates describe each page’s content revision, not crawler/build time");
   check(SEO_CONTENT_UPDATED_AT === "2026-11-19", "Public pages revised with the November 2026 copy share that content date");
@@ -76,11 +76,22 @@ async function main() {
   process.env.GOOGLE_SITE_VERIFICATION = "google-code_OK123";
   check(readGoogleSiteVerification() === "google-code_OK123", "A well-formed Search Console code can be emitted");
   delete process.env.GOOGLE_SITE_VERIFICATION;
+  // The billing landing keeps the 64-character title approved in the SEO brief of 30/11/2026; the brand suffix is the part Google may truncate.
+  const approvedLongTitles: Record<string, string> = { "/logiciel-facturation-maroc": "Logiciel de facturation et gestion comptable PME Maroc | Felexia" };
   for (const guide of GUIDES) {
     check(isPublicSitePath(guide.path), "Guide is on the public allowlist: " + guide.path);
-    check(guide.title.length <= 60 && guide.description.length <= 155, "Guide title and description stay within the search limits: " + guide.path);
+    check((guide.title.length <= 60 || guide.title === approvedLongTitles[guide.path]) && guide.description.length <= 155, "Guide title and description stay within the search limits: " + guide.path);
     check(!guide.description.includes("conforme DGI") && !guide.h1.includes("conforme DGI"), "Guide does not claim DGI compliance: " + guide.path);
+    const guideFaq = getFaqPageStructuredData(guide.questions, guide.path);
+    check(guideFaq.mainEntity.every((item, index) => item.name === guide.questions[index]?.question && item.acceptedAnswer.text === guide.questions[index]?.answer), "Guide FAQPage repeats the visible answers: " + guide.path);
   }
+  const billing = GUIDES.find((guide) => guide.path === "/logiciel-facturation-maroc");
+  const billingCorpus = JSON.stringify(billing).toLowerCase();
+  check(billing?.h1 === "Logiciel de facturation et de gestion comptable pour PME au Maroc", "Billing landing H1 names billing and accounting for SMEs in Morocco");
+  check(["conforme dgi", "conformes dgi", "automatique", "ocr", "aggregaterating", "témoignage"].every((word) => !billingCorpus.includes(word)), "Billing landing avoids compliance claims, automation wording, OCR and testimonials");
+  check((billingCorpus.match(/\bdgi\b/g) ?? []).length > 0 && billing!.sections.every((section) => !JSON.stringify(section).toLowerCase().includes("dgi")), "Billing landing names the DGI only in its FAQ");
+  check(billing!.questions.length >= 8 && billing!.questions.length <= 10, "Billing landing FAQ has 8 to 10 questions");
+  check(billing!.cta.href === "/login?mode=register", "Billing landing trial CTA keeps the tracked signup route");
   check(HOME_FAQS.some((item) => item.question.includes("déclaration de TVA") && item.answer.includes("SIMPL")), "Homepage FAQ says the VAT declaration is included");
   check(!HOME_FAQS.some((item) => item.answer.includes("la préparation TVA")), "Homepage FAQ no longer treats VAT preparation as a PRO extra");
   const forbidden = ["conforme DGI", "certifié DGI", "certifiée DGI", "homologué", "validé par la DGI", "100 % conforme", "le moins cher", "n° 1 au"];

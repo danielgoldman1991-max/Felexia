@@ -134,7 +134,7 @@ async function main() {
   let tree = render();
   const teamLink = walk(tree, (node) => node.type === "a" && node.props["aria-label"] === "Felexia Team sur WhatsApp");
   verify(Boolean(button(tree, "Ouvrir Felexia IA")), "Named AI launcher is available");
-  verify(teamLink?.props.href === "https://wa.me/212614505090", "Team launcher points only to the requested WhatsApp number");
+  verify(teamLink?.props.href === "https://wa.me/212614505090?text=Bonjour%2C%20je%20veux%20essayer%20FelexiaERP", "Team launcher points only to the requested WhatsApp number, with the prefilled trial message");
   verify(teamLink.props.target === "_blank" && /noopener/.test(teamLink.props.rel) && /noreferrer/.test(teamLink.props.rel), "WhatsApp opens a protected separate tab without any automatic transmission");
   verify(text(messages(tree)) === "", "Conversation starts completely empty");
   verify(!walk(walk(tree, (node) => node.type === "dialog"), (node) => node.type === "a"), "Chat panel contains no secondary information links");
