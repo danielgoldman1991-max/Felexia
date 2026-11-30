@@ -62,6 +62,7 @@ function fixture({ cap = 37, tables = {}, failTable = null, failFrom = 0, role =
       if (name === '@/components/ui/card') return { Card: ({ children }) => React.createElement('section', null, children), CardContent: ({ children }) => React.createElement('div', null, children) };
       if (name === '@/components/erp/money-display') return { MoneyDisplay: ({ value }) => React.createElement('span', null, value + ' MAD') };
       if (name === '@/components/erp/page-header') return { PageHeader: ({ title }) => React.createElement('h1', null, title) };
+      if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name.startsWith('@/')) return load('src/' + name.slice(2));
       if (name.startsWith('.')) return load(path.relative(root, path.resolve(path.dirname(file), name)));
       return require(name);

@@ -33,6 +33,7 @@ function load(file) {
         return q;
       },
     }) };
+    if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
     if (name.startsWith('@/')) return load('src/' + name.slice(2) + '.ts');
     if (name.startsWith('.')) return load(path.resolve(path.dirname(absolute), name) + '.ts');
     return require(name);
