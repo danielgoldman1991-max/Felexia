@@ -150,6 +150,35 @@ export async function setShopProductImage(productId: string, path: string): Prom
   return { ok: true, url: imageUrl };
 }
 
+export async function updateShopProduct(productId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const name = String(formData.get("name") ?? "").trim();
+  const price = parseMad(String(formData.get("price") ?? ""));
+  const taxRate = Number(String(formData.get("tax") ?? "0").replace(",", "."));
+  if (!name || price == null || !Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) return { ok: false, error: "Indiquez un nom, un prix et un taux." };
+  const pricesIncludeTax = formData.get("pricesIncludeTax") === "1";
+  const rateBp = Math.round(taxRate * 100);
+  const ht = pricesIncludeTax ? roundDiv(price * 10000, 10000 + rateBp) : price;
+  const ttc = pricesIncludeTax ? price : price + roundDiv(price * rateBp, 10000);
+  const supabase = await createClient();
+  const taxRateId = await findTaxRateId(supabase, taxRate);
+  const { error: updateError } = await supabase.from("products").update({
+    name,
+    sku: String(formData.get("sku") ?? "").trim() || null,
+    barcode: String(formData.get("barcode") ?? "").trim() || null,
+    sale_price: ht / 100,
+    sale_price_ht: ht / 100,
+    sale_price_ttc: ttc / 100,
+    tax_rate_id: taxRateId,
+    updated_at: new Date().toISOString(),
+  }).eq("id", productId).eq("organization_id", workspace.organization.id);
+  if (updateError) return failure(updateError, "Le produit n'a pas été modifié.");
+  revalidatePath("/boutique/produits");
+  revalidatePath("/boutique");
+  return { ok: true };
+}
+
 export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };

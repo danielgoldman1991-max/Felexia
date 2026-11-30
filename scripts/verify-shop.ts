@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   amountInWords,
   barcodesMatch,
@@ -138,6 +139,12 @@ const product = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 assert.equal(isShopProductImagePath(org, `organizations/${org}/${product}.jpg`), true);
 assert.equal(isShopProductImagePath(org, `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg`), false);
 assert.equal(productInitials("Café grain"), "CG");
+const photoPolicy = readFileSync("supabase/migrations/160_shop_product_image_write.sql", "utf8");
+assert.equal(photoPolicy.includes("storage.foldername(objects.name)"), true);
+assert.equal(photoPolicy.includes("storage.foldername(name)"), false);
+assert.equal(photoPolicy.includes("storage.foldername(r.name)"), false);
+assert.equal(photoPolicy.includes("gérant"), true);
+assert.equal(photoPolicy.includes("'manager'"), true);
 const storage = "https://abcd.supabase.co";
 const photoPath = `organizations/${org}/${product}.jpg`;
 const photoUrl = `${storage}/storage/v1/object/public/shop-product-images/${photoPath}`;

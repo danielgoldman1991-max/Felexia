@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { bestSellers, dailySales, formatCentimes, grossMargin, stockValue, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
-import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage } from "@/lib/shop/actions";
+import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -120,22 +120,62 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
         setTone(result.ok ? "ok" : "err");
         setMessage(result.ok ? `${result.count}` : (result.error ?? ""));
       }} /></label> : null}
-      <ProductTable products={data.products} />
+      <ProductTable products={data.products} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} editable={owner} />
     </div>
   );
 }
 
-export function ProductTable({ products }: { products: DeskProduct[] }) {
+export function ProductTable({ products, organizationId, pricesIncludeTax = true, rates = [], editable = false }: { products: DeskProduct[]; organizationId?: string; pricesIncludeTax?: boolean; rates?: ShopRate[]; editable?: boolean }) {
   const locale = useShopLocale();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   return (
-    <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
-      {products.map((product) => (
-        <li key={product.key} className="flex items-center justify-between gap-3 px-3 py-3">
-          <span className="flex min-w-0 items-center gap-3"><ProductTileMedia name={product.name} imageUrl={product.imageUrl} compact /><span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span></span></span>
-          <span className="text-end text-sm">{formatCentimes(product.priceCentimes, locale)}<span className="block text-xs text-[var(--muted)]">{product.taxRate === 0 ? t(locale, "doc.exempt") : `${product.taxRate} %`}</span>{product.low ? <span className="block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2">
+      <Notice text={message} />
+      <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
+        {products.map((product) => (
+          <li key={product.key} className="space-y-3 px-3 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-3"><ProductTileMedia name={product.name} imageUrl={product.imageUrl} compact /><span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span></span></span>
+              <span className="text-end text-sm">{formatCentimes(product.priceCentimes, locale)}<span className="block text-xs text-[var(--muted)]">{product.taxRate === 0 ? t(locale, "doc.exempt") : `${product.taxRate} %`}</span>{product.low ? <span className="block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}{editable ? <button type="button" className="mt-1 block text-xs font-semibold text-[var(--primary)]" onClick={() => { setEditing(editing === product.productId ? null : product.productId); setPhoto(null); }}>{t(locale, "product.edit")}</button> : null}</span>
+            </div>
+            {editable && editing === product.productId ? (
+              <form className="grid gap-2 sm:grid-cols-2" onSubmit={async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const formData = new FormData(form);
+                formData.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
+                const result = await updateShopProduct(product.productId, formData);
+                if (!result.ok) { setMessage(result.error ?? ""); return; }
+                if (photo && organizationId) {
+                  try {
+                    const blob = await compressProductPhoto(photo);
+                    const path = `organizations/${organizationId}/${product.productId}.jpg`;
+                    const uploaded = await createClient().storage.from("shop-product-images").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+                    if (!uploaded.error) await setShopProductImage(product.productId, path);
+                    else setMessage("Le produit est modifié, mais la photo n'a pas été envoyée.");
+                  } catch {
+                    setMessage("Le produit est modifié, mais la photo n'a pas pu être préparée.");
+                  }
+                }
+                setMessage(t(locale, "product.saved"));
+                setEditing(null);
+                setPhoto(null);
+              }}>
+                <Field label={t(locale, "product.name")} name="name" defaultValue={product.name} />
+                <Field label={t(locale, "product.price")} name="price" defaultValue={(product.priceCentimes / 100).toFixed(2)} />
+                <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
+                <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} />
+                <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
+                <label className="text-sm">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
+                <button className="h-11 rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "product.save")}</button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
