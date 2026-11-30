@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
@@ -416,35 +416,61 @@ export function ReportScreen({ tickets, products, missing }: { tickets: ReportTi
 
 export function CloseScreen({ missing, session }: { missing: boolean; session: ShopSessionInfo | null }) {
   const locale = useShopLocale();
+  const formRef = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
   const [pending, setPending] = useState(false);
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof closeShopSession>> | null>(null);
-  return (
-    <form className="max-w-md space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
-      event.preventDefault();
-      if (pending) return;
-      const form = event.currentTarget;
-      const formData = new FormData(form);
-      setPending(true);
-      setSummary(null);
-      try {
-        const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""), String(formData.get("managerPin") ?? ""));
-        if (!result.ok) {
-          setTone("err");
-          setMessage(spoken(locale, result.error ?? t(locale, "close.failed")));
+  const [managerDraft, setManagerDraft] = useState("");
+  const [managerPrompt, setManagerPrompt] = useState<string | null>(null);
+  async function submitClose(pin: string) {
+    const form = formRef.current;
+    if (!form || pending) return;
+    const trimmed = pin.trim();
+    if (!trimmed) {
+      setManagerDraft("");
+      setManagerPrompt(t(locale, "lock.manager"));
+      return;
+    }
+    const formData = new FormData(form);
+    setPending(true);
+    setSummary(null);
+    try {
+      const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""), trimmed);
+      if (!result.ok) {
+        const code = result.error ?? "";
+        if (code === "lock.locked" || code.startsWith("lock.locked")) {
+          setManagerPrompt(t(locale, "lock.locked"));
           return;
         }
-        setTone("ok");
-        setMessage(t(locale, "close.done"));
-        setSummary(result);
-        form.reset();
-      } catch {
+        if (code.startsWith("lock.invalid") || code === "lock.manager") {
+          const left = code.split(":")[1];
+          setManagerPrompt(left ? `${t(locale, "lock.managerInvalid")} ${t(locale, "lock.remaining")} : ${left}.` : t(locale, "lock.managerInvalid"));
+          return;
+        }
         setTone("err");
-        setMessage(t(locale, "close.failed"));
-      } finally {
-        setPending(false);
+        setMessage(spoken(locale, code || t(locale, "close.failed")));
+        return;
       }
+      setManagerPrompt(null);
+      setManagerDraft("");
+      setTone("ok");
+      setMessage(t(locale, "close.done"));
+      setSummary(result);
+      form.reset();
+    } catch {
+      setTone("err");
+      setMessage(t(locale, "close.failed"));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+    <form ref={formRef} className="max-w-md space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={(event) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      void submitClose(String(formData.get("managerPin") ?? ""));
     }}>
       <MigrationBanner missing={missing} />
       {summary ? null : <SessionLine session={session} />}
@@ -476,6 +502,20 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
         </>
       )}
     </form>
+    {managerPrompt ? (
+      <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="close-manager-pin">
+        <div className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+          <h2 id="close-manager-pin" className="text-lg font-semibold">{t(locale, "lock.managerTitle")}</h2>
+          <p className="text-sm" role="status">{managerPrompt}</p>
+          <input inputMode="numeric" autoComplete="off" value={managerDraft} onChange={(event) => setManagerDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void submitClose(managerDraft); } }} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
+          <div className="flex gap-2">
+            <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setManagerPrompt(null)}>{t(locale, "common.back")}</button>
+            <button type="button" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]" onClick={() => void submitClose(managerDraft)}>{t(locale, "sale.confirm")}</button>
+          </div>
+        </div>
+      </div>
+    ) : null}
+    </>
   );
 }
 

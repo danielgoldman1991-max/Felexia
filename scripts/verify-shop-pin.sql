@@ -165,7 +165,7 @@ begin
     'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
     'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8999))
   ));
-  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:4' then
     raise exception 'centime discount bypassed the manager PIN: %', v_result;
   end if;
 
@@ -175,7 +175,7 @@ begin
     'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 6, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
     'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8930))
   ));
-  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:3' then
     raise exception 'combined discounts under 10 percent each bypassed the PIN: %', v_result;
   end if;
 
@@ -238,7 +238,7 @@ do $$
 declare v_result jsonb; v_defaults int;
 begin
   v_result := public.shop_close_session(0, 'ancien');
-  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:4' then
     raise exception 'two-argument close did not keep working: %', v_result;
   end if;
   if v_result->>'error' like '%SHOP_OPERATOR%' then

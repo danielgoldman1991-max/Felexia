@@ -43,6 +43,7 @@ import {
   shopErrorKey,
   shopProductImageUrl,
   suggestEan13,
+  discountNeedsManager,
   discountRejected,
   settlePayments,
   shopDictionaries,
@@ -255,6 +256,14 @@ assert.equal(tender.changeCentimes, 300);
 assert.equal(discountRejected(150, [0], 100), true);
 assert.equal(discountRejected(10, [0], -1), true);
 assert.equal(discountRejected(10, [0], 100), false);
+const cafe = line({ quantityMilli: 1000, unitPriceCentimes: 10000, taxRate: 0 });
+assert.equal(discountNeedsManager([cafe], 10, 0), false);
+assert.equal(discountNeedsManager([cafe], 0, 1000), false);
+assert.equal(discountNeedsManager([cafe], 0, 1001), true);
+assert.equal(discountNeedsManager([{ ...cafe, discountRate: 6 }], 5, 0), true);
+assert.equal(readFileSync("scripts/verify-shop-pin.sql", "utf8").includes("SHOP_MANAGER_PIN"), false);
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("discountNeedsManager(sale.lines, ticketRate, 0)"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("setManagerPrompt(t(locale, \"lock.manager\"))"), true);
 assert.equal(shopErrorKey("SHOP_PIN_LOCKED"), "lock.locked");
 assert.equal(shopErrorKey("SHOP_MANAGER_PIN"), "lock.manager");
 const casablanca = new Intl.DateTimeFormat("fr-MA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date("2026-11-30T17:03:00.000Z"));

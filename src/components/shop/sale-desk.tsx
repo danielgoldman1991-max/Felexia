@@ -12,6 +12,7 @@ import {
   paymentLabel,
   creditExceedsLimit,
   decodeScaleBarcode,
+  discountNeedsManager,
   discountRejected,
   filterShopTiles,
   productMatchesScalePlu,
@@ -344,7 +345,7 @@ export function SaleDesk({
       }
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
-    if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in")) && !pin) {
+    if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in") || discountNeedsManager(sale.lines, ticketRate, 0)) && !pin) {
       setManagerDraft("");
       setManagerPrompt({ status, message: t(locale, "lock.manager") });
       return;
