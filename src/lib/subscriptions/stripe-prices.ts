@@ -1,8 +1,9 @@
 import type { PlanCode } from "@/lib/subscriptions/plans";
-import { ESSENTIEL_ANNUAL_OFFER_PRICE_ID } from "@/lib/subscriptions/annual-offer";
 
 /** The standard annual Price stays recognizable for existing yearly subscribers once the offer is active. */
 const STANDARD_ESSENTIEL_YEARLY = process.env.STRIPE_PRICE_ESSENTIEL_YEARLY ?? null;
+/** Same rule as annual-offer.ts, inlined because CI harnesses load this file alone. */
+const ESSENTIEL_ANNUAL_OFFER_PRICE_ID = /^price_[A-Za-z0-9]+$/.test((process.env.NEXT_PUBLIC_STRIPE_PRICE_ESSENTIEL_ANNUAL_OFFER ?? "").trim()) ? (process.env.NEXT_PUBLIC_STRIPE_PRICE_ESSENTIEL_ANNUAL_OFFER ?? "").trim() : null;
 
 type BillingCycle = "monthly" | "yearly";
 
