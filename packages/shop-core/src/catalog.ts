@@ -175,8 +175,9 @@ export function creditToPostCentimes(totalCentimes: number, payments: { method: 
 /** An empty code is a missing confirmation, including when the server answers SHOP_CREDIT_LIMIT or SHOP_PIN_INVALID. */
 export function managerPromptForError(code: string, sentPin: boolean): "confirm" | "invalid" | "locked" | "limit" | null {
   if (code === "lock.locked" || code.startsWith("lock.locked")) return "locked";
-  if (!sentPin && (code === "sale.limit" || code === "lock.manager" || code.startsWith("lock.invalid"))) return "confirm";
-  if (code.startsWith("lock.invalid") || (sentPin && code === "lock.manager")) return "invalid";
+  if (code === "lock.manager" || code === "lock.required") return "confirm";
+  if (!sentPin && (code === "sale.limit" || code.startsWith("lock.invalid"))) return "confirm";
+  if (code.startsWith("lock.invalid")) return "invalid";
   if (code === "sale.limit") return "limit";
   return null;
 }
@@ -387,7 +388,7 @@ export function shopProductImageUrl(input: {
 
 export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.manager" | "lock.invalid" | null {
   if (message.includes("SHOP_PIN_LOCKED")) return "lock.locked";
-  if (message.includes("SHOP_MANAGER_PIN")) return "lock.manager";
+  if (message.includes("SHOP_MANAGER_REQUIRED") || message.includes("SHOP_MANAGER_PIN")) return "lock.manager";
   if (message.includes("SHOP_PIN_INVALID")) return "lock.invalid";
   if (message.includes("SHOP_SESSION")) return "close.noSession";
   if (message.includes("SHOP_CREDIT_LIMIT")) return "sale.limit";

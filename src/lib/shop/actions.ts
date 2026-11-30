@@ -21,6 +21,7 @@ import {
 
 function failure(error: { message?: string } | null, fallback: string): { ok: false; error: string } {
   const message = error?.message ?? "";
+  if (message.includes("SHOP_MANAGER_REQUIRED")) return { ok: false, error: "lock.manager" };
   if (message.includes("SHOP_PIN_LOCKED")) return { ok: false, error: "lock.locked" };
   const invalid = message.match(/SHOP_PIN_INVALID(?::(\d+))?/);
   if (invalid) return { ok: false, error: invalid[1] != null ? `lock.invalid:${invalid[1]}` : "lock.invalid" };
