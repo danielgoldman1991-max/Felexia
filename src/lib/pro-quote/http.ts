@@ -23,7 +23,14 @@ function sameOrigin(request: Request): boolean {
   }
 }
 
-type Deps = { ip?: (request: Request) => string; limit?: (key: string, max: number, windowMs: number) => { allowed: boolean; resetAt: number } };
+type Deps = {
+  ip?: (request: Request) => string;
+  limit?: (key: string, max: number, windowMs: number) => { allowed: boolean; resetAt: number };
+  /** Runs after the request is stored (e-mail alert). Never allowed to change the response. */
+  notify?: (lead: ProQuoteLead) => Promise<unknown>;
+  /** Defers work past the response (Next `after`). Defaults to fire-and-forget. */
+  schedule?: (task: () => Promise<void>) => void;
+};
 
 /** `fallback: true` tells the form to offer the WhatsApp / e-mail links instead. */
 export async function handleProQuote(request: Request, save: (lead: ProQuoteLead, request: Request) => Promise<void>, deps: Deps = {}): Promise<Response> {
@@ -44,9 +51,17 @@ export async function handleProQuote(request: Request, save: (lead: ProQuoteLead
   if (parsed.honeypot) return json(200, { ok: true });
   try {
     await save(parsed.lead, request);
-    return json(200, { ok: true });
   } catch (error) {
     if (isUnavailableError(error)) return json(503, { ok: false, fallback: true, error: "L’envoi en ligne est momentanément indisponible." });
     return json(500, { ok: false, fallback: true, error: "L’envoi n’a pas abouti." });
   }
+  const notify = deps.notify;
+  if (notify) {
+    const lead = parsed.lead;
+    const task = async () => {
+      try { await notify(lead); } catch (error) { console.error("[pro-quote] alert failed", error instanceof Error ? error.message : "unknown"); }
+    };
+    try { (deps.schedule ?? ((run) => { void run(); }))(task); } catch { /* the request is already stored */ }
+  }
+  return json(200, { ok: true });
 }
