@@ -9,6 +9,9 @@ export type ShopLineDraft = {
   barcode: string | null;
   unit: string | null;
   quantityMilli: number;
+  /** Display-only. The server multiplies a pack line by the product's pack quantity. */
+  stockQuantityMilli?: number;
+  pack?: boolean;
   unitPriceCentimes: number;
   discountRate: number;
   taxRate: number;

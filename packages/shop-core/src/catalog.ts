@@ -9,6 +9,9 @@ export type CsvProductRow = {
   stock: string;
   minStock: string;
   category: string;
+  packQty: string;
+  packPrice: string;
+  packBarcode: string | null;
 };
 
 function foldHeader(value: string): string {
@@ -48,20 +51,49 @@ const HEADER: Record<string, keyof CsvProductRow> = {
   ean: "barcode",
   prix: "salePrice",
   prixvente: "salePrice",
+  prixdevente: "salePrice",
+  prixttc: "salePrice",
+  pricettc: "salePrice",
+  price: "salePrice",
   saleprice: "salePrice",
+  salepricettc: "salePrice",
   prixachat: "purchasePrice",
   purchaseprice: "purchasePrice",
   tva: "taxRate",
   tax: "taxRate",
   taux: "taxRate",
+  tauxtva: "taxRate",
+  tvarate: "taxRate",
+  taxrate: "taxRate",
+  vat: "taxRate",
+  vatrate: "taxRate",
   unite: "unit",
   unit: "unit",
   stock: "stock",
+  quantite: "stock",
+  qte: "stock",
+  qty: "stock",
   seuil: "minStock",
   minstock: "minStock",
   categorie: "category",
   category: "category",
+  packqty: "packQty",
+  qtepack: "packQty",
+  colis: "packQty",
+  packprice: "packPrice",
+  prixpack: "packPrice",
+  prixcolis: "packPrice",
+  packbarcode: "packBarcode",
+  codepack: "packBarcode",
 };
+
+export function normalizeShopUnit(value: string): string {
+  const folded = foldHeader(value);
+  if (["kg", "kilo", "kilos", "kilogramme", "kilogrammes"].includes(folded)) return "kg";
+  if (["g", "gr", "gramme", "grammes"].includes(folded)) return "g";
+  if (["l", "lt", "litre", "litres", "liter"].includes(folded)) return "L";
+  return "pièce";
+}
 
 export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: string[] } {
   const source = text.replace(/^\uFEFF/, "").trim();
@@ -78,18 +110,22 @@ export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: 
       sku: null,
       name: "",
       barcode: null,
-      salePrice: "0",
+      salePrice: "",
       purchasePrice: "0",
       taxRate: "",
       unit: "pièce",
-      stock: "0",
+      stock: "",
       minStock: "0",
       category: "",
+      packQty: "",
+      packPrice: "",
+      packBarcode: null,
     };
     columns.forEach((column, cellIndex) => {
       if (!column) return;
       const value = cells[cellIndex] ?? "";
-      if (column === "sku" || column === "barcode") row[column] = value || null;
+      if (column === "sku" || column === "barcode" || column === "packBarcode") row[column] = value || null;
+      else if (column === "unit") row.unit = normalizeShopUnit(value);
       else row[column] = value;
     });
     if (!row.name) {
@@ -101,7 +137,31 @@ export function parseProductCsv(text: string): { rows: CsvProductRow[]; errors: 
   return { rows, errors };
 }
 
-export const PRODUCT_CSV_TEMPLATE = "nom;sku;code-barres;prix;prix achat;tva;unité;stock;seuil;catégorie\nCafé grain;CAF-1;6111234567890;90;60;20;kg;5;1;Boissons chaudes\n";
+export const PRODUCT_CSV_TEMPLATE = "nom;catégorie;prix_ttc;tva;unité;code-barres;qté pack;prix pack;code pack;stock\nŒuf;Épicerie;1,50;0;pièce;6110000000017;30;42;6110000003018;120\nOlives noires;Épicerie;45;20;kg;;;;;8\n";
+
+export type ScaleBarcode = { plu: string; grams: number | null; priceCentimes: number | null };
+
+/** EAN-13 prefixed with 2. 22 embeds a price in centimes; any other 2 embeds a weight in grams. */
+export function decodeScaleBarcode(code: string): ScaleBarcode | null {
+  const digits = normalizeScannerCode(code).replace(/\D/g, "");
+  if (digits.length !== 13 || !digits.startsWith("2")) return null;
+  const plu = digits.slice(2, 7);
+  const payload = Number(digits.slice(7, 12));
+  if (!plu || !Number.isFinite(payload) || payload < 0) return null;
+  if (digits.startsWith("22")) return { plu, grams: null, priceCentimes: payload };
+  return { plu, grams: payload, priceCentimes: null };
+}
+
+export function productMatchesScalePlu(barcode: string | null | undefined, plu: string): boolean {
+  const stored = normalizeScannerCode(barcode ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  if (!stored || !plu) return false;
+  return stored === plu || stored.startsWith(`21${plu}`) || stored.startsWith(`22${plu}`);
+}
+
+/** A ceiling of 0 allows no credit. Any addition above the ceiling is refused. */
+export function creditExceedsLimit(limitCentimes: number, balanceCentimes: number, addedCentimes: number): boolean {
+  return addedCentimes > 0 && balanceCentimes + addedCentimes > Math.max(0, limitCentimes);
+}
 
 export function shopCategoryKey(value: string | null | undefined): string {
   return (value ?? "").normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
@@ -223,7 +283,7 @@ const SHOP_IMAGE_PATH = /^organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 
 export function isShopProductImagePath(organizationId: string, path: string): boolean {
   const match = SHOP_IMAGE_PATH.exec(path);
-  return Boolean(match && match[1] === organizationId);
+  return Boolean(match && match[1].toLowerCase() === organizationId.toLowerCase());
 }
 
 export const SHOP_PRODUCT_IMAGE_BUCKET = "shop-product-images";

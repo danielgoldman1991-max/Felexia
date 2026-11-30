@@ -13,6 +13,7 @@ import {
   parseMad,
   parseProductCsv,
   roundDiv,
+  type CsvProductRow,
   shopErrorKey,
   type ShopCheckoutResult,
   type ShopTicketPayload,
@@ -22,8 +23,8 @@ function failure(error: { message?: string } | null, fallback: string): { ok: fa
   const message = error?.message ?? "";
   const key = shopErrorKey(message);
   if (key) return { ok: false, error: key };
-  if (!message || /^[A-Z0-9_]+$/.test(message)) return { ok: false, error: fallback };
-  return { ok: false, error: message };
+  if (/duplicate key|unique constraint/i.test(message)) return { ok: false, error: "Ce code-barres existe déjà." };
+  return { ok: false, error: fallback };
 }
 
 function isRedirect(error: unknown): boolean {
@@ -213,9 +214,13 @@ export async function updateShopProduct(productId: string, formData: FormData): 
     findTaxRateId(supabase, taxRate),
     resolveShopCategory(supabase, workspace.organization.id, workspace.userId, formData),
   ]);
+  const typedCategory = String(formData.get("categoryName") ?? "").trim();
+  const categoryPatch = typedCategory
+    ? (category ? { category_id: category.id } : {})
+    : formData.has("categoryId") ? { category_id: category?.id ?? null } : {};
   const { error: updateError } = await supabase.from("products").update({
     name,
-    category_id: category?.id ?? null,
+    ...categoryPatch,
     sku: String(formData.get("sku") ?? "").trim() || null,
     barcode: String(formData.get("barcode") ?? "").trim() || null,
     sale_price: ht / 100,
@@ -227,7 +232,21 @@ export async function updateShopProduct(productId: string, formData: FormData): 
   if (updateError) return failure(updateError, "Le produit n'a pas été modifié.");
   const extraError = await saveCatalogExtras(supabase, workspace.organization.id, productId, formData);
   if (extraError) return failure(extraError, "Les prix avancés n'ont pas été enregistrés.");
+  const stockTarget = String(formData.get("stockTarget") ?? "").trim();
+  if (stockTarget) {
+    const qty = Number(stockTarget.replace(",", "."));
+    if (!Number.isFinite(qty) || qty < 0) return { ok: false, error: "Stock invalide." };
+    const variantId = String(formData.get("variantId") ?? "").trim() || null;
+    const stockWrite = await supabase.rpc("shop_set_stock", { p_product_id: productId, p_target_milli: Math.round(qty * 1000), p_variant_id: variantId });
+    if (stockWrite.error) {
+      if ((stockWrite.error.message ?? "").includes("SHOP_VARIANT")) return { ok: false, error: "Cet article a des variantes. Ajustez le stock de chaque variante." };
+      const stockError = failure(stockWrite.error, "Le stock n'a pas été ajusté.");
+      if (stockError.error === "common.migration") return { ok: false, error: "Le produit est modifié, mais le stock attend la migration 167." };
+      return stockError;
+    }
+  }
   revalidatePath("/boutique/produits");
+  revalidatePath("/boutique/stock");
   return { ok: true, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
@@ -237,31 +256,141 @@ export async function createShopProduct(formData: FormData): Promise<{ ok: boole
   return insertShopProduct(workspace, formData);
 }
 
-export async function importShopProducts(csv: string, pricesIncludeTax: boolean): Promise<{ ok: boolean; error?: string; count?: number }> {
-  const { workspace, error } = await ownerWorkspace();
-  if (error) return { ok: false, error };
-  const parsed = parseProductCsv(csv);
-  if (parsed.rows.length === 0) return { ok: false, error: parsed.errors[0] ?? "Aucune ligne." };
-  let count = 0;
-  for (const row of parsed.rows) {
-    const form = new FormData();
-    form.set("name", row.name);
-    form.set("sku", row.sku ?? "");
-    form.set("barcode", row.barcode ?? "");
-    form.set("price", row.salePrice || "0");
-    form.set("cost", row.purchasePrice || "0");
-    form.set("stock", row.stock || "0");
-    form.set("min", row.minStock || "0");
-    form.set("tax", row.taxRate || "0");
-    form.set("unit", row.unit || "pièce");
-    form.set("categoryName", row.category || "");
-    form.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
-    const result = await insertShopProduct(workspace, form, false);
-    if (!result.ok) return { ok: false, error: result.error, count };
-    count += 1;
+export type ShopImportIssue = { line: number; message: string };
+export type ShopImportResult = { ok: boolean; created: number; updated: number; skipped: number; errors: ShopImportIssue[] };
+
+function csvRate(value: string): number | null {
+  const cleaned = value.replace("%", "").trim().replace(",", ".");
+  if (!cleaned) return 0;
+  const rate = Number(cleaned);
+  return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
+}
+
+function csvForm(row: CsvProductRow, pricesIncludeTax: boolean, tax: number): FormData {
+  const form = new FormData();
+  form.set("name", row.name);
+  form.set("sku", row.sku ?? "");
+  form.set("barcode", row.barcode ?? "");
+  form.set("price", row.salePrice || "0");
+  form.set("cost", row.purchasePrice || "0");
+  form.set("stock", row.stock || "0");
+  form.set("min", row.minStock || "0");
+  form.set("tax", String(tax));
+  form.set("unit", row.unit || "pièce");
+  if (row.category.trim()) form.set("categoryName", row.category.trim());
+  form.set("packQty", row.packQty || "");
+  form.set("packPrice", row.packPrice || "");
+  form.set("packBarcode", row.packBarcode ?? "");
+  form.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
+  if (row.stock.trim()) form.set("stockTarget", row.stock.trim());
+  return form;
+}
+
+function escapeIlike(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+async function findShopProductId(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, barcode: string | null, name: string): Promise<{ id: string | null; error?: string }> {
+  const code = barcode?.trim() ?? "";
+  const exactName = name.trim();
+  if (code) {
+    const byBarcode = await supabase.from("products").select("id").eq("organization_id", organizationId).eq("barcode", code).is("archived_at", null).limit(2);
+    if (byBarcode.error) return { id: null, error: "La recherche par code-barres a échoué." };
+    const rows = byBarcode.data ?? [];
+    if (rows.length > 1) return { id: null, error: "Plusieurs articles ont ce code-barres." };
+    return { id: rows[0]?.id ?? null };
   }
-  revalidatePath("/boutique/produits");
-  return { ok: true, count };
+  const named = await supabase.from("products").select("id, name").eq("organization_id", organizationId).ilike("name", escapeIlike(exactName)).is("archived_at", null).limit(10);
+  if (named.error) return { id: null, error: "La recherche par nom a échoué." };
+  const exact = (named.data ?? []).filter((row) => row.name.trim().toLocaleLowerCase("fr") === exactName.toLocaleLowerCase("fr"));
+  if (exact.length > 1) return { id: null, error: "Plusieurs articles portent ce nom." };
+  return { id: exact[0]?.id ?? null };
+}
+
+export async function importShopProductBatch(rows: CsvProductRow[], pricesIncludeTax: boolean, firstLine: number): Promise<ShopImportResult> {
+  const { workspace, error } = await ownerWorkspace();
+  const result: ShopImportResult = { ok: !error, created: 0, updated: 0, skipped: 0, errors: [] };
+  if (error) return { ...result, ok: false, errors: [{ line: firstLine, message: error }] };
+  const supabase = await createClient();
+  for (const [offset, row] of rows.entries()) {
+    const line = firstLine + offset;
+    if (!row.name.trim()) {
+      result.skipped += 1;
+      result.errors.push({ line, message: "Nom manquant." });
+      continue;
+    }
+    if (!row.salePrice.trim() || parseMad(row.salePrice) == null) {
+      result.skipped += 1;
+      result.errors.push({ line, message: row.salePrice.trim() ? "Prix invalide." : "Prix manquant." });
+      continue;
+    }
+    const tax = csvRate(row.taxRate);
+    if (tax == null) {
+      result.skipped += 1;
+      result.errors.push({ line, message: "TVA invalide." });
+      continue;
+    }
+    const form = csvForm(row, pricesIncludeTax, tax);
+    const match = await findShopProductId(supabase, workspace.organization.id, row.barcode, row.name.trim());
+    if (match.error) {
+      result.skipped += 1;
+      result.errors.push({ line, message: match.error });
+      continue;
+    }
+    const saved = match.id
+      ? await updateShopProduct(match.id, form)
+      : await insertShopProduct(workspace, form, false);
+    if (!saved.ok) {
+      result.skipped += 1;
+      result.errors.push({ line, message: saved.error ?? "Ligne ignorée." });
+      continue;
+    }
+    if (match.id) result.updated += 1;
+    else result.created += 1;
+  }
+  return result;
+}
+
+export async function importShopProducts(csv: string, pricesIncludeTax: boolean): Promise<ShopImportResult> {
+  const parsed = parseProductCsv(csv);
+  if (parsed.rows.length === 0) return { ok: false, created: 0, updated: 0, skipped: 0, errors: [{ line: 1, message: parsed.errors[0] ?? "Aucune ligne." }] };
+  const result = await importShopProductBatch(parsed.rows, pricesIncludeTax, 2);
+  result.errors = [...parsed.errors.map((message, index) => ({ line: index + 1, message })), ...result.errors];
+  if (result.created + result.updated > 0) revalidatePath("/boutique/produits");
+  return result;
+}
+
+const STARTER_CATALOGS: Record<string, CsvProductRow[]> = {
+  grocery: [
+    { name: "Pain", category: "Épicerie", salePrice: "2", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Lait 1 L", category: "Épicerie", salePrice: "8", purchasePrice: "0", taxRate: "0", unit: "L", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Œufs", category: "Épicerie", salePrice: "1,50", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "30", packPrice: "42", packBarcode: null },
+    { name: "Huile 1 L", category: "Épicerie", salePrice: "18", purchasePrice: "0", taxRate: "0", unit: "L", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Sucre 1 kg", category: "Épicerie", salePrice: "10", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Farine 1 kg", category: "Épicerie", salePrice: "8", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Riz 1 kg", category: "Épicerie", salePrice: "12", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Semoule 1 kg", category: "Épicerie", salePrice: "9", purchasePrice: "0", taxRate: "0", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Tomates", category: "Épicerie", salePrice: "6", purchasePrice: "0", taxRate: "0", unit: "kg", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Olives", category: "Épicerie", salePrice: "40", purchasePrice: "0", taxRate: "20", unit: "kg", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Thé", category: "Épicerie", salePrice: "15", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Café", category: "Épicerie", salePrice: "40", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Eau 1,5 L", category: "Boissons", salePrice: "5", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Savon", category: "Hygiène", salePrice: "6", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+  ],
+  cafe: [
+    { name: "Café express", category: "Boissons chaudes", salePrice: "10", purchasePrice: "0", taxRate: "10", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Thé", category: "Boissons chaudes", salePrice: "8", purchasePrice: "0", taxRate: "10", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Eau minérale", category: "Boissons froides", salePrice: "5", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Jus d'orange", category: "Boissons froides", salePrice: "12", purchasePrice: "0", taxRate: "20", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+    { name: "Croissant", category: "Viennoiseries", salePrice: "6", purchasePrice: "0", taxRate: "10", unit: "pièce", barcode: null, sku: null, stock: "", minStock: "0", packQty: "", packPrice: "", packBarcode: null },
+  ],
+};
+
+export async function seedShopStarterCatalog(kind: string): Promise<ShopImportResult> {
+  const rows = STARTER_CATALOGS[kind] ?? STARTER_CATALOGS.grocery;
+  const result = await importShopProductBatch(rows, true, 1);
+  if (result.created + result.updated > 0) revalidatePath("/boutique/produits");
+  return result;
 }
 
 export async function receiveShopStock(productId: string, variantId: string | null, quantity: string): Promise<{ ok: boolean; error?: string }> {
