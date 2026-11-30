@@ -71,6 +71,7 @@ function load(relative) {
       if (name === '@/lib/tax/dgi-vat-xlsx') return { DGI_VAT_XLSX_AVAILABLE: false };
       if (name === '@/lib/tax/vat-anomaly-autofix') return { classifyVatAnomaly: () => ({ fixability: 'auto_fixable', actionLabel: 'Correction possible' }) };
       if (name.startsWith('@/lib/') && (name.includes('-actions') || name.endsWith('/actions'))) return actionStubs;
+      if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name.startsWith('@/')) return load('src/' + name.slice(2));
       if (name.startsWith('.')) return load(path.relative(root, path.resolve(path.dirname(absolute), name)));
       throw new Error('Unmodeled SSR dependency: ' + name);

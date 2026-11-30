@@ -40,6 +40,7 @@ function createActionRunner(getClient, diagnostics = [], options = {}) {
       };
       if (id === 'server-only') return {};
       if (id === 'react') return { ...projectRequire('react'), cache: fn => fn };
+      if (id === '@shop/core') return load(path.join(root, 'packages/shop-core/src/index.ts'));
       if (id.startsWith('@/')) return load(path.join(root,'src',id.slice(2)));
       if (id.startsWith('.')) return load(path.resolve(path.dirname(file),id));
       return projectRequire(id);

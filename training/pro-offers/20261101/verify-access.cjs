@@ -133,10 +133,10 @@ function load(relative) {
         '@/lib/launch-access', '@/lib/pro-access', '@/lib/launch-profile',
         '@/lib/auth/roles', '@/lib/auth/operator-access', '@/lib/subscriptions/subscription-access',
       ]);
+      if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name === '@/app/comptabilite/tva/access') return load('src/app/comptabilite/tva/access.ts');
       if (real.has(name)) return load('src/' + name.slice(2) + '.ts');
       if (name.startsWith('.')) return load(path.relative(root, path.resolve(path.dirname(absolute), name) + '.ts'));
-      if (name === '@shop/core') return require(name);
       return genericBoundary;
     },
   }, { filename: absolute });
