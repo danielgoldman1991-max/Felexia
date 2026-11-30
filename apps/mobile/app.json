@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Felexia Shop",
+    "slug": "felexia-shop",
+    "scheme": "felexia-shop",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "pro.felexia.shop", "infoPlist": { "NSCameraUsageDescription": "La caméra sert à lire les codes-barres en caisse." } },
+    "android": { "package": "pro.felexia.shop", "permissions": ["android.permission.CAMERA", "android.permission.BLUETOOTH", "android.permission.BLUETOOTH_CONNECT"] },
+    "plugins": ["expo-camera"]
+  }
+}

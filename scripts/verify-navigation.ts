@@ -80,10 +80,10 @@ const light = getVisibleNavigationSections({ fullAccess: false, operator: false,
 const operator = getVisibleNavigationSections({ fullAccess: true, operator: true, showWelcomeGuide: true, enabledModules: allModules });
 
 // Concrete registry expectations catch policy drift even if both implementations change.
-equal(full.map((section) => section.key), ["dashboard", "welcome", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Full ERP section inventory");
-equal(light.map((section) => section.key), ["dashboard", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
-equal(operator.map((section) => section.key), ["dashboard", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "comptabilite", "settings"], "Operator section inventory");
-equal(getVisibleNavigationSections({ fullAccess: true, operator: false, showWelcomeGuide: false }).map((section) => section.key), ["dashboard", "settings"], "Full ERP without enabled modules exposes only common sections");
+equal(full.map((section) => section.key), ["dashboard", "welcome", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Full ERP section inventory");
+equal(light.map((section) => section.key), ["dashboard", "shop", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
+equal(operator.map((section) => section.key), ["dashboard", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "comptabilite", "settings"], "Operator section inventory");
+equal(getVisibleNavigationSections({ fullAccess: true, operator: false, showWelcomeGuide: false }).map((section) => section.key), ["dashboard", "shop", "settings"], "Full ERP without enabled modules exposes only common sections");
 equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/electronique", "/tiers/clients", "/facturation/paiements"], "ESSENTIEL sales destinations remain available");
 equal(operator.find((section) => section.key === "comptabilite")?.items?.map((item) => item.href), ["/comptabilite/ecritures", "/comptabilite/journaux"], "Operator accounting destinations stay limited");
 equal(operator.find((section) => section.key === "achats")?.href, "/achats/fournisseurs", "Operator purchase entry uses its first allowed destination");

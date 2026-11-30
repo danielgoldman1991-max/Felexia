@@ -1,0 +1,202 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { I18nManager, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import {
+  barcodesMatch,
+  formatCentimes,
+  isRtl,
+  priceTicket,
+  settlePayments,
+  t,
+  type ShopLineDraft,
+  type ShopLocale,
+  type ShopTicketPayload,
+} from "../../packages/shop-core/src/index";
+import { printerStatus, ticketBytes } from "./src/printer";
+import { shopSupabase, shopSupabaseConfigured } from "./src/supabase";
+
+type Product = { id: string; name: string; barcode: string | null; priceCentimes: number; taxRate: number };
+
+const DEMO: Product[] = [
+  { id: "cafe", name: "Café grain", barcode: "6111234567890", priceCentimes: 9000, taxRate: 20 },
+  { id: "eau", name: "Eau minérale", barcode: "6111234567892", priceCentimes: 500, taxRate: 10 },
+];
+
+export default function App() {
+  const [locale, setLocale] = useState<ShopLocale>("fr");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [session, setSession] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [products, setProducts] = useState<Product[]>(DEMO);
+  const [lines, setLines] = useState<ShopLineDraft[]>([]);
+  const [scanning, setScanning] = useState(true);
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftPrice, setDraftPrice] = useState("");
+  const lastScan = useRef({ code: "", at: 0 });
+  const [permission, requestPermission] = useCameraPermissions();
+  const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax: true }), [lines]);
+
+  useEffect(() => {
+    I18nManager.allowRTL(true);
+    if (I18nManager.isRTL !== isRtl(locale)) I18nManager.forceRTL(isRtl(locale));
+  }, [locale]);
+
+  useEffect(() => {
+    if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
+  }, [permission, requestPermission]);
+
+  async function login() {
+    if (!shopSupabase) {
+      setMessage(t(locale, "auth.missing"));
+      return;
+    }
+    const { error } = await shopSupabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setSession(true);
+    const { data } = await shopSupabase.from("products").select("id, name, barcode, sale_price_ttc, tax_rate:tax_rate_id(rate)").eq("status", "active").limit(40);
+    if (data?.length) {
+      setProducts(data.map((row) => {
+        const tax = Array.isArray(row.tax_rate) ? row.tax_rate[0] : row.tax_rate;
+        return { id: row.id, name: row.name, barcode: row.barcode, priceCentimes: Math.round(Number(row.sale_price_ttc) * 100), taxRate: Number(tax?.rate ?? 20) };
+      }));
+    }
+  }
+
+  function add(product: Product) {
+    Vibration.vibrate(70);
+    setLines((current) => {
+      const existing = current.find((line) => line.productId === product.id && line.direction === "out");
+      if (existing) return current.map((line) => line === existing ? { ...line, quantityMilli: line.quantityMilli + 1000 } : line);
+      return [...current, {
+        key: product.id,
+        productId: product.id,
+        variantId: null,
+        description: product.name,
+        sku: null,
+        barcode: product.barcode,
+        unit: null,
+        quantityMilli: 1000,
+        unitPriceCentimes: product.priceCentimes,
+        discountRate: 0,
+        taxRate: product.taxRate,
+        direction: "out",
+        trackStock: true,
+      }];
+    });
+    setMessage(`${t(locale, "sale.added")} · ${product.name}`);
+  }
+
+  function onBarcode(data: string) {
+    const now = Date.now();
+    if (data === lastScan.current.code && now - lastScan.current.at < 1200) return;
+    lastScan.current = { code: data, at: now };
+    const match = products.find((product) => barcodesMatch(product.barcode, data) || barcodesMatch(product.id, data));
+    if (match) add(match);
+    else {
+      setUnknownCode(data);
+      setDraftName("");
+      setDraftPrice("");
+    }
+  }
+
+  async function sell() {
+    const settlement = settlePayments(priced.totalCentimes, [{ method: "cash", amountCentimes: priced.totalCentimes }], false);
+    if (!settlement.ok) return;
+    const payload: ShopTicketPayload = {
+      clientKey: `${Date.now()}`,
+      kind: "sale",
+      status: "paid",
+      customerId: null,
+      pricesIncludeTax: true,
+      ticketDiscountRate: 0,
+      ticketDiscountCentimes: 0,
+      note: null,
+      parentTicketId: null,
+      quoteTicketId: null,
+      issueInvoice: false,
+      lines: priced.lines,
+      payments: settlement.payments.map((payment) => ({ ...payment, reference: null })),
+    };
+    if (shopSupabase && session) {
+      const { error } = await shopSupabase.rpc("shop_save_ticket", { p_payload: payload });
+      setMessage(error ? error.message : t(locale, "sale.paid"));
+    } else setMessage(t(locale, "sale.paid"));
+    ticketBytes(t(locale, "doc.ticket"), priced.lines.map((row) => row.description), 80);
+    setMessage((current) => `${current ?? ""} ${printerStatus() === "native-build" ? t(locale, "printer.native") : ""}`);
+    setLines([]);
+  }
+
+  return (
+    <SafeAreaView style={[styles.page, { direction: isRtl(locale) ? "rtl" : "ltr" }]}>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
+        <Text style={styles.title}>{t(locale, "app.name")}</Text>
+        <Pressable onPress={() => setLocale(locale === "fr" ? "ar" : "fr")}><Text>{locale === "fr" ? "ع" : "FR"}</Text></Pressable>
+      </View>
+      {!session && shopSupabaseConfigured ? (
+        <View style={styles.card}>
+          <TextInput style={styles.input} autoCapitalize="none" placeholder={t(locale, "auth.email")} value={email} onChangeText={setEmail} />
+          <TextInput style={styles.input} secureTextEntry placeholder={t(locale, "auth.password")} value={password} onChangeText={setPassword} />
+          <Pressable style={styles.button} onPress={() => void login()}><Text style={styles.buttonText}>{t(locale, "auth.login")}</Text></Pressable>
+        </View>
+      ) : null}
+      {!shopSupabaseConfigured ? <Text style={styles.note}>{t(locale, "auth.missing")}</Text> : null}
+      {scanning && permission?.granted ? (
+        <CameraView
+          style={styles.camera}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "qr"] }}
+          onBarcodeScanned={({ data }) => onBarcode(data)}
+        />
+      ) : (
+        <Pressable style={styles.button} onPress={() => { void requestPermission(); setScanning(true); }}><Text style={styles.buttonText}>{t(locale, "sale.scan")}</Text></Pressable>
+      )}
+      <Text style={styles.note}>{t(locale, "sale.scanning")}</Text>
+      <View style={styles.card}>
+        <Text style={styles.total}>{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)} · {priced.lines.length}</Text>
+        <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.cash")}</Text></Pressable>
+        {message ? <Text>{message}</Text> : null}
+      </View>
+      <Modal visible={unknownCode != null} animationType="slide" transparent>
+        <View style={styles.sheet}>
+          <Text style={styles.productName}>{t(locale, "sale.unknown")}</Text>
+          <Text>{unknownCode}</Text>
+          <TextInput style={styles.input} placeholder={t(locale, "product.name")} value={draftName} onChangeText={setDraftName} />
+          <TextInput style={styles.input} keyboardType="decimal-pad" placeholder={t(locale, "product.price")} value={draftPrice} onChangeText={setDraftPrice} />
+          <Pressable style={styles.button} onPress={() => {
+            const cents = Math.round(Number(draftPrice.replace(",", ".")) * 100);
+            if (!draftName.trim() || !Number.isFinite(cents)) return;
+            const created = { id: unknownCode ?? "", name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20 };
+            setProducts((current) => [...current, created]);
+            add(created);
+            setUnknownCode(null);
+          }}><Text style={styles.buttonText}>{t(locale, "sale.createNow")}</Text></Pressable>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  title: { fontSize: 24, fontWeight: "700", color: "#14213d" },
+  card: { backgroundColor: "white", borderRadius: 16, padding: 12, gap: 8, marginVertical: 8 },
+  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12 },
+  button: { backgroundColor: "#2454d8", borderRadius: 10, padding: 12, alignItems: "center" },
+  buttonText: { color: "white", fontWeight: "700" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  product: { width: "48%", backgroundColor: "white", borderRadius: 16, padding: 12, minHeight: 88 },
+  productName: { fontWeight: "700", color: "#14213d" },
+  total: { fontSize: 18, fontWeight: "700" },
+  link: { color: "#2454d8", fontWeight: "700" },
+  note: { color: "#52607a" },
+  camera: { height: 280, borderRadius: 16, overflow: "hidden" },
+  sheet: { marginTop: "auto", backgroundColor: "white", padding: 16, gap: 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+});

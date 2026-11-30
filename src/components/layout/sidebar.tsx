@@ -20,6 +20,7 @@ import { getVisibleNavigationSections, resolveNavigationLocation } from "@/compo
 import type { ActiveWorkspace } from "@/lib/auth";
 import { getRoleLabel } from "@/lib/auth/roles";
 import { isOperatorRole } from "@/lib/auth/operator-access";
+import { isShopCashierRole } from "@shop/core";
 
 function Badge({ value, tone = "info" }: { value: string; tone?: "danger" | "warning" | "info" }) {
   const styles = {
@@ -48,10 +49,11 @@ export function Sidebar({
   const pathname = usePathname();
   const search = useSearchParams()?.toString() ?? "";
   const operator = isOperatorRole(workspace?.role);
+  const shopCashier = isShopCashierRole(workspace?.role);
   const visibleSections = useMemo(
     () =>
-      getVisibleNavigationSections({ fullAccess, operator, showWelcomeGuide, enabledModules: workspace?.enabledModules }),
-    [fullAccess, operator, showWelcomeGuide, workspace?.enabledModules],
+      getVisibleNavigationSections({ fullAccess, operator, showWelcomeGuide, enabledModules: workspace?.enabledModules, shopCashier }),
+    [fullAccess, operator, shopCashier, showWelcomeGuide, workspace?.enabledModules],
   );
 
   const location = useMemo(() => resolveNavigationLocation(visibleSections, pathname, search), [visibleSections, pathname, search]);

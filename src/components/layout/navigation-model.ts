@@ -6,6 +6,7 @@ type NavigationVisibility = {
   operator: boolean;
   showWelcomeGuide: boolean;
   enabledModules?: readonly string[] | null;
+  shopCashier?: boolean;
 };
 
 export type NavigationLocation = {
@@ -22,8 +23,9 @@ export function getVisibleNavigationSections({
   operator,
   showWelcomeGuide,
   enabledModules,
+  shopCashier = false,
 }: NavigationVisibility): SidebarSection[] {
-  return (fullAccess ? sections : lightSections)
+  const visible = (fullAccess ? sections : lightSections)
     .map((section) => {
       const items = section.items?.filter((item) => !operator || isOperatorPathAllowed(item.href));
       const href = operator && items?.length && !isOperatorPathAllowed(section.href) ? items[0].href : section.href;
@@ -38,6 +40,12 @@ export function getVisibleNavigationSections({
       if (!section.moduleKey) return true;
       return enabledModules?.includes(section.moduleKey) ?? false;
     });
+  if (!shopCashier) return visible;
+  return visible
+    .filter((section) => section.key === "shop" || section.key === "dashboard")
+    .map((section) => section.key === "shop"
+      ? { ...section, items: section.items?.filter((item) => !item.href.startsWith("/boutique/parametres")) }
+      : section);
 }
 
 function normalizedPath(pathname: string): string {

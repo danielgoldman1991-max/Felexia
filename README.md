@@ -2,6 +2,21 @@
 
 Felexia Pro est un ERP SaaS pour PME marocaines. La version de lancement se concentre sur les factures de vente et d'achat, leurs règlements, la trésorerie et les journaux comptables. Les autres modules sont conservés et proposés sur demande.
 
+## Felexia Shop
+
+La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. Elle réutilise les produits, les clients, les taux et le stock déjà enregistrés. Les tickets, la clôture et le carnet de crédit viennent de `supabase/migrations/20261130160306_felexia_shop.sql`. Cette migration est appliquée en production (version `20261130160306`, nom `felexia_shop`). Le fichier du dépôt est le SQL appliqué, sans le `begin` / `commit` que l'outil d'application enveloppe déjà. Il ne doit pas être réappliqué. Les numéros `CS-`, `FS-`, `DS-` et `AS-` sont propres à la caisse et ne renumérotent pas les factures existantes.
+
+`supabase/migrations/157_shop_function_search_path.sql` fixe `search_path = public, app_private` sur `shop_guard_ticket`, `shop_guard_child` et `shop_round_div`. Elle est testée en local et n'est pas appliquée en production.
+
+Deux limites de conception :
+
+- Une entreprise qui a déjà des tickets de caisse ne peut pas être supprimée. Le ticket est un document durable : la suppression est refusée (`SHOP_DOCUMENT_IMMUTABLE`).
+- Un utilisateur de plusieurs entreprises encaisse dans sa première entreprise active, la plus ancienne. Le sélecteur d'entreprise est un point de la phase 2.
+
+Les prix et la TVA sont calculés dans `packages/shop-core`, partagé avec l'application Expo `apps/mobile` (Android et iOS, non publiée). Les taux proposés par défaut sont 20 %, 10 % et exonéré ; chaque entreprise peut les modifier. **Ces réglages doivent être validés par un expert avant une utilisation réelle. Felexia ne fournit pas de conseil fiscal.** Le détail du build mobile est dans `apps/mobile/README.md`.
+
+`npx tsx scripts/verify-shop.ts` contrôle les calculs, le crédit, la clôture, l'import CSV, la file hors ligne, le ticket ESC/POS et la parité français / arabe.
+
 ## Facturation électronique — parcours opérationnel du 31 octobre 2026
 
 L’aperçu local sur `http://localhost:3103/facturation/electronique` propose maintenant un parcours en deux actions : **Générer mes documents**, puis **Émettre et archiver**. PDF et XML sont téléchargeables, les versions restent conservées et les essais de transmission ne remplacent plus le statut documentaire. Le bandeau technique répété a été retiré ; les informations de connexion restent dans la configuration avancée. L’état **Module actif** exige une installation et une activation effectivement disponibles côté serveur.

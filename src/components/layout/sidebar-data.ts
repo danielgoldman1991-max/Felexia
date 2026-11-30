@@ -30,6 +30,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   FileBadge,
+  Store,
 } from "lucide-react";
 
 export type SidebarItem = {
@@ -51,9 +52,28 @@ export type SidebarSection = {
   hidden?: boolean; // if set, section is defined but not rendered in the sidebar
 };
 
+const shopSection: SidebarSection = {
+  key: "shop",
+  label: "Felexia Shop",
+  href: "/boutique",
+  icon: Store,
+  items: [
+    { label: "Caisse", href: "/boutique", icon: Store },
+    { label: "Tickets", href: "/boutique/tickets", icon: Receipt },
+    { label: "Devis", href: "/boutique/devis", icon: FileText },
+    { label: "Produits", href: "/boutique/produits", icon: Package },
+    { label: "Stock", href: "/boutique/stock", icon: Boxes },
+    { label: "Clients", href: "/boutique/clients", icon: Users },
+    { label: "Rapports", href: "/boutique/rapports", icon: BarChart3 },
+    { label: "Clôture", href: "/boutique/cloture", icon: Landmark },
+    { label: "Paramètres", href: "/boutique/parametres", icon: Settings },
+  ],
+};
+
 export const sections: SidebarSection[] = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { key: "welcome", label: "Guide de démarrage", href: "/bienvenue", icon: Sparkles },
+  shopSection,
   {
     key: "achats",
     label: "Achats",
@@ -238,6 +258,7 @@ export const sections: SidebarSection[] = [
 /** The launch menu follows the daily invoice → payment workflow. */
 export const lightSections: SidebarSection[] = [
   { key: "dashboard", label: "Accueil", href: "/dashboard", icon: LayoutDashboard },
+  { ...shopSection, label: "Felexia Shop" },
   {
     key: "ventes",
     label: "Ventes",

@@ -1,0 +1,34 @@
+/** Integer centimes: 10.10 + 10.20 stays 20.30. */
+
+export function parseMad(input: string): number | null {
+  const normalized = input.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const [whole, frac = ""] = normalized.split(".");
+  return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+}
+
+export function madToCentimes(value: number | string | null | undefined): number {
+  if (value == null || value === "") return 0;
+  const text = typeof value === "number" ? value.toFixed(4) : String(value).trim().replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return 0;
+  const negative = text.startsWith("-");
+  const [whole, frac = ""] = text.replace("-", "").split(".");
+  const cents = Number(whole) * 100 + Number(frac.padEnd(2, "0").slice(0, 2));
+  const remainder = frac.length > 2 ? Number(frac[2]) : 0;
+  return (negative ? -1 : 1) * (cents + (remainder >= 5 ? 1 : 0));
+}
+
+export function formatCentimes(centimes: number, locale: "fr" | "ar" = "fr"): string {
+  const formatted = new Intl.NumberFormat("fr-MA", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(centimes / 100);
+  return locale === "ar" ? `${formatted} د.م.` : `${formatted} DH`;
+}
+
+export function roundDiv(numerator: number, denominator: number): number {
+  if (denominator === 0) return 0;
+  const negative = numerator < 0 !== denominator < 0;
+  const rounded = Math.round(Math.abs(numerator) / Math.abs(denominator));
+  return negative ? -rounded : rounded;
+}

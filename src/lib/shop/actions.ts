@@ -1,0 +1,228 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireActiveWorkspace } from "@/lib/auth";
+import {
+  isShopOwnerRole,
+  isShopSellerRole,
+  parseMad,
+  parseProductCsv,
+  roundDiv,
+  type ShopCheckoutResult,
+  type ShopTicketPayload,
+} from "@shop/core";
+
+function failure(error: { message?: string } | null, fallback: string): ShopCheckoutResult {
+  const message = error?.message ?? fallback;
+  if (message.includes("SHOP_CREDIT_LIMIT")) return { ok: false, error: "sale.limit" };
+  if (message.includes("SHOP_STOCK_SHORT")) return { ok: false, error: "sale.stock" };
+  if (message.includes("SHOP_CREDIT_CUSTOMER")) return { ok: false, error: "sale.needCustomer" };
+  if (message.includes("SHOP_PAYMENT_SHORT")) return { ok: false, error: "sale.short" };
+  if (message.includes("SHOP_PAYMENT_OVER") || message.includes("SHOP_CREDIT_OVER")) return { ok: false, error: "sale.over" };
+  if (message.includes("shop_") || message.includes("schema cache") || message.includes("PGRST205")) return { ok: false, error: "common.migration" };
+  return { ok: false, error: message };
+}
+
+async function sellerWorkspace() {
+  const workspace = await requireActiveWorkspace();
+  if (!isShopSellerRole(workspace.role)) return { workspace, error: "Cette action est réservée à la caisse." as const };
+  return { workspace, error: null };
+}
+
+async function ownerWorkspace() {
+  const workspace = await requireActiveWorkspace();
+  if (!isShopOwnerRole(workspace.role)) return { workspace, error: "Cette action est réservée au propriétaire." as const };
+  return { workspace, error: null };
+}
+
+export async function checkoutShopTicket(payload: ShopTicketPayload): Promise<ShopCheckoutResult> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const { data, error: rpcError } = await supabase.rpc("shop_save_ticket", {
+    p_payload: { ...payload, organizationId: workspace.organization.id, ticketWidthMm: undefined },
+  });
+  if (rpcError) return failure(rpcError, "La vente n'a pas été enregistrée.");
+  revalidatePath("/boutique");
+  const result = data as Omit<ShopCheckoutResult, "ok">;
+  return { ...result, ok: true };
+}
+
+export async function createScannedProduct(input: { name: string; barcode: string; price: string; taxRate: number; pricesIncludeTax: boolean }): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const { workspace, error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const form = new FormData();
+  form.set("name", input.name);
+  form.set("barcode", input.barcode);
+  form.set("price", input.price);
+  form.set("tax", String(input.taxRate));
+  form.set("pricesIncludeTax", input.pricesIncludeTax ? "1" : "0");
+  form.set("stock", "0");
+  form.set("min", "0");
+  form.set("cost", "0");
+  const created = await insertShopProduct(workspace, form);
+  return created;
+}
+
+async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireActiveWorkspace>>, formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const name = String(formData.get("name") ?? "").trim();
+  const price = parseMad(String(formData.get("price") ?? ""));
+  const cost = parseMad(String(formData.get("cost") ?? "0")) ?? 0;
+  const stock = Number(String(formData.get("stock") ?? "0").replace(",", "."));
+  const minStock = Number(String(formData.get("min") ?? "0").replace(",", "."));
+  const taxRate = Number(String(formData.get("tax") ?? "0").replace(",", "."));
+  if (!name || price == null || !Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) return { ok: false, error: "Indiquez un nom, un prix et un taux." };
+  const pricesIncludeTax = formData.get("pricesIncludeTax") === "1";
+  const rateBp = Math.round(taxRate * 100);
+  const ht = pricesIncludeTax ? roundDiv(price * 10000, 10000 + rateBp) : price;
+  const ttc = pricesIncludeTax ? price : price + roundDiv(price * rateBp, 10000);
+  const supabase = await createClient();
+  const { data: created, error: insertError } = await supabase.from("products").insert({
+    organization_id: workspace.organization.id,
+    type: "product",
+    name,
+    sku: String(formData.get("sku") ?? "").trim() || null,
+    barcode: String(formData.get("barcode") ?? "").trim() || null,
+    sale_price: ht / 100,
+    purchase_price: cost / 100,
+    sale_price_ht: ht / 100,
+    sale_price_ttc: ttc / 100,
+    purchase_price_ht: cost / 100,
+    track_stock: stock > 0,
+    current_stock: 0,
+    min_stock: Number.isFinite(minStock) ? minStock : 0,
+    stock_alert_enabled: minStock > 0,
+    is_sellable: true,
+    status: "active",
+    created_by: workspace.userId,
+  }).select("id").single();
+  if (insertError || !created) return failure(insertError, "Le produit n'a pas été créé.");
+  const createdId = created.id;
+  const variant = String(formData.get("variant") ?? "").trim();
+  if (variant) {
+    const { error: variantError } = await supabase.rpc("shop_save_variant", {
+      p_product_id: created.id,
+      p_name: variant,
+      p_sku: String(formData.get("sku") ?? ""),
+      p_barcode: String(formData.get("barcode") ?? ""),
+      p_price: ht / 100,
+      p_opening_milli: Math.round((Number.isFinite(stock) ? stock : 0) * 1000),
+    });
+    if (variantError) return failure(variantError, "La variante n'a pas été créée.");
+  } else if (stock > 0) {
+    const { error: stockError } = await supabase.rpc("shop_receive_stock", {
+      p_product_id: created.id,
+      p_variant_id: null,
+      p_quantity_milli: Math.round(stock * 1000),
+    });
+    if (stockError) return failure(stockError, "Le stock initial n'a pas été enregistré.");
+  }
+  revalidatePath("/boutique/produits");
+  return { ok: true, id: createdId };
+}
+
+export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  return insertShopProduct(workspace, formData);
+}
+
+export async function importShopProducts(csv: string, pricesIncludeTax: boolean): Promise<{ ok: boolean; error?: string; count?: number }> {
+  const { error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const parsed = parseProductCsv(csv);
+  if (parsed.rows.length === 0) return { ok: false, error: parsed.errors[0] ?? "Aucune ligne." };
+  let count = 0;
+  for (const row of parsed.rows) {
+    const form = new FormData();
+    form.set("name", row.name);
+    form.set("sku", row.sku ?? "");
+    form.set("barcode", row.barcode ?? "");
+    form.set("price", row.salePrice || "0");
+    form.set("cost", row.purchasePrice || "0");
+    form.set("stock", row.stock || "0");
+    form.set("min", row.minStock || "0");
+    form.set("tax", row.taxRate || "0");
+    form.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
+    const result = await createShopProduct(form);
+    if (!result.ok) return { ok: false, error: result.error, count };
+    count += 1;
+  }
+  return { ok: true, count };
+}
+
+export async function receiveShopStock(productId: string, variantId: string | null, quantity: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const qty = Number(quantity.replace(",", "."));
+  if (!Number.isFinite(qty) || qty <= 0) return { ok: false, error: "Quantité invalide." };
+  const supabase = await createClient();
+  const { error: rpcError } = await supabase.rpc("shop_receive_stock", {
+    p_product_id: productId,
+    p_variant_id: variantId,
+    p_quantity_milli: Math.round(qty * 1000),
+  });
+  if (rpcError) return failure(rpcError, "La réception n'a pas été enregistrée.");
+  revalidatePath("/boutique/stock");
+  return { ok: true };
+}
+
+export async function createShopCustomer(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const limit = parseMad(String(formData.get("limit") ?? "0")) ?? 0;
+  const supabase = await createClient();
+  const { error: rpcError } = await supabase.rpc("shop_save_customer", {
+    p_name: String(formData.get("name") ?? ""),
+    p_phone: String(formData.get("phone") ?? ""),
+    p_ice: String(formData.get("ice") ?? ""),
+    p_limit_centimes: limit,
+  });
+  if (rpcError) return failure(rpcError, "Le client n'a pas été créé.");
+  revalidatePath("/boutique/clients");
+  return { ok: true };
+}
+
+export async function collectShopCredit(customerId: string, amount: string, method: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const centimes = parseMad(amount);
+  if (centimes == null) return { ok: false, error: "Montant invalide." };
+  const supabase = await createClient();
+  const { error: rpcError } = await supabase.rpc("shop_collect_credit", {
+    p_customer_id: customerId,
+    p_amount_centimes: centimes,
+    p_method: method,
+    p_note: "Règlement carnet",
+  });
+  if (rpcError) return failure(rpcError, "Le règlement n'a pas été enregistré.");
+  revalidatePath("/boutique/clients");
+  return { ok: true };
+}
+
+export async function closeShopSession(counted: string, notes: string): Promise<{ ok: boolean; error?: string; differenceCentimes?: number }> {
+  const { error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const centimes = parseMad(counted);
+  if (centimes == null) return { ok: false, error: "Montant invalide." };
+  const supabase = await createClient();
+  const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes });
+  if (rpcError) return failure(rpcError, "La caisse n'a pas été clôturée.");
+  revalidatePath("/boutique/cloture");
+  return { ok: true, differenceCentimes: Number((data as { differenceCentimes?: number })?.differenceCentimes ?? 0) };
+}
+
+export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean, rates: { name: string; rate: number }[]): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const { error: rpcError } = await supabase.rpc("shop_save_settings", {
+    p_width: width,
+    p_prices_include_tax: pricesIncludeTax,
+    p_rates: rates,
+  });
+  if (rpcError) return failure(rpcError, "Les paramètres n'ont pas été enregistrés.");
+  revalidatePath("/boutique/parametres");
+  return { ok: true };
+}

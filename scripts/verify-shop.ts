@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import {
+  amountInWords,
+  barcodesMatch,
+  bestSellers,
+  closeDrawer,
+  creditBalance,
+  creditDecision,
+  dailySales,
+  dropOfflineSale,
+  encodeEscPosTicket,
+  formatCentimes,
+  grossMargin,
+  isCashierPathAllowed,
+  isRtl,
+  isShopCashierRole,
+  isShopOwnerRole,
+  mergeOfflineQueue,
+  parseMad,
+  parseProductCsv,
+  priceTicket,
+  settlePayments,
+  shopDictionaries,
+  stockValue,
+  whatsAppReminderUrl,
+  type ShopLineDraft,
+} from "@shop/core";
+
+const line = (partial: Partial<ShopLineDraft> & Pick<ShopLineDraft, "quantityMilli" | "unitPriceCentimes" | "taxRate">): ShopLineDraft => ({
+  key: "l",
+  productId: "p",
+  variantId: null,
+  description: "Café",
+  sku: null,
+  barcode: null,
+  unit: "kg",
+  discountRate: 0,
+  direction: "out",
+  trackStock: true,
+  ...partial,
+});
+
+const priced = priceTicket([line({ quantityMilli: 1000, unitPriceCentimes: 9000, taxRate: 20 })], { pricesIncludeTax: true });
+assert.equal(priced.totalCentimes, 9000);
+assert.equal(priced.taxCentimes, 1500);
+assert.equal(priced.subtotalCentimes, 7500);
+
+const discounted = priceTicket([line({ quantityMilli: 2000, unitPriceCentimes: 1000, taxRate: 10, discountRate: 10 })], { pricesIncludeTax: false, ticketDiscountCentimes: 100 });
+assert.equal(discounted.lines[0].discountCentimes, 300);
+assert.equal(discounted.totalCentimes, 1870);
+
+const exchange = priceTicket([
+  line({ key: "sale", quantityMilli: 1000, unitPriceCentimes: 2000, taxRate: 0 }),
+  line({ key: "back", quantityMilli: 1000, unitPriceCentimes: 500, taxRate: 0, direction: "in", description: "Retour" }),
+], { pricesIncludeTax: true });
+assert.equal(exchange.totalCentimes, 1500);
+
+const cash = settlePayments(1500, [{ method: "cash", amountCentimes: 2000 }], false);
+assert.equal(cash.ok && cash.changeCentimes, 500);
+const split = settlePayments(10000, [{ method: "card", amountCentimes: 4000 }, { method: "cash", amountCentimes: 6000 }], false);
+assert.equal(split.ok, true);
+const credit = settlePayments(4000, [{ method: "credit", amountCentimes: 4000 }], false);
+assert.equal(credit.ok, false);
+assert.equal(credit.error, "credit-customer");
+const refund = settlePayments(-2500, [{ method: "cash", amountCentimes: 2500 }], true);
+assert.equal(refund.ok && refund.changeCentimes, 0);
+
+assert.equal(parseMad("12,50"), 1250);
+assert.equal(formatCentimes(1250, "fr").includes("DH"), true);
+assert.equal(amountInWords(0, "fr"), "zéro dirham");
+assert.equal(amountInWords(100, "fr"), "un dirham");
+assert.equal(amountInWords(8000, "fr"), "quatre-vingts dirhams");
+assert.equal(amountInWords(8100, "fr"), "quatre-vingt-un dirhams");
+assert.equal(amountInWords(20000, "fr"), "deux cents dirhams");
+assert.equal(amountInWords(100000, "fr"), "mille dirhams");
+assert.equal(amountInWords(123450, "fr"), "mille deux cent trente-quatre dirhams et cinquante centimes");
+assert.equal(amountInWords(100, "ar").includes("درهم"), true);
+assert.equal(amountInWords(123450, "ar").includes("سنتيم"), true);
+
+const balance = creditBalance([
+  { id: "1", at: "2026-11-30", direction: "debit", amountCentimes: 5000, label: "", ticketNumber: null },
+  { id: "2", at: "2026-11-30", direction: "credit", amountCentimes: 2000, label: "", ticketNumber: null },
+]);
+assert.equal(balance, 3000);
+assert.equal(creditDecision(3000, 3000, 5000).allowed, false);
+assert.equal(creditDecision(3000, 2000, 0).allowed, true);
+assert.equal(whatsAppReminderUrl("0612345678", "Rappel")?.startsWith("https://wa.me/212612345678"), true);
+
+const day = "2026-11-30";
+const tickets = [{
+  id: "t", number: "CS-1", at: `${day}T10:00:00.000Z`, status: "paid" as const, kind: "sale" as const, totalCentimes: 9000, taxCentimes: 1500, sessionId: "s",
+  lines: [{ description: "Café", quantityMilli: 1000, totalCentimes: 9000, costCentimes: 6000, direction: "out" as const }],
+  payments: [{ method: "cash" as const, amountCentimes: 10000 }],
+}];
+assert.equal(dailySales(tickets, day).netCentimes, 9000);
+const drawer = closeDrawer({ openingCentimes: 20000, tickets, sessionId: "s", countedCentimes: 29000 });
+assert.equal(drawer.expectedCentimes, 29000);
+assert.equal(drawer.differenceCentimes, 0);
+assert.equal(bestSellers(tickets)[0].description, "Café");
+assert.equal(grossMargin(tickets).marginCentimes, 3000);
+assert.equal(stockValue([{ sku: "CAF", name: "Café", quantityMilli: 2000, costCentimes: 6000 }]), 12000);
+
+const csv = parseProductCsv("nom;prix;tva\nSavon;12,00;0\n");
+assert.equal(csv.rows[0].name, "Savon");
+assert.equal(csv.rows[0].salePrice, "12,00");
+const queued = mergeOfflineQueue([], { clientKey: "a", payload: { total: 1 }, createdAt: day });
+assert.equal(dropOfflineSale(mergeOfflineQueue(queued, { clientKey: "a", payload: { total: 2 }, createdAt: day }), "a").length, 0);
+
+const bytes = encodeEscPosTicket({ widthMm: 80, title: "Café", lines: ["Total 90,00 DH"] });
+assert.equal(bytes[0], 0x1b);
+assert.equal(bytes.at(-1), 0x00);
+assert.equal(isRtl("ar"), true);
+assert.equal(isShopOwnerRole("admin"), true);
+assert.equal(isShopCashierRole("caissier"), true);
+assert.equal(isCashierPathAllowed("/boutique/tickets", "POST"), true);
+assert.equal(isCashierPathAllowed("/boutique/parametres"), false);
+assert.equal(isCashierPathAllowed("/comptabilite"), false);
+assert.equal(barcodesMatch("012345678905", "12345678905"), true);
+assert.equal(barcodesMatch("6111234567890", "6111234567890"), true);
+assert.equal(barcodesMatch("6111234567890", "999"), false);
+assert.deepEqual(Object.keys(shopDictionaries.fr).sort(), Object.keys(shopDictionaries.ar).sort());
+
+console.log("Felexia Shop : prix, crédit, clôture, import, file hors ligne, ESC/POS et FR/AR vérifiés.");

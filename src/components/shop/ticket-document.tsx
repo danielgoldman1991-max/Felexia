@@ -1,0 +1,47 @@
+"use client";
+
+import { amountInWords, formatCentimes, paymentLabel, t, type ShopDocumentModel, type ShopLocale } from "@shop/core";
+
+export function TicketDocument({ document, locale, paper }: { document: ShopDocumentModel; locale: ShopLocale; paper: "thermal" | "a4" }) {
+  const title = document.kind === "invoice" ? "doc.invoice" : document.kind === "quote" ? "doc.quote" : document.kind === "credit" ? "doc.credit" : "doc.ticket";
+  const width = paper === "thermal" ? (document.widthMm === 58 ? "58mm" : "80mm") : "210mm";
+  return (
+    <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-print mx-auto bg-white p-4 text-black" style={{ width, maxWidth: "100%" }}>
+      <style>{`@page { size: ${paper === "thermal" ? `${document.widthMm}mm auto` : "A4"}; margin: ${paper === "thermal" ? "4mm" : "12mm"}; } @media print { .no-print { display: none !important; } body { background: white; } }`}</style>
+      <header className="text-center">
+        <p className="text-xs uppercase tracking-wide">{t(locale, title)}</p>
+        <h1 className="text-lg font-semibold">{document.seller.name}</h1>
+        <p className="text-sm">{document.number}{document.invoiceNumber ? ` · ${document.invoiceNumber}` : ""}</p>
+        <p className="text-xs">{document.at}</p>
+      </header>
+      <dl className="mt-3 space-y-1 text-xs">
+        <div><dt className="font-semibold">{t(locale, "doc.seller")}</dt><dd>{[document.seller.address, document.seller.ice && `ICE ${document.seller.ice}`, document.seller.ifNumber && `IF ${document.seller.ifNumber}`, document.seller.rc && `RC ${document.seller.rc}`, document.seller.tp && `TP ${document.seller.tp}`].filter(Boolean).join(" · ")}</dd></div>
+        {document.customer ? <div><dt className="font-semibold">{t(locale, "doc.buyer")}</dt><dd>{document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</dd></div> : null}
+      </dl>
+      <table className="mt-3 w-full text-xs">
+        <tbody>
+          {document.lines.map((line) => (
+            <tr key={line.key} className="border-t border-neutral-300">
+              <td className="py-1">{line.direction === "in" ? "− " : ""}{line.description}</td>
+              <td className="py-1 text-end">{(line.quantityMilli / 1000).toLocaleString("fr-MA")} × {formatCentimes(line.unitPriceCentimes, locale)}</td>
+              <td className="py-1 text-end">{line.taxRate === 0 ? t(locale, "doc.exempt") : `${line.taxRate} %`}</td>
+              <td className="py-1 text-end">{formatCentimes(line.totalCentimes, locale)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-sm">{t(locale, "sale.subtotal")} {formatCentimes(document.subtotalCentimes, locale)}</p>
+      <p className="text-sm">{t(locale, "sale.tax")} {formatCentimes(document.taxCentimes, locale)}</p>
+      <p className="text-base font-semibold">{t(locale, "sale.total")} {formatCentimes(document.totalCentimes, locale)}</p>
+      <ul className="mt-2 text-xs">
+        {document.payments.map((payment, index) => <li key={`${payment.method}-${index}`}>{paymentLabel(locale, payment.method)} · {formatCentimes(payment.amountCentimes, locale)}</li>)}
+      </ul>
+      {document.changeCentimes > 0 ? <p className="text-xs">{t(locale, "sale.change")} {formatCentimes(document.changeCentimes, locale)}</p> : null}
+      <p className="mt-3 text-xs" dir="ltr" lang="fr">{t("fr", "doc.words")} : {amountInWords(document.totalCentimes, "fr")}</p>
+      <p className="text-xs" dir="rtl" lang="ar">{t("ar", "doc.words")} : {amountInWords(document.totalCentimes, "ar")}</p>
+      <p className="mt-3 text-[10px] leading-4">{t(locale, "app.fiscal")}</p>
+      <p className="mt-2 text-center text-sm">{t(locale, "doc.thanks")}</p>
+      <button type="button" className="no-print mt-4 h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => window.print()}>{t(locale, "common.print")}</button>
+    </article>
+  );
+}

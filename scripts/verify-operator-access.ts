@@ -13,6 +13,12 @@ const business = ["/facturation/factures/new", `/facturation/factures/${id}`, `/
   "/stock", "/stock/mouvements", "/stock/transferts", "/stock/inventaire", "/stock/valorisation",
   "/stock/emplacements", "/stock/emplacements/new", `/stock/emplacements/${id}`, `/stock/emplacements/${id}/edit`,
   "/stock/entrees/new", "/stock/ajustements/new"];
+for (const path of ["/boutique", "/boutique/tickets", "/boutique/clients", "/boutique/cloture"]) {
+  assert.equal(isOperatorPathAllowed(path), true, path);
+  assert.equal(isOperatorPathAllowed(path, "POST"), true, path);
+}
+assert.equal(isOperatorPathAllowed("/boutique/parametres"), false);
+assert.equal(isOperatorPathAllowed("/boutique/parametres", "POST"), false);
 for (const path of business) {
   assert.equal(isOperatorPathAllowed(path), true, path);
   assert.equal(isOperatorPathAllowed(path, "POST"), true, path);

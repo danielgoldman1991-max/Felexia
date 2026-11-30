@@ -1,0 +1,200 @@
+import { createClient } from "@/lib/supabase/server";
+import { requireActiveWorkspace } from "@/lib/auth";
+import { creditBalance, madToCentimes, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+
+export type DeskProduct = {
+  key: string;
+  productId: string;
+  variantId: string | null;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  unit: string | null;
+  priceCentimes: number;
+  costCentimes: number;
+  taxRate: number;
+  trackStock: boolean;
+  stockMilli: number;
+  low: boolean;
+};
+
+export type DeskCustomer = {
+  id: string;
+  name: string;
+  phone: string | null;
+  ice: string | null;
+  limitCentimes: number;
+  balanceCentimes: number;
+};
+
+export type ShopRate = { name: string; rate: number };
+
+export type ShopScreenData = {
+  missing: boolean;
+  organizationId: string;
+  organizationName: string;
+  role: string | null;
+  pricesIncludeTax: boolean;
+  width: 58 | 80;
+  rates: ShopRate[];
+  products: DeskProduct[];
+  customers: DeskCustomer[];
+  seller: ShopParty;
+};
+
+const DEFAULT_RATES: ShopRate[] = [
+  { name: "20 %", rate: 20 },
+  { name: "10 %", rate: 10 },
+  { name: "Exonéré", rate: 0 },
+];
+
+export function shopMissing(error: { code?: string; message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return error?.code === "42P01" || error?.code === "PGRST205" || /shop_|product_variants|schema cache/i.test(message);
+}
+
+function relation<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+export async function loadShopScreen(): Promise<ShopScreenData> {
+  const workspace = await requireActiveWorkspace();
+  const supabase = await createClient();
+  const org = workspace.organization.id;
+  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }] = await Promise.all([
+    supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates").eq("organization_id", org).maybeSingle(),
+    supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
+    supabase.from("products").select("id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, unit:unit_id(symbol), tax_rate:tax_rate_id(rate)").eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").limit(300),
+    supabase.from("third_parties").select("id, name, phone, mobile, whatsapp, ice, credit_limit").eq("organization_id", org).in("type", ["customer", "both"]).eq("status", "active").is("archived_at", null).order("name").limit(300),
+    supabase.from("product_variants").select("id, product_id, name, sku, barcode, sale_price_ht, stock_quantity").eq("organization_id", org).eq("status", "active").is("archived_at", null),
+    supabase.from("shop_credit_entries").select("id, third_party_id, direction, amount, created_at, note, ticket_id").eq("organization_id", org),
+  ]);
+  const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError);
+  const pricesIncludeTax = settings?.prices_include_tax ?? true;
+  const rates = Array.isArray(settings?.enabled_rates) ? settings.enabled_rates as ShopRate[] : DEFAULT_RATES;
+  const variantRows = (variants ?? []) as { id: string; product_id: string; name: string; sku: string | null; barcode: string | null; sale_price_ht: number | null; stock_quantity: number }[];
+  const byProduct = new Map<string, typeof variantRows>();
+  for (const variant of variantRows) {
+    const list = byProduct.get(variant.product_id) ?? [];
+    list.push(variant);
+    byProduct.set(variant.product_id, list);
+  }
+  const deskProducts: DeskProduct[] = [];
+  for (const product of products ?? []) {
+    const tax = relation(product.tax_rate as { rate: number } | { rate: number }[] | null);
+    const unit = relation(product.unit as { symbol: string } | { symbol: string }[] | null);
+    const rate = Number(tax?.rate ?? rates[0]?.rate ?? 0);
+    const ownVariants = byProduct.get(product.id) ?? [];
+    const base = {
+      productId: product.id,
+      unit: unit?.symbol ?? null,
+      costCentimes: madToCentimes(product.purchase_price_ht),
+      taxRate: rate,
+      trackStock: Boolean(product.track_stock),
+      low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
+    };
+    if (ownVariants.length === 0) {
+      deskProducts.push({
+        ...base,
+        key: product.id,
+        variantId: null,
+        name: product.name,
+        sku: product.sku,
+        barcode: product.barcode,
+        priceCentimes: madToCentimes(pricesIncludeTax ? product.sale_price_ttc || product.sale_price_ht : product.sale_price_ht),
+        stockMilli: Math.round(Number(product.current_stock) * 1000),
+      });
+    } else {
+      for (const variant of ownVariants) {
+        deskProducts.push({
+          ...base,
+          key: variant.id,
+          variantId: variant.id,
+          name: `${product.name} · ${variant.name}`,
+          sku: variant.sku ?? product.sku,
+          barcode: variant.barcode ?? product.barcode,
+          priceCentimes: madToCentimes(variant.sale_price_ht ?? product.sale_price_ht),
+          stockMilli: Math.round(Number(variant.stock_quantity) * 1000),
+          low: Boolean(product.track_stock) && Number(variant.stock_quantity) <= Number(product.min_stock),
+        });
+      }
+    }
+  }
+  const entries = (credits ?? []) as { id: string; third_party_id: string; direction: "debit" | "credit"; amount: number; created_at: string; note: string | null; ticket_id: string | null }[];
+  const customers: DeskCustomer[] = (parties ?? []).map((party) => {
+    const partyEntries: CreditEntry[] = entries.filter((entry) => entry.third_party_id === party.id).map((entry) => ({
+      id: entry.id,
+      at: entry.created_at,
+      direction: entry.direction,
+      amountCentimes: madToCentimes(entry.amount),
+      label: entry.note ?? "",
+      ticketNumber: entry.ticket_id,
+    }));
+    return {
+      id: party.id,
+      name: party.name,
+      phone: party.whatsapp || party.mobile || party.phone,
+      ice: party.ice,
+      limitCentimes: madToCentimes(party.credit_limit),
+      balanceCentimes: creditBalance(partyEntries),
+    };
+  });
+  return {
+    missing,
+    organizationId: org,
+    organizationName: workspace.organization.name,
+    role: workspace.role,
+    pricesIncludeTax,
+    width: settings?.ticket_width_mm === 58 ? 58 : 80,
+    rates,
+    products: deskProducts,
+    customers,
+    seller: {
+      name: company?.legal_name || workspace.organization.name,
+      ice: company?.ice ?? null,
+      ifNumber: company?.if_number ?? null,
+      rc: company?.rc ?? null,
+      tp: company?.tp ?? null,
+      address: [company?.address, company?.city].filter(Boolean).join(", ") || null,
+    },
+  };
+}
+
+export async function loadShopActivity(): Promise<{ screen: ShopScreenData; tickets: ReportTicket[] }> {
+  const screen = await loadShopScreen();
+  if (screen.missing) return { screen, tickets: [] };
+  const supabase = await createClient();
+  const { data: tickets, error } = await supabase.from("shop_tickets").select("id, number, created_at, status, kind, total_ttc, tax_total, session_id").eq("organization_id", screen.organizationId).order("created_at", { ascending: false }).limit(200);
+  if (error || !tickets?.length) return { screen, tickets: [] };
+  const ids = tickets.map((ticket) => ticket.id);
+  const [{ data: lines }, { data: payments }] = await Promise.all([
+    supabase.from("shop_ticket_lines").select("ticket_id, description, quantity, total_ttc, direction, product_id").in("ticket_id", ids),
+    supabase.from("shop_payments").select("ticket_id, method, amount").in("ticket_id", ids),
+  ]);
+  const costByProduct = new Map(screen.products.map((product) => [product.productId, product.costCentimes]));
+  return {
+    screen,
+    tickets: tickets.map((ticket) => ({
+      id: ticket.id,
+      number: ticket.number,
+      at: ticket.created_at,
+      status: ticket.status,
+      kind: ticket.kind,
+      totalCentimes: madToCentimes(ticket.total_ttc),
+      taxCentimes: madToCentimes(ticket.tax_total),
+      sessionId: ticket.session_id,
+      lines: (lines ?? []).filter((line) => line.ticket_id === ticket.id).map((line) => ({
+        description: line.description,
+        quantityMilli: Math.round(Number(line.quantity) * 1000),
+        totalCentimes: madToCentimes(line.total_ttc),
+        costCentimes: costByProduct.get(line.product_id) ?? 0,
+        direction: line.direction,
+      })),
+      payments: (payments ?? []).filter((payment) => payment.ticket_id === ticket.id).map((payment) => ({
+        method: payment.method,
+        amountCentimes: madToCentimes(payment.amount),
+      })),
+    })),
+  };
+}
