@@ -17,58 +17,12 @@
 .felexia-home .marketing-desktop-nav a { font-size: 14px; line-height: 1.3; padding: 11px 10px; }
 .landing.marketing-site.felexia-home .marketing-header-overlay .marketing-header-cta { border-radius: 8px; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 600; background: #2454d8; border-color: #2454d8; }
 .felexia-home .marketing-reading-progress > span { background: #556479; }
-.felexia-home .conversion-pricing { padding: 112px 0; background: #f5f7fb; }
-.felexia-home .conversion-pricing-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 46px; }
-.felexia-home .conversion-pricing-intro { max-width: none; display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 80px; }
-.felexia-home .conversion-pricing-intro > .marketing-eyebrow { grid-column: 1 / -1; }
-.felexia-home .conversion-pricing-intro > .marketing-section-title { grid-column: 1; grid-row: 2 / span 3; max-width: 560px; margin-top: 0; }
-.felexia-home .conversion-pricing-intro > .marketing-copy { grid-column: 2; margin-top: 0; max-width: 450px; font-size: 15px; }
-.felexia-home .conversion-trial-note { grid-column: 2; display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; padding: 0; border: 0; background: none; }
-.felexia-home .conversion-trial-note .conversion-trial-icon { width: 30px; height: 30px; min-width: 30px; color: #14213d; background: #e2e8f0; border-radius: 6px; }
-.felexia-home .conversion-trial-note strong { color: #14213d; font-size: 13px; }
-.felexia-home .conversion-trial-note p { max-width: 390px; color: #556479; font-size: 12px; line-height: 1.7; }
-.felexia-home .conversion-billing-toggle { grid-column: 2; justify-self: start; margin-top: 21px; background: #e2e8f0; border-color: #c6d2e3; border-radius: 7px; }
-.felexia-home .conversion-pricing-aside { grid-column: 2; margin-top: 15px; font-size: 12px; }
-.felexia-home .conversion-pricing-cards { gap: 24px; }
-.felexia-home .conversion-price-card { padding: 34px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: none; }
-.felexia-home .conversion-price-card-pro { background: #f5f7fb; border-color: #c6d2e3; color: #14213d; }
-.felexia-home .conversion-plan-topline h3 { color: #14213d; font-size: 15px; font-weight: 600; letter-spacing: .05em; }
-.felexia-home .conversion-plan-badge { background: #f5f7fb; color: #556479; border-color: #e2e8f0; border-radius: 4px; }
-.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #e2e8f0; color: #14213d; }
-.felexia-home .conversion-plan-description, .felexia-home .conversion-price-caption, .felexia-home .conversion-no-card { color: #526079; }
-.felexia-home .conversion-plan-limits { color: #526079; font-size: 12px; }
-.felexia-home .conversion-price-amount { color: #14213d; }
-.felexia-home .conversion-price-amount strong { color: #14213d; font-size: 47px; font-weight: 450; letter-spacing: -.05em; }
-.felexia-home .conversion-included-heading { color: #14213d; border-color: #e2e8f0; }
-.felexia-home .conversion-included-list li { color: #14213d; }
-.felexia-home .conversion-included-list svg { color: #556479; }
-.landing.marketing-site.felexia-home .conversion-pro-button { background: #0a0f1e; border-color: #0a0f1e; color: #fff; }
-.felexia-home .conversion-whatsapp { color: #0a0f1e; }
-.landing.marketing-site.felexia-home .conversion-pro-button:hover { background: #14213d; border-color: #14213d; color: #fff; }
-.felexia-home .conversion-price-card-pro .conversion-no-card svg { color: #14213d; }
-.landing.felexia-home .conversion-price-card { border-radius: 16px; background: #fff; box-shadow: none; }
-.landing.felexia-home .conversion-price-card::before { display: none; }
-.landing.felexia-home .conversion-price-card-pro { background: #f5f7fb; border-color: #c6d2e3; }
-.landing.felexia-home .conversion-plan-topline :is(h2, h3) { color: #14213d; font-size: 15px; font-weight: 600; letter-spacing: .05em; }
-.landing.felexia-home .conversion-price-card-pro :is(.conversion-price-amount, .conversion-included-heading) { color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro :is(.conversion-plan-description, .conversion-price-caption, .conversion-no-card, .conversion-plan-limits) { color: #556479; }
-.landing.felexia-home .conversion-price-card-pro .conversion-plan-topline :is(h2, h3) { color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #e2e8f0; border-color: #c6d2e3; color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro :is(.conversion-included-heading, .conversion-plan-limits) { border-color: #c6d2e3; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-list li { color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-list svg { color: #556479; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-heading::before { background: #556479; box-shadow: none; }
 @media (max-width: 1099px) {
   .felexia-home.marketing-horizon-site .marketing-header-overlay .marketing-header-inner { height: 76px; }
   .felexia-home .marketing-mobile-nav { max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior-y: contain; align-content: start; padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
-  .felexia-home .conversion-pricing-intro { column-gap: 45px; }
 }
 @media (max-width: 800px) {
   .felexia-home .marketing-container { padding-inline: 28px; }
-  .felexia-home .conversion-pricing-intro { display: block; max-width: 620px; }
-  .felexia-home .conversion-pricing-intro > .marketing-copy { margin-top: 22px; }
-  .felexia-home .conversion-pricing-cards { grid-template-columns: minmax(0, 1fr); max-width: none; }
-  .felexia-home .conversion-price-card { padding: 30px; }
 }
 @media (max-width: 599px) {
   .felexia-home .marketing-container { padding-inline: 22px; }
@@ -81,11 +35,6 @@
   .landing.felexia-home .horizon-copy > .horizon-tagline { margin-top: 16px; max-width: 330px; font-size: 17px; font-weight: 400; }
   .felexia-home.marketing-horizon-site .marketing-header-overlay .marketing-header-inner { padding-inline: 22px; height: 70px; }
   .felexia-home .marketing-mobile-nav { max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); }
-  .felexia-home .conversion-pricing { padding: 72px 0; }
-  .felexia-home .conversion-pricing-grid { gap: 32px; }
-  .felexia-home .conversion-price-card { padding: 26px 24px; }
-  .felexia-home .conversion-price-amount strong { font-size: 43px; }
-  .felexia-home .conversion-included-list { gap: 11px; }
 }
 @media (max-height: 650px) and (min-width: 600px) {
   .landing.felexia-home .horizon-copy { padding-top: 112px; }

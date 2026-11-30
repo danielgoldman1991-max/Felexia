@@ -62,7 +62,7 @@ function main() {
     check('Landing PRO says Sur devis, annual=' + yearly, card.includes('Sur devis') && card.includes('Demander un devis'));
     check('Landing PRO leads to the connected quote form, annual=' + yearly, card.includes('href="/pro#demande-devis"'));
     check('Landing PRO shows no cadence or discounts, annual=' + yearly, !card.includes('MAD') && !card.includes('Facturé') && !card.includes('mois offerts'));
-    check('ESSENTIEL approved HT price renders, annual=' + yearly, html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').includes(`${yearly ? '1 188' : '99'} HT MAD /${yearly ? 'an' : 'mois'}`));
+    check('ESSENTIEL approved HT price renders, annual=' + yearly, html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').includes(`${yearly ? '1 188' : '99'} MAD HT/${yearly ? 'an' : 'mois'}`));
     check('ESSENTIEL advertises no annual free months or discount', !/mois offerts|économis|remise de|-[0-9]+%/i.test(html.replace(/<[^>]*>/g, ' ')));
     check('Public cadence explicitly applies to ESSENTIEL', html.includes('aria-label="Période de facturation ESSENTIEL"'));
     noProPrice('Landing annual=' + yearly, html);
