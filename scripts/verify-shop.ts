@@ -28,6 +28,8 @@ import {
   weightMilliFromInput,
   combineImportResults,
   creditExceedsLimit,
+  creditToPostCentimes,
+  managerPromptForError,
   importBatchSpans,
   importSummaryLine,
   vatLegend,
@@ -39,6 +41,7 @@ import {
   parseProductCsv,
   sortShopCategories,
   priceTicket,
+  saleNeedsManagerPin,
   roundDiv,
   shopErrorKey,
   shopProductImageUrl,
@@ -261,8 +264,18 @@ assert.equal(discountNeedsManager([cafe], 10, 0), false);
 assert.equal(discountNeedsManager([cafe], 0, 1000), false);
 assert.equal(discountNeedsManager([cafe], 0, 1001), true);
 assert.equal(discountNeedsManager([{ ...cafe, discountRate: 6 }], 5, 0), true);
+assert.equal(creditToPostCentimes(4000, [{ method: "credit", amountCentimes: 4000 }]), 4000);
+assert.equal(creditToPostCentimes(4000, [{ method: "cash", amountCentimes: 1000 }]), 3000);
+assert.equal(creditToPostCentimes(-4000, []), 0);
+assert.equal(saleNeedsManagerPin({ totalCentimes: 4000, lines: [cafe], ticketRate: 0, creditCentimes: 4000, limitCentimes: 5000, balanceCentimes: 2000 }), "credit");
+assert.equal(saleNeedsManagerPin({ totalCentimes: -4000, lines: [{ ...cafe, direction: "in", unitPriceCentimes: 4000 }], ticketRate: 0, creditCentimes: 0, limitCentimes: 5000, balanceCentimes: 0 }), "return");
+assert.equal(saleNeedsManagerPin({ totalCentimes: 4000, lines: [cafe], ticketRate: 0, creditCentimes: 1000, limitCentimes: 5000, balanceCentimes: 2000 }), null);
+assert.equal(managerPromptForError("sale.limit", false), "confirm");
+assert.equal(managerPromptForError("lock.invalid:4", false), "confirm");
+assert.equal(managerPromptForError("lock.invalid:3", true), "invalid");
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("creditToPostCentimes(sale.totalCentimes, parsedPayments)"), true);
 assert.equal(readFileSync("scripts/verify-shop-pin.sql", "utf8").includes("SHOP_MANAGER_PIN"), false);
-assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("discountNeedsManager(sale.lines, ticketRate, 0)"), true);
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("saleNeedsManagerPin({"), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("setManagerPrompt(t(locale, \"lock.manager\"))"), true);
 assert.equal(shopErrorKey("SHOP_PIN_LOCKED"), "lock.locked");
 assert.equal(shopErrorKey("SHOP_MANAGER_PIN"), "lock.manager");

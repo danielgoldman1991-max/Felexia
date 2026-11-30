@@ -1,3 +1,4 @@
+import { creditExceedsLimit } from "./catalog";
 import { roundDiv } from "./money";
 
 export type ShopLineDraft = {
@@ -157,6 +158,22 @@ export function discountNeedsManager(lines: ShopLineDraft[], ticketRate: number,
   const requested = Math.min(Math.max(0, Math.round(ticketCentimes)), baseSum);
   const effective = lineDiscountSum + rateDiscount + requested;
   return grossSum > 0 && effective * 10000 > grossSum * 1000;
+}
+
+/** A return, a discount over 10%, or credit over the ceiling needs a manager before the request is sent. */
+export function saleNeedsManagerPin(input: {
+  totalCentimes: number;
+  lines: ShopLineDraft[];
+  ticketRate: number;
+  ticketCentimes?: number;
+  creditCentimes: number;
+  limitCentimes: number;
+  balanceCentimes: number;
+}): "return" | "discount" | "credit" | null {
+  if (input.totalCentimes < 0 || input.lines.some((line) => line.direction === "in")) return "return";
+  if (discountNeedsManager(input.lines, input.ticketRate, input.ticketCentimes ?? 0)) return "discount";
+  if (creditExceedsLimit(input.limitCentimes, input.balanceCentimes, input.creditCentimes)) return "credit";
+  return null;
 }
 
 export function settlePayments(totalCentimes: number, payments: PaymentDraft[], hasCustomer: boolean): Settlement {
