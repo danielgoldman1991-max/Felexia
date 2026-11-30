@@ -8,6 +8,7 @@ import {
   isShopOwnerRole,
   isShopProductImagePath,
   isShopSellerRole,
+  madToCentimes,
   shopProductImageUrl,
   parseMad,
   parseProductCsv,
@@ -261,15 +262,21 @@ export async function collectShopCredit(customerId: string, amount: string, meth
 export type ShopCloseResult = {
   ok: boolean;
   error?: string;
+  zNumber?: string;
+  salesCount?: number;
+  voidCount?: number;
+  discountCentimes?: number;
   openingCentimes?: number;
   expectedCentimes?: number;
   countedCentimes?: number;
   differenceCentimes?: number;
+  payments?: { method: string; amountCentimes: number }[];
+  taxes?: { rate: number; htCentimes: number; taxCentimes: number }[];
 };
 
 export async function closeShopSession(counted: string, notes: string): Promise<ShopCloseResult> {
   try {
-    const { error } = await sellerWorkspace();
+    const { workspace, error } = await sellerWorkspace();
     if (error) return { ok: false, error };
     const centimes = parseMad(counted);
     if (centimes == null) return { ok: false, error: "Montant invalide." };
@@ -278,9 +285,11 @@ export async function closeShopSession(counted: string, notes: string): Promise<
     if (rpcError) return failure(rpcError, "close.failed");
     revalidatePath("/boutique");
     revalidatePath("/boutique/cloture");
-    const summary = (data ?? {}) as { openingCentimes?: number; expectedCentimes?: number; countedCentimes?: number; differenceCentimes?: number };
+    const summary = (data ?? {}) as { sessionId?: string; openingCentimes?: number; expectedCentimes?: number; countedCentimes?: number; differenceCentimes?: number };
+    const report = await loadCloseReport(supabase, workspace.organization.id, summary.sessionId);
     return {
       ok: true,
+      ...report,
       openingCentimes: Number(summary.openingCentimes ?? 0),
       expectedCentimes: Number(summary.expectedCentimes ?? 0),
       countedCentimes: Number(summary.countedCentimes ?? centimes),
@@ -324,6 +333,40 @@ export async function saveShopIdentity(input: { legalName: string; address: stri
   revalidatePath("/boutique");
   revalidatePath("/boutique/parametres");
   return { ok: true };
+}
+
+async function loadCloseReport(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, sessionId?: string) {
+  const empty = { zNumber: "Z-1", salesCount: 0, voidCount: 0, discountCentimes: 0, payments: [] as { method: string; amountCentimes: number }[], taxes: [] as { rate: number; htCentimes: number; taxCentimes: number }[] };
+  if (!sessionId) return empty;
+  const { count } = await supabase.from("shop_sessions").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "closed");
+  const { data: tickets } = await supabase.from("shop_tickets").select("id, status, kind, discount_total").eq("session_id", sessionId);
+  const rows = tickets ?? [];
+  const paid = rows.filter((ticket) => ticket.status === "paid" && ticket.kind !== "quote");
+  const ids = paid.map((ticket) => ticket.id);
+  const [{ data: payments }, { data: lines }] = ids.length === 0
+    ? [{ data: [] }, { data: [] }]
+    : await Promise.all([
+      supabase.from("shop_payments").select("method, amount").in("ticket_id", ids),
+      supabase.from("shop_ticket_lines").select("tax_rate, subtotal_ht, tax_amount").in("ticket_id", ids),
+    ]);
+  const byMethod = new Map<string, number>();
+  for (const payment of payments ?? []) byMethod.set(payment.method, (byMethod.get(payment.method) ?? 0) + madToCentimes(payment.amount));
+  const byRate = new Map<number, { rate: number; htCentimes: number; taxCentimes: number }>();
+  for (const line of lines ?? []) {
+    const rate = Number(line.tax_rate);
+    const current = byRate.get(rate) ?? { rate, htCentimes: 0, taxCentimes: 0 };
+    current.htCentimes += madToCentimes(line.subtotal_ht);
+    current.taxCentimes += madToCentimes(line.tax_amount);
+    byRate.set(rate, current);
+  }
+  return {
+    zNumber: `Z-${String(count ?? 1).padStart(4, "0")}`,
+    salesCount: paid.length,
+    voidCount: rows.filter((ticket) => ticket.status === "void").length,
+    discountCentimes: rows.reduce((sum, ticket) => sum + madToCentimes(ticket.discount_total), 0),
+    payments: [...byMethod.entries()].map(([method, amountCentimes]) => ({ method, amountCentimes })),
+    taxes: [...byRate.values()].sort((left, right) => right.rate - left.rate),
+  };
 }
 
 async function findTaxRateId(supabase: Awaited<ReturnType<typeof createClient>>, rate: number): Promise<string | null> {

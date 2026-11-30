@@ -11,6 +11,8 @@ import {
   dropOfflineSale,
   encodeEscPosTicket,
   formatCentimes,
+  formatShopDateTime,
+  vatSlices,
   grossMargin,
   isCashierPathAllowed,
   isRtl,
@@ -139,6 +141,10 @@ const product = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 assert.equal(isShopProductImagePath(org, `organizations/${org}/${product}.jpg`), true);
 assert.equal(isShopProductImagePath(org, `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg`), false);
 assert.equal(productInitials("Café grain"), "CG");
+const casablanca = new Intl.DateTimeFormat("fr-MA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date("2026-11-30T17:03:00.000Z"));
+assert.equal(formatShopDateTime("2026-11-30T17:03:00.000Z", "fr"), casablanca);
+assert.equal(formatShopDateTime("2026-11-30T17:03:00.000Z", "fr").includes("T"), false);
+assert.equal(vatSlices([{ taxRate: 20, totalCentimes: 12000 }, { taxRate: 10, totalCentimes: 1100 }], true).find((slice) => slice.rate === 10)?.taxCentimes, 100);
 const photoPolicy = readFileSync("supabase/migrations/160_shop_product_image_write.sql", "utf8");
 assert.equal(photoPolicy.includes("storage.foldername(objects.name)"), true);
 assert.equal(photoPolicy.includes("storage.foldername(name)"), false);

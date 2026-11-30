@@ -189,6 +189,14 @@ export default function App() {
           </Pressable>
         ))}
       </View>
+      {priced.lines.map((line) => (
+        <View key={line.key} style={styles.line}>
+          <Text style={styles.productName}>{line.description}</Text>
+          <Pressable style={styles.step} onPress={() => setLines((current) => current.flatMap((item) => item.key === line.key ? (item.quantityMilli <= 1000 ? [] : [{ ...item, quantityMilli: item.quantityMilli - 1000 }]) : [item]))}><Text>−</Text></Pressable>
+          <Text>{line.quantityMilli / 1000}</Text>
+          <Pressable style={styles.step} onPress={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + 1000 } : item))}><Text>+</Text></Pressable>
+        </View>
+      ))}
       <View style={styles.card}>
         <Text style={styles.total}>{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)} · {priced.lines.length}</Text>
         <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.cash")}</Text></Pressable>
@@ -230,6 +238,8 @@ const styles = StyleSheet.create({
   total: { fontSize: 18, fontWeight: "700" },
   link: { color: "#2454d8", fontWeight: "700" },
   note: { color: "#52607a" },
+  line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
+  step: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: "white", borderRadius: 10 },
   camera: { height: 280, borderRadius: 16, overflow: "hidden" },
   sheet: { marginTop: "auto", backgroundColor: "white", padding: 16, gap: 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
 });

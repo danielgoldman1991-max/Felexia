@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { bestSellers, dailySales, formatCentimes, grossMargin, stockValue, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
+import { bestSellers, dailySales, formatCentimes, grossMargin, paymentLabel, stockValue, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
-import { isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
+import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
 import { compressProductPhoto } from "@/components/shop/compress-product-photo";
 
@@ -20,7 +20,7 @@ function Notice({ text, tone = "ok" }: { text: string | null; tone?: "ok" | "err
 export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
   const locale = useShopLocale();
   if (!session) return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{t(locale, "session.none")}</p>;
-  const when = new Date(session.openedAt).toLocaleString(locale === "ar" ? "ar-MA" : "fr-MA");
+  const when = formatShopDateTime(session.openedAt, locale);
   return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{t(locale, "session.open")} · {when}{session.openedBy ? ` · ${t(locale, "session.by")} ${session.openedBy}` : ""}</p>;
 }
 
@@ -283,7 +283,7 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
   const [pending, setPending] = useState(false);
-  const [summary, setSummary] = useState<{ openingCentimes: number; expectedCentimes: number; countedCentimes: number; differenceCentimes: number } | null>(null);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof closeShopSession>> | null>(null);
   return (
     <form className="max-w-md space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
       event.preventDefault();
@@ -301,12 +301,7 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
         }
         setTone("ok");
         setMessage(t(locale, "close.done"));
-        setSummary({
-          openingCentimes: result.openingCentimes ?? 0,
-          expectedCentimes: result.expectedCentimes ?? 0,
-          countedCentimes: result.countedCentimes ?? 0,
-          differenceCentimes: result.differenceCentimes ?? 0,
-        });
+        setSummary(result);
         form.reset();
       } catch {
         setTone("err");
@@ -316,20 +311,31 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
       }
     }}>
       <MigrationBanner missing={missing} />
-      <SessionLine session={session} />
-      <h2 className="font-semibold">{t(locale, "nav.close")}</h2>
+      {summary ? null : <SessionLine session={session} />}
+      <h2 className="font-semibold">{summary?.zNumber ?? t(locale, "nav.close")}</h2>
       <Notice text={message} tone={tone} />
       {summary ? (
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div><dt className="text-[var(--muted)]">{t(locale, "close.opening")}</dt><dd className="font-semibold">{formatCentimes(summary.openingCentimes, locale)}</dd></div>
-          <div><dt className="text-[var(--muted)]">{t(locale, "close.expected")}</dt><dd className="font-semibold">{formatCentimes(summary.expectedCentimes, locale)}</dd></div>
-          <div><dt className="text-[var(--muted)]">{t(locale, "close.counted")}</dt><dd className="font-semibold">{formatCentimes(summary.countedCentimes, locale)}</dd></div>
-          <div><dt className="text-[var(--muted)]">{t(locale, "close.difference")}</dt><dd className="font-semibold">{formatCentimes(summary.differenceCentimes, locale)}</dd></div>
-        </dl>
+        <div className="shop-print space-y-2 text-sm">
+          <style>{`@page { size: 80mm auto; margin: 0; } @media print { .no-print { display: none !important; } }`}</style>
+          <p className="font-semibold">{t(locale, "close.z")} {summary.zNumber}</p>
+          <p>{t(locale, "close.sales")} {summary.salesCount ?? 0} · {t(locale, "close.voids")} {summary.voidCount ?? 0}</p>
+          <p>{t(locale, "close.discounts")} {formatCentimes(summary.discountCentimes ?? 0, locale)}</p>
+          <p>{t(locale, "close.opening")} {formatCentimes(summary.openingCentimes ?? 0, locale)}</p>
+          <ul>{(summary.payments ?? []).map((payment) => <li key={payment.method}>{paymentLabel(locale, payment.method as "cash")} {formatCentimes(payment.amountCentimes, locale)}</li>)}</ul>
+          <ul>{(summary.taxes ?? []).map((slice) => <li key={slice.rate}>{slice.rate} % · HT {formatCentimes(slice.htCentimes, locale)} · TVA {formatCentimes(slice.taxCentimes, locale)}</li>)}</ul>
+          <p>{t(locale, "close.expected")} {formatCentimes(summary.expectedCentimes ?? 0, locale)}</p>
+          <p>{t(locale, "close.counted")} {formatCentimes(summary.countedCentimes ?? 0, locale)}</p>
+          <p className="font-semibold">{t(locale, "close.difference")} {formatCentimes(summary.differenceCentimes ?? 0, locale)}</p>
+          <button type="button" className="no-print h-12 w-full rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]" onClick={() => window.print()}>{t(locale, "common.print")}</button>
+        </div>
       ) : null}
-      <Field label={t(locale, "close.counted")} name="counted" />
-      <Field label={locale === "ar" ? "ملاحظة" : "Note"} name="notes" />
-      <button className="h-11 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "close.submit")}</button>
+      {summary ? null : (
+        <>
+          <Field label={t(locale, "close.counted")} name="counted" />
+          <Field label={locale === "ar" ? "ملاحظة" : "Note"} name="notes" />
+          <button className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "close.submit")}</button>
+        </>
+      )}
     </form>
   );
 }
@@ -406,8 +412,8 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {rows.map((ticket) => (
           <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
-            <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{ticket.at.slice(0, 16).replace("T", " ")}</span></span>
-            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" ? <Link className="block text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/${ticket.totalCentimes < 0 ? "ticket" : "facture"}`}>{t(locale, "sale.print")}</Link> : null}</span>
+            <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
+            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" ? <Link className="block text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/${ticket.invoiceNumber ? "facture" : "ticket"}?auto=1`}>{t(locale, "sale.print")}</Link> : null}</span>
           </li>
         ))}
       </ul>

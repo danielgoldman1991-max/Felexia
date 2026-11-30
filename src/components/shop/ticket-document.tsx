@@ -1,13 +1,21 @@
 "use client";
 
-import { amountInWords, formatCentimes, paymentLabel, t, type ShopDocumentModel, type ShopLocale } from "@shop/core";
+import { useEffect } from "react";
+import { amountInWords, formatCentimes, paymentLabel, t, vatSlices, type ShopDocumentModel, type ShopLocale } from "@shop/core";
 
-export function TicketDocument({ document, locale, paper }: { document: ShopDocumentModel; locale: ShopLocale; paper: "thermal" | "a4" }) {
+export function TicketDocument({ document, locale, paper, autoPrint = false }: { document: ShopDocumentModel; locale: ShopLocale; paper: "thermal" | "a4"; autoPrint?: boolean }) {
   const title = document.kind === "invoice" ? "doc.invoice" : document.kind === "quote" ? "doc.quote" : document.kind === "credit" ? "doc.credit" : "doc.ticket";
-  const width = paper === "thermal" ? (document.widthMm === 58 ? "58mm" : "80mm") : "210mm";
+  const widthMm = document.widthMm === 58 ? 58 : 80;
+  const width = paper === "thermal" ? `${widthMm}mm` : "210mm";
+  const taxes = vatSlices(document.lines, document.pricesIncludeTax !== false);
+  useEffect(() => {
+    if (!autoPrint) return;
+    const timer = window.setTimeout(() => window.print(), 300);
+    return () => window.clearTimeout(timer);
+  }, [autoPrint]);
   return (
     <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-print mx-auto bg-white p-4 text-black" style={{ width, maxWidth: "100%" }}>
-      <style>{`@page { size: ${paper === "thermal" ? `${document.widthMm}mm auto` : "A4"}; margin: ${paper === "thermal" ? "4mm" : "12mm"}; } @media print { .no-print { display: none !important; } body { background: white; } }`}</style>
+      <style>{`@page { size: ${paper === "thermal" ? `${widthMm}mm auto` : "A4"}; margin: 0; } @media print { .no-print { display: none !important; } html, body { margin: 0 !important; background: white; } .shop-print { width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; margin: 0; } }`}</style>
       <header className="text-center">
         <p className="text-xs uppercase tracking-wide">{t(locale, title)}</p>
         <h1 className="text-lg font-semibold">{document.seller.name}</h1>
@@ -16,6 +24,7 @@ export function TicketDocument({ document, locale, paper }: { document: ShopDocu
       </header>
       <dl className="mt-3 space-y-1 text-xs">
         <div><dt className="font-semibold">{t(locale, "doc.seller")}</dt><dd>{[document.seller.address, document.seller.ice && `ICE ${document.seller.ice}`, document.seller.ifNumber && `IF ${document.seller.ifNumber}`, document.seller.rc && `RC ${document.seller.rc}`, document.seller.tp && `TP ${document.seller.tp}`].filter(Boolean).join(" · ")}</dd></div>
+        {document.cashierName ? <div><dt className="font-semibold">{t(locale, "doc.seller")}</dt><dd>{document.cashierName}</dd></div> : null}
         {document.customer ? <div><dt className="font-semibold">{t(locale, "doc.buyer")}</dt><dd>{document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</dd></div> : null}
       </dl>
       <table className="mt-3 w-full text-xs">
@@ -31,6 +40,10 @@ export function TicketDocument({ document, locale, paper }: { document: ShopDocu
         </tbody>
       </table>
       <p className="mt-3 text-sm">{t(locale, "sale.subtotal")} {formatCentimes(document.subtotalCentimes, locale)}</p>
+      <p className="text-xs font-semibold">{t(locale, "doc.vat")}</p>
+      <ul className="text-xs">
+        {taxes.map((slice) => <li key={slice.rate}>{slice.rate === 0 ? t(locale, "doc.exempt") : `${slice.rate} %`} · HT {formatCentimes(slice.htCentimes, locale)} · TVA {formatCentimes(slice.taxCentimes, locale)}</li>)}
+      </ul>
       <p className="text-sm">{t(locale, "sale.tax")} {formatCentimes(document.taxCentimes, locale)}</p>
       <p className="text-base font-semibold">{t(locale, "sale.total")} {formatCentimes(document.totalCentimes, locale)}</p>
       <ul className="mt-2 text-xs">

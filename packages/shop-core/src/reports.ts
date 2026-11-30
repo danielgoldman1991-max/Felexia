@@ -7,6 +7,7 @@ export type ReportTicket = {
   totalCentimes: number;
   taxCentimes: number;
   sessionId: string | null;
+  invoiceNumber?: string | null;
   lines: { description: string; quantityMilli: number; totalCentimes: number; costCentimes: number; direction: "out" | "in" }[];
   payments: { method: "cash" | "card" | "transfer" | "cheque" | "credit"; amountCentimes: number }[];
 };

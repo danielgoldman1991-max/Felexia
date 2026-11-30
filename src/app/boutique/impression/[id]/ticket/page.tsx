@@ -2,13 +2,18 @@ import { notFound } from "next/navigation";
 import { TicketDocument } from "@/components/shop/ticket-document";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { madToCentimes, type ShopDocumentModel, type ShopLocale } from "@shop/core";
+import { formatShopDateTime, madToCentimes, type ShopDocumentModel, type ShopLocale } from "@shop/core";
 
-export async function ShopPrint({ id, locale, paper }: { id: string; locale: ShopLocale; paper: "thermal" | "a4" }) {
+export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: string; locale: ShopLocale; paper: "thermal" | "a4"; autoPrint?: boolean }) {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
-  const { data: ticket } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, kind, total_ttc, tax_total, subtotal_ht, change_amount, ticket_width_mm, seller_name, seller_ice, seller_if, seller_rc, seller_tp, seller_address, customer_name, customer_ice").eq("id", id).eq("organization_id", workspace.organization.id).maybeSingle();
+  const { data: ticket } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, created_by, kind, total_ttc, tax_total, subtotal_ht, change_amount, prices_include_tax, ticket_width_mm, seller_name, seller_ice, seller_if, seller_rc, seller_tp, seller_address, customer_name, customer_ice").eq("id", id).eq("organization_id", workspace.organization.id).maybeSingle();
   if (!ticket) notFound();
+  let cashierName: string | null = null;
+  if (ticket.created_by) {
+    const { data: profile } = await supabase.from("profiles").select("full_name, first_name, last_name").eq("id", ticket.created_by).maybeSingle();
+    cashierName = profile?.full_name?.trim() || [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim() || null;
+  }
   const [{ data: lines }, { data: payments }] = await Promise.all([
     supabase.from("shop_ticket_lines").select("id, description, quantity, unit_price, tax_rate, total_ttc, direction").eq("ticket_id", id).order("line_order"),
     supabase.from("shop_payments").select("method, amount").eq("ticket_id", id),
@@ -17,9 +22,11 @@ export async function ShopPrint({ id, locale, paper }: { id: string; locale: Sho
     kind: ticket.invoice_number ? "invoice" : Number(ticket.total_ttc) < 0 ? "credit" : ticket.kind === "quote" ? "quote" : "ticket",
     number: ticket.number ?? "—",
     invoiceNumber: ticket.invoice_number,
-    at: new Date(ticket.created_at).toLocaleString(locale === "ar" ? "ar-MA" : "fr-MA"),
+    at: formatShopDateTime(ticket.created_at, locale),
     widthMm: ticket.ticket_width_mm === 58 ? 58 : 80,
     seller: { name: ticket.seller_name ?? workspace.organization.name, ice: ticket.seller_ice, ifNumber: ticket.seller_if, rc: ticket.seller_rc, tp: ticket.seller_tp, address: ticket.seller_address },
+    cashierName,
+    pricesIncludeTax: ticket.prices_include_tax !== false,
     customer: ticket.customer_name ? { name: ticket.customer_name, ice: ticket.customer_ice } : null,
     lines: (lines ?? []).map((line) => ({
       key: line.id,
@@ -43,10 +50,10 @@ export async function ShopPrint({ id, locale, paper }: { id: string; locale: Sho
     payments: (payments ?? []).map((payment) => ({ method: payment.method, amountCentimes: madToCentimes(payment.amount) })),
     changeCentimes: madToCentimes(ticket.change_amount),
   };
-  return <TicketDocument document={model} locale={locale} paper={paper} />;
+  return <TicketDocument document={model} locale={locale} paper={paper} autoPrint={autoPrint} />;
 }
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string; auto?: string }> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  return ShopPrint({ id, locale: query.lang === "ar" ? "ar" : "fr", paper: "thermal" });
+  return ShopPrint({ id, locale: query.lang === "ar" ? "ar" : "fr", paper: "thermal", autoPrint: query.auto === "1" });
 }
