@@ -39,7 +39,7 @@ export function GuidePage({ guide }: { guide: PublicGuide }) {
             <h1 id="guide-title" className={styles.title}>{guide.h1}</h1>
             <p className={styles.introduction}>{guide.introduction}</p>
             <div className={styles.actions}>
-              <Link href={guide.cta.href} className="marketing-button marketing-button-primary">{guide.cta.label} <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              <Link href={guide.cta.href} className={`marketing-button ${guide.cta.href === "/pro" ? "fx-pro-quote" : "marketing-button-primary"}`}>{guide.cta.label} <ArrowUpRight size={17} aria-hidden="true" /></Link>
             </div>
             <p className={styles.ctaNote}>{guide.cta.note}</p>
           </div>

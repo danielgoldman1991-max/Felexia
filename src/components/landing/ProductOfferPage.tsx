@@ -66,7 +66,7 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
                 <h1 id="offer-title" className={styles.title}>{content.title}</h1>
                 <p className={styles.introduction}>{content.introduction}</p>
                 <div className={styles.actions}>
-                  <a href={content.ctaHref} aria-describedby="offer-cta-note" className="marketing-button marketing-button-primary">
+                  <a href={content.ctaHref} aria-describedby="offer-cta-note" className={`marketing-button ${content.name === "PRO" ? "fx-pro-quote" : "marketing-button-primary"}`}>
                     {content.ctaLabel}<ArrowUpRight size={17} aria-hidden="true" />
                   </a>
                   <a href="#offer-features" className={styles.textLink}>Découvrir les usages<ArrowUpRight size={16} aria-hidden="true" /></a>
@@ -166,10 +166,10 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
         {content.name === "PRO" ? <div className="marketing-container"><ProGuideCta /></div> : null}
         <section className={styles.nextSection} aria-labelledby="offer-next-title">
           <div className="marketing-container">
-            <div className={styles.nextPanel}>
+            <div className={`${styles.nextPanel} fx-dark-zone`}>
               <div><h2 id="offer-next-title">{content.nextHeading}</h2><p>{content.nextDescription}</p></div>
               <div className={styles.nextActions}>
-                <a href={content.ctaHref} aria-describedby="offer-next-cta-note" className="marketing-button marketing-button-primary">{content.ctaLabel}<ArrowUpRight size={17} aria-hidden="true" /></a>
+                <a href={content.ctaHref} aria-describedby="offer-next-cta-note" className={`marketing-button ${content.name === "PRO" ? "fx-pro-quote" : "marketing-button-primary"}`}>{content.ctaLabel}<ArrowUpRight size={17} aria-hidden="true" /></a>
                 <p id="offer-next-cta-note">{content.ctaNote}</p>
               </div>
             </div>

@@ -24,6 +24,14 @@ function footerNewsletterVisible(): boolean {
   return box.top < window.innerHeight - 40 && box.bottom > 80;
 }
 
+/* The prompt never interrupts reading: it waits for the end of the article
+   (or the last part of the page when there is no article body). */
+function readingFinished(progress: number): boolean {
+  const article = document.querySelector("article[data-reading-body]");
+  if (article) return article.getBoundingClientRect().bottom <= window.innerHeight;
+  return progress >= 0.85;
+}
+
 function rememberDismissal() {
   try {
     localStorage.setItem(NEWSLETTER_PROMPT_KEY, JSON.stringify(promptRecord(Date.now())));
@@ -46,12 +54,13 @@ export function NewsletterPrompt() {
   const pathname = usePathname();
   const promptPage = Boolean(pathname && pathname !== "/" && isPublicSitePath(pathname));
   const [open, setOpen] = useState(false);
+  // Sur mobile, l’invitation s’ouvre repliée (titre + bouton) pour rester sous 25 % de l’écran.
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     if (!promptPage) return;
     let cancelled = false;
     let shown = false;
-    let armedByTime = false;
     const progress = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
       if (scrollable <= 80) return 0;
@@ -65,7 +74,7 @@ export function NewsletterPrompt() {
         return;
       }
       if (document.documentElement.dataset.guideDialogOpen === "true" || analyticsBlocking() || footerNewsletterVisible()) return;
-      if (!(armedByTime || progress() >= 0.5)) return;
+      if (!readingFinished(progress())) return;
       const signedIn = await visitorIsSignedIn();
       if (cancelled || signedIn) { shown = true; return; }
       if (document.documentElement.dataset.guideDialogOpen === "true" || analyticsBlocking() || footerNewsletterVisible()) return;
@@ -74,7 +83,7 @@ export function NewsletterPrompt() {
     };
     const onScroll = () => {
       if (footerNewsletterVisible()) { setOpen(false); shown = true; return; }
-      if (progress() >= 0.5) void canShow();
+      if (readingFinished(progress())) void canShow();
     };
     const onJoined = (event: Event) => {
       rememberDismissal();
@@ -82,14 +91,12 @@ export function NewsletterPrompt() {
       const source = (event as CustomEvent<{ source?: string }>).detail?.source;
       if (source !== "popup") setOpen(false);
     };
-    const timer = window.setTimeout(() => { armedByTime = true; void canShow(); }, 25_000);
     const retry = window.setInterval(() => { void canShow(); }, 5_000);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("felexia:newsletter-joined", onJoined);
     onScroll();
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
       window.clearInterval(retry);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("felexia:newsletter-joined", onJoined);
@@ -99,7 +106,7 @@ export function NewsletterPrompt() {
   if (!promptPage || !open) return null;
 
   return (
-    <aside className={styles.prompt} role="region" aria-label="Inscription à la lettre d’information">
+    <aside className={styles.prompt} data-expanded={expanded ? "true" : "false"} role="region" aria-label="Inscription à la lettre d’information">
       <div className={styles.promptHeader}>
         <div>
           <h2>Les actualités Felexia</h2>
@@ -107,7 +114,10 @@ export function NewsletterPrompt() {
         </div>
         <button type="button" className={styles.close} aria-label="Fermer" onClick={() => { rememberDismissal(); setOpen(false); }}>×</button>
       </div>
-      <NewsletterForm source="popup" compact />
+      <button type="button" className={styles.expand} aria-expanded={expanded} onClick={() => setExpanded(true)}>M’inscrire</button>
+      <div className={styles.promptBody}>
+        <NewsletterForm source="popup" compact />
+      </div>
     </aside>
   );
 }

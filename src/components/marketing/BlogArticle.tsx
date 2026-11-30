@@ -82,7 +82,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
         </header>
         <div className="marketing-container">
           <div className={styles.layout}>
-            <article className={styles.prose}>
+            <article className={styles.prose} data-reading-body>
               <section className={styles.essentials} aria-labelledby="essentiel-titre">
                 <h2 id="essentiel-titre">L’essentiel</h2>
                 <ul>
@@ -103,7 +103,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                 }
                 if (block.type === "table") {
                   return (
-                    <div key={index} className={styles.tableWrap}>
+                    <div key={index} className={styles.tableWrap} role="region" aria-label={block.caption} tabIndex={0}>
                       <table>
                         <caption>{block.caption}</caption>
                         <thead>

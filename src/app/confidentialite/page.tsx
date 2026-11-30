@@ -290,11 +290,11 @@ export default function ConfidentialitePage() {
           <LegalDataRow label="Dernière mise à jour" value={LEGAL_CONFIG.lastUpdated} />
         </LegalDataList>
         <LegalParagraph>
-          <Link href="/mentions-legales" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/mentions-legales" className="font-medium text-[#2454D8] hover:underline">
             Voir les mentions légales
           </Link>{" "}
           ·{" "}
-          <Link href="/conditions" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/conditions" className="font-medium text-[#2454D8] hover:underline">
             Conditions générales
           </Link>
         </LegalParagraph>

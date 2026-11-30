@@ -37,7 +37,7 @@ export function LandingMorocco() {
           <p className="text-sm font-semibold uppercase tracking-widest text-[#1E66D0]">
             Pensé pour le Maroc
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#0B2A5B] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
             Pensé pour votre activité au Maroc
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -54,7 +54,7 @@ export function LandingMorocco() {
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#38A3FF] to-[#1E66D0] shadow-md shadow-blue-600/20">
                 <item.icon className="h-6 w-6 text-white" />
               </span>
-              <h3 className="mt-5 text-lg font-bold text-[#0B2A5B]">{item.title}</h3>
+              <h3 className="mt-5 text-lg font-bold text-[#14213D]">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.description}</p>
             </div>
           ))}

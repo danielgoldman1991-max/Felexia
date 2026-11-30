@@ -39,7 +39,7 @@ export function LandingProofStrip() {
                 <item.icon className="h-5 w-5 text-[#0B63F6]" />
               </span>
               <div>
-                <p className="text-sm font-bold leading-snug text-[#061B3F]">{item.title}</p>
+                <p className="text-sm font-bold leading-snug text-[#0A0F1E]">{item.title}</p>
                 <p className="mt-1 text-sm leading-snug text-slate-500">{item.detail}</p>
               </div>
             </div>

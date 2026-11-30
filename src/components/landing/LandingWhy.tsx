@@ -56,7 +56,7 @@ export function LandingWhy() {
           <p className="text-sm font-semibold uppercase tracking-widest text-[#1E66D0]">
             Pourquoi FelexiaERP
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#0B2A5B] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
             Pensé pour les PME marocaines, efficace pour votre quotidien
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -74,7 +74,7 @@ export function LandingWhy() {
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#38A3FF] to-[#1E66D0] shadow-md shadow-blue-600/20 transition-transform group-hover:scale-105">
                 <point.icon className="h-6 w-6 text-white" />
               </span>
-              <h3 className="mt-5 text-lg font-bold text-[#0B2A5B]">{point.title}</h3>
+              <h3 className="mt-5 text-lg font-bold text-[#14213D]">{point.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{point.description}</p>
             </div>
           ))}

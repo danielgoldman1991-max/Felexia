@@ -1,7 +1,7 @@
 .page { background: #fff; color: #14213d; }
 .hero { padding: 28px 0 36px; background: linear-gradient(160deg, #f7f9fe 0%, #f5f7fb 55%, #fff 100%); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; color: #52627a; font-size: 13px; }
-.breadcrumb a { color: #52627a; text-decoration: none; }
+.breadcrumb a { display: inline-flex; min-height: 44px; align-items: center; color: #52627a; text-decoration: none; }
 .breadcrumb a:hover { color: #2454d8; }
 .breadcrumb [aria-current="page"] { color: #14213d; }
 .kicker { margin: 22px 0 0; color: #2454d8; font-size: 12px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
@@ -9,7 +9,7 @@
 .title { max-width: 920px; margin: 14px 0 0; color: #14213d; font-size: clamp(36px, 4.4vw, 60px); font-weight: 550; line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
 .lede { max-width: 680px; margin: 18px 0 0; color: #3d4e66; font-size: 18px; line-height: 1.7; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
-.filters a { display: inline-flex; min-height: 40px; align-items: center; padding: 8px 14px; border: 1px solid #d5deea; border-radius: 999px; background: #fff; color: #24344c; font-size: 13px; font-weight: 550; text-decoration: none; }
+.filters a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 14px; border: 1px solid #d5deea; border-radius: 999px; background: #fff; color: #24344c; font-size: 13px; font-weight: 550; text-decoration: none; }
 .filters a:hover { border-color: #2454d8; color: #2454d8; }
 .filters a[aria-current="page"] { border-color: #2454d8; background: #2454d8; color: #fff; }
 .section { padding: 28px 0 72px; }
@@ -21,8 +21,11 @@
 .excerpt { margin: 14px 0 0; color: #3d4e66; font-size: 16px; line-height: 1.7; }
 .meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 16px 0 0; padding: 0; list-style: none; color: #52627a; font-size: 13px; }
 .meta li { display: inline-flex; align-items: center; gap: 6px; }
-.pill { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: #e8efff; color: #1d4ed0; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-decoration: none; text-transform: uppercase; }
+.pill { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: #e8efff; color: #2454d8; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-decoration: none; text-transform: uppercase; }
 .pill:hover { background: #dce7ff; }
+/* Zone tactile de 44 px autour des étiquettes cliquables, sans changer leur taille visible. */
+a.pill { position: relative; }
+a.pill::after { position: absolute; inset: -8px 0; content: ""; }
 .media { display: block; overflow: hidden; border-radius: 18px; background: #f4f7fd; }
 .media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 22px 0 0; padding: 0; list-style: none; }
@@ -30,7 +33,7 @@
 .cardBody { display: flex; flex: 1; flex-direction: column; padding: 18px 18px 20px; }
 .card h2 { font-size: 22px; }
 .card .excerpt { flex: 1; font-size: 15px; }
-.textLink { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; color: #2454d8; font-size: 14px; font-weight: 600; text-decoration: none; }
+.textLink { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; margin-top: 6px; color: #2454d8; font-size: 14px; font-weight: 600; text-decoration: none; }
 .textLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .empty { margin: 28px 0 0; color: #3d4e66; font-size: 16px; line-height: 1.7; }
 .useful { margin-top: 56px; }
@@ -50,6 +53,9 @@
 .prose h3 { margin: 28px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; scroll-margin-top: 110px; }
 .prose p, .callout p { margin: 14px 0 0; color: #24344c; font-size: 17px; line-height: 1.75; }
 .prose a, .callout a, .sources a, .example a { color: #2454d8; text-underline-offset: 3px; }
+/* Liens dans le texte : soulignés (repérables sans la couleur), cartes et boutons exclus. */
+:is(.prose, .callout, .sources, .example) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; }
+:is(.prose, .callout, .sources, .example) a:not([class]):hover { color: #14213d; text-decoration-thickness: 2px; }
 .prose ul { display: grid; gap: 8px; margin: 14px 0 0; padding-left: 1.1em; color: #24344c; }
 .figure { margin: 22px 0 0; }
 .figure img { display: block; width: 100%; height: auto; border: 1px solid #e1e8f2; border-radius: 16px; background: #fff; }
@@ -57,23 +63,35 @@
 .guidePdf { margin-top: 36px; padding: 20px; border: 1px solid #e1e8f2; border-radius: 18px; background: #f7f9fd; }
 .guidePdf h2 { margin-top: 0; font-size: 22px; }
 .prose li { line-height: 1.65; }
+/* Encart d’essai sur fond Marine : le texte garde sa couleur claire même dans .prose (12,9:1). */
+.cta p, .prose .cta p { color: #e2e8f0; }
 .essentials { margin: 0 0 8px; padding: 22px 22px 18px; border-radius: 18px; background: #f3f7ff; border: 1px solid #d9e4fb; }
 .essentials h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 .essentials ul { margin-top: 12px; }
 .toc { position: sticky; top: 104px; padding: 16px; border: 1px solid #e1e8f2; border-radius: 16px; background: #fff; }
 .toc p { margin: 0; color: #52627a; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .toc ol { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.toc a { color: #24344c; font-size: 14px; line-height: 1.45; text-decoration: none; }
+.toc a { display: block; color: #24344c; font-size: 14px; line-height: 1.45; text-decoration: none; }
 .toc a:hover { color: #2454d8; }
 .toc li[data-level="3"] a { padding-left: 12px; color: #52627a; font-size: 13px; }
 .tocMobile { display: none; margin-top: 22px; border: 1px solid #e1e8f2; border-radius: 14px; background: #fff; }
 .tocMobile summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; padding: 12px 16px; font-weight: 650; cursor: pointer; }
 .tocMobile .toc { position: static; border: 0; padding-top: 0; }
-.tableWrap { margin-top: 18px; overflow-x: auto; border: 1px solid #e1e8f2; border-radius: 16px; }
+.tableWrap {
+  margin-top: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #e1e8f2; border-radius: 16px;
+  /* Indice de défilement : ombres internes qui n’apparaissent que du côté où il reste du contenu. */
+  background:
+    linear-gradient(to right, #fff 30%, #fff0) left center / 48px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, #fff0) right center / 48px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, #14213d38, #14213d00) left center / 18px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, #14213d38, #14213d00) right center / 18px 100% no-repeat scroll,
+    #fff;
+}
+.tableWrap:focus-visible { outline: 2px solid #2454d8; outline-offset: 3px; }
 .tableWrap table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .tableWrap caption { padding: 14px 16px 0; color: #14213d; font-size: 15px; font-weight: 650; text-align: left; }
 .tableWrap th, .tableWrap td { padding: 12px 16px; border-top: 1px solid #e7edf5; text-align: left; vertical-align: top; font-size: 14px; line-height: 1.55; }
-.tableWrap th { background: #f6f8fc; color: #52627a; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.tableWrap th { background: #14213d08; color: #52627a; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .checklist, .example, .callout { margin-top: 18px; padding: 20px 22px; border-radius: 16px; }
 .checklist { background: #eaf7f2; border: 1px solid #e2e8f0; }
 .checklist h3, .example h3, .callout h3 { margin: 0; font-size: 18px; }
@@ -116,6 +134,8 @@
   .relatedGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tocDesktop { display: none; }
   .tocMobile { display: block; }
+  .tocMobile .toc ol { gap: 0; }
+  .tocMobile .toc a { display: flex; min-height: 44px; align-items: center; }
   .cta { padding: 28px 22px; }
 }
 @media (max-width: 720px) {

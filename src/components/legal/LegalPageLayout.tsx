@@ -25,7 +25,7 @@ export function LegalSection({
 }) {
   return (
     <section id={id} className="scroll-mt-28">
-      <h2 className="mt-12 text-xl font-bold tracking-tight text-[#0B2A5B]">{title}</h2>
+      <h2 className="mt-12 text-xl font-bold tracking-tight text-[#14213D]">{title}</h2>
       <div className="mt-4 space-y-4">{children}</div>
     </section>
   );
@@ -55,7 +55,7 @@ export function LegalList({ items }: { items: ReactNode[] }) {
     <ul className="space-y-2">
       {items.map((item, index) => (
         <li key={index} className="flex gap-2.5 text-[15px] leading-7 text-slate-600">
-          <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1456B8]" />
+          <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#2454D8]" />
           <span>{item}</span>
         </li>
       ))}
@@ -114,7 +114,7 @@ function LegalToc({ toc }: { toc: LegalTocItem[] }) {
           <li key={item.id}>
             <a
               href={`#${item.id}`}
-              className="block py-1 text-sm leading-6 text-slate-600 transition-colors hover:text-[#1456B8]"
+              className="block py-1 text-sm leading-6 text-slate-600 transition-colors hover:text-[#2454D8]"
             >
               {item.title}
             </a>
@@ -151,7 +151,7 @@ export function LegalPageLayout({
           </div>
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0B2A5B]"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#14213D]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Retour à l&apos;accueil</span>
@@ -163,7 +163,7 @@ export function LegalPageLayout({
       <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
           <article>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0B2A5B] sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
               {title}
             </h1>
             <div className="mt-4 space-y-4 text-[15px] leading-7 text-slate-600">{intro}</div>
@@ -206,18 +206,18 @@ export function LegalPageLayout({
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm text-slate-600 transition-colors hover:text-[#1456B8]"
+                  className="text-sm text-slate-600 transition-colors hover:text-[#2454D8]"
                 >
                   {link.label}
                 </Link>
               ))}
               <Link
                 href="/"
-                className="text-sm text-slate-600 transition-colors hover:text-[#1456B8]"
+                className="text-sm text-slate-600 transition-colors hover:text-[#2454D8]"
               >
                 Retour à l&apos;accueil
               </Link>
-              <AnalyticsSettingsButton className="text-sm text-slate-600 underline underline-offset-4 hover:text-[#1456B8]" />
+              <AnalyticsSettingsButton className="text-sm text-slate-600 underline underline-offset-4 hover:text-[#2454D8]" />
             </nav>
           </div>
           <div className="mt-6 flex flex-col gap-2 border-t border-slate-100 pt-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
@@ -229,7 +229,7 @@ export function LegalPageLayout({
               href="https://www.instagram.com/felexiaerp/"
               target="_blank"
               rel="me noopener noreferrer"
-              className="text-slate-600 transition-colors hover:text-[#1456B8]"
+              className="text-slate-600 transition-colors hover:text-[#2454D8]"
             >
               Instagram
             </a>
@@ -238,14 +238,14 @@ export function LegalPageLayout({
               target="_blank"
               rel="noopener noreferrer"
               aria-label="FelexiaERP sur LinkedIn (nouvel onglet)"
-              className="text-slate-600 transition-colors hover:text-[#1456B8]"
+              className="text-slate-600 transition-colors hover:text-[#2454D8]"
             >
               LinkedIn
             </a>
             {/* TODO(owner): add the official Facebook URL when it exists. Do not invent a profile. */}
             <a
               href={`mailto:${LEGAL_CONFIG.legalEmail}`}
-              className="inline-flex items-center gap-1.5 text-slate-600 transition-colors hover:text-[#1456B8]"
+              className="inline-flex items-center gap-1.5 text-slate-600 transition-colors hover:text-[#2454D8]"
             >
               <Mail className="h-3.5 w-3.5" />
               {LEGAL_CONFIG.legalEmail}

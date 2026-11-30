@@ -21,7 +21,7 @@ export function LandingComparison() {
           <p className="text-sm font-semibold uppercase tracking-widest text-[#1E66D0]">
             Comparatif
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#0B2A5B] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
             L&apos;Excel a ses limites, pas FelexiaERP
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -57,7 +57,7 @@ export function LandingComparison() {
                 )}
                 {row.excel === true ? "Oui" : row.excel === "Bricolées" ? "Bricolées" : "Non"}
               </p>
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#0B2A5B]">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#14213D]">
                 <Check className="h-4 w-4 text-emerald-500" />
                 Oui
               </p>
