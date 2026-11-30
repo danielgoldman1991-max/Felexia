@@ -8,6 +8,7 @@ import "./landing-header-overlay.css";
 
 const navLinks = [
   { href: "/#essentiel", label: "ESSENTIEL" },
+  { href: "/logiciel-facturation-maroc", label: "Facturation" },
   { href: "/#pro", label: "ERP PRO" },
   { href: "/pricing", label: "Tarifs" },
   { href: "/guides", label: "Guides" },
@@ -16,6 +17,7 @@ const navLinks = [
 
 const homepageLinks = [
   { href: "/#essentiel", label: "Le produit" },
+  { href: "/logiciel-facturation-maroc", label: "Facturation" },
   { href: "/#pro", label: "ERP PRO" },
   { href: "/#pricing", label: "Les offres" },
   { href: "/guides", label: "Guides" },

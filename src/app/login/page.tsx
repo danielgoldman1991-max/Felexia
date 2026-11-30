@@ -55,10 +55,10 @@ export default async function LoginPage({
           {isRegisterMode ? (
             <>
               <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Créez votre compte administrateur
+                Essai gratuit 15 jours
               </h1>
               <p className="mt-3 text-base text-slate-500">
-                Votre email servira de login pour accéder à FelexiaERP.
+                Un e-mail et un mot de passe suffisent, sans carte bancaire. Le nom de votre entreprise, l’ICE et le téléphone se complètent à l’étape suivante.
               </p>
             </>
           ) : (

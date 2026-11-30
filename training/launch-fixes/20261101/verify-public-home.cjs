@@ -13,7 +13,8 @@ vm.runInNewContext(output,{module:state,exports:state.exports,require(name){
  if(name==='next/server')return require(name);
  if(name==='@supabase/ssr')return{createServerClient(){touched++;throw new Error('Auth provider unavailable');}};
  if(name==='@/lib/env')return{getEnv(){touched++;throw new Error('Public home must not require Auth configuration');}};
- if(name==='@shop/core'||name.startsWith('@/'))return{};
+ if(name.startsWith('@/'))return{};
+ if(name==='@shop/core')return require(name);
  throw new Error('Unexpected dependency '+name);
 }});
 async function run(){

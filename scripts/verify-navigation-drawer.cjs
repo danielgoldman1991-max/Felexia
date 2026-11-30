@@ -83,6 +83,7 @@ function mount({ mobileOpen = true, desktop = false, rootOverflow = "", bodyOver
     "@/lib/utils": { cn: (...parts) => parts.filter(Boolean).join(" "), initials: () => "QA" },
     "@/lib/auth/roles": { getRoleLabel: () => "Utilisateur" },
     "@/lib/auth/operator-access": { isOperatorRole: () => false },
+    // Present on main (Felexia Shop). The harness does not resolve tsconfig paths.
     "@shop/core": { isShopCashierRole: () => false },
   };
   const exported = {};

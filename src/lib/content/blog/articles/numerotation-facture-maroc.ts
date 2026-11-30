@@ -106,7 +106,7 @@ const article: BlogArticle = {
       title: "Avec Felexia",
       paragraphs: [[
         "Dans ESSENTIEL, vous établissez les factures de vente et les avoirs. La numérotation se configure pour apparaître sur le PDF, avec le logo, les coordonnées et l’ICE renseignés. L’avoir reste un autre document : il corrige une facture déjà émise sans effacer le lien avec la pièce d’origine. Le détail est sur ",
-        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation au Maroc" },
+        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation en ligne pour PME" },
         ".",
       ], [
         "Après activation par l’administrateur, le PDF, le XML et l’archivage couvrent les factures et les avoirs clients. Felexia est prêt pour la facture électronique : le logiciel produit des factures en PDF et en XML et les archive. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Les fonctions seront mises à jour à la publication des textes. Le parcours est sur ",
