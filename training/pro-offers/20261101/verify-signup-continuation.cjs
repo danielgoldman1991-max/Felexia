@@ -102,7 +102,7 @@ function find(node, predicate) {
 async function submitRegistration(withSession, next = target) {
   state.signupSession = withSession;
   const tree = register.RegisterAdminForm({ nextPath: next });
-  await tree.props.onSubmit({ preventDefault() {}, currentTarget: { firstName: "QA", lastName: "Synthétique", email: "qa@example.test", password: "fixture-password", confirmPassword: "fixture-password" } });
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: { email: "qa@example.test", password: "fixture-password" } });
 }
 async function main() {
   reset(); const setup = continuation.getCompanyOnboardingPath(target);

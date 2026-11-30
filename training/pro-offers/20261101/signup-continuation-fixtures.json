@@ -1,6 +1,6 @@
 {
   "success": true,
-  "checks": 54,
+  "checks": 56,
   "scope": "Real auth/onboarding modules; synthetic Supabase/React/router only, no environment/network/email/company/payment",
   "results": [
     "Offer and annual cadence encoded through company setup",
@@ -44,7 +44,9 @@
     "Email confirmation callback preserves PRO company continuation",
     "Client signup session and confirmation-required flows keep destination",
     "Account signup cannot create a company, paid subscription or PRO trial",
-    "Google OAuth redirect retains chosen plan/cadence",
+    "Google login navigates to the same-origin server start route",
+    "Google OAuth server start retains chosen plan/cadence",
+    "Google OAuth server start retains registration mode",
     "OAuth callback without company wraps destination for setup",
     "Email confirmation callback retains nested continuation without double wrapping",
     "Cancelled OAuth retains offer on retry login",
