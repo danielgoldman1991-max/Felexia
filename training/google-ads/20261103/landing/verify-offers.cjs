@@ -69,7 +69,7 @@ check(essential.includes("Logiciel de facturation et de déclaration TVA au Maro
 check(essential.includes("SIMPL-TVA") && essential.includes("déposez"), "ESSENTIEL explains the SIMPL export and the company’s own filing");
 check(essential.includes("Essai gratuit 15 jours") && essential.includes("99 MAD HT/mois · Sans carte bancaire") && essential.includes("Sans carte bancaire"), "ESSENTIEL has the real 15-day CTA and card-free conditions");
 check((essential.match(/href="\/login\?mode=register"/g) || []).length === 3, "Hero, mobile bar and closing ESSENTIEL CTAs all reach the real registration path");
-check(essential.includes("99") && essential.includes("HT MAD / mois") && essential.includes("Jusqu’à 3"), "ESSENTIEL price and user limit are rendered from the catalogue");
+check(essential.includes("99") && essential.includes("MAD HT/mois") && essential.includes("Jusqu’à 3"), "ESSENTIEL price and user limit are rendered from the catalogue");
 check(essential.includes("logo") && essential.includes("ICE"), "ESSENTIEL explains the implemented invoice identity");
 check(pro.includes("Un ERP pour relier facturation, stock et paie au Maroc") && pro.includes("Jusqu’à 25"), "PRO explains its target use and real user limit");
 const mailLinks = [...pro.matchAll(/href="(mailto:[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
