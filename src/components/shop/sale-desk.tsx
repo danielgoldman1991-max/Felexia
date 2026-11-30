@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  barcodesMatch,
   dropOfflineSale,
   formatCentimes,
   mergeOfflineQueue,
@@ -19,9 +20,11 @@ import {
   type ShopParty,
   type ShopTicketPayload,
 } from "@shop/core";
-import type { DeskCustomer, DeskProduct } from "@/lib/shop/queries";
+import type { DeskCustomer, DeskProduct, ShopRate } from "@/lib/shop/queries";
+import { createScannedProduct } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { TicketDocument } from "@/components/shop/ticket-document";
+import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
 type CartLine = ShopLineDraft;
 
@@ -47,6 +50,7 @@ export function SaleDesk({
   seller,
   pricesIncludeTax,
   width,
+  rates = [{ name: "20 %", rate: 20 }, { name: "10 %", rate: 10 }, { name: "Exonéré", rate: 0 }],
   onCheckout,
   preview = false,
 }: {
@@ -56,6 +60,7 @@ export function SaleDesk({
   seller: ShopParty;
   pricesIncludeTax: boolean;
   width: 58 | 80;
+  rates?: ShopRate[];
   onCheckout: (payload: ShopTicketPayload) => Promise<ShopCheckoutResult>;
   preview?: boolean;
 }) {
@@ -71,14 +76,17 @@ export function SaleDesk({
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
   const [document, setDocument] = useState<ShopDocumentModel | null>(null);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [catalog, setCatalog] = useState(products);
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftPrice, setDraftPrice] = useState("");
+  const [draftTax, setDraftTax] = useState(rates[0]?.rate ?? 20);
   const checkoutRef = useRef(onCheckout);
   useEffect(() => {
     checkoutRef.current = onCheckout;
   }, [onCheckout]);
   const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: Number(discount.replace(",", ".")) || 0 }), [lines, pricesIncludeTax, discount]);
-  const visible = products.filter((product) => {
+  const visible = catalog.filter((product) => {
     const needle = query.trim().toLowerCase();
     if (!needle) return true;
     return [product.name, product.sku, product.barcode].some((value) => value?.toLowerCase().includes(needle));
@@ -124,37 +132,50 @@ export function SaleDesk({
       }];
     });
     setQuery("");
-    setCartOpen(true);
   }
 
   function addCode(raw: string) {
-    const code = normalizeScannerCode(raw).toLowerCase();
-    const product = products.find((item) => item.barcode?.toLowerCase() === code || item.sku?.toLowerCase() === code);
-    if (product) addProduct(product);
-    else setMessage(t(locale, "sale.empty"));
-  }
-
-  async function openCamera() {
-    const Detector = (window as Window & { BarcodeDetector?: new (options?: { formats?: string[] }) => { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
-    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      setCameraError(t(locale, "sale.cameraMissing"));
+    const code = normalizeScannerCode(raw);
+    const product = catalog.find((item) => barcodesMatch(item.barcode, code) || barcodesMatch(item.sku, code));
+    if (product) {
+      addProduct(product);
+      setMessage(`${t(locale, "sale.added")} · ${product.name}`);
       return;
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
-      videoRef.current.classList.remove("hidden");
+    setUnknownCode(code);
+    setDraftName("");
+    setDraftPrice("");
+    setDraftTax(rates[0]?.rate ?? 20);
+  }
+
+  async function saveUnknown() {
+    if (!unknownCode) return;
+    const price = parseMad(draftPrice);
+    if (!draftName.trim() || price == null) return;
+    if (preview) {
+      const local: DeskProduct = {
+        key: unknownCode, productId: unknownCode, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
+        unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, trackStock: false, stockMilli: 0, low: false,
+      };
+      setCatalog((current) => [...current, local]);
+      addProduct(local);
+      setUnknownCode(null);
+      setMessage(`${t(locale, "sale.added")} · ${local.name}`);
+      return;
     }
-    const detector = new Detector({ formats: ["ean_13", "ean_8", "code_128", "qr_code"] });
-    const timer = window.setInterval(async () => {
-      if (!videoRef.current) return;
-      const codes = await detector.detect(videoRef.current).catch(() => []);
-      if (codes[0]?.rawValue) {
-        window.clearInterval(timer);
-        stream.getTracks().forEach((track) => track.stop());
-        addCode(codes[0].rawValue);
-      }
-    }, 500);
+    const result = await createScannedProduct({ name: draftName.trim(), barcode: unknownCode, price: draftPrice, taxRate: draftTax, pricesIncludeTax });
+    if (!result.ok || !result.id) {
+      setMessage(result.error ?? "");
+      return;
+    }
+    const created: DeskProduct = {
+      key: result.id, productId: result.id, variantId: null, name: draftName.trim(), sku: null, barcode: unknownCode,
+      unit: null, priceCentimes: price, costCentimes: 0, taxRate: draftTax, trackStock: false, stockMilli: 0, low: false,
+    };
+    setCatalog((current) => [...current, created]);
+    addProduct(created);
+    setUnknownCode(null);
+    setMessage(`${t(locale, "sale.added")} · ${created.name}`);
   }
 
   async function submit(status: ShopTicketPayload["status"]) {
@@ -228,12 +249,9 @@ export function SaleDesk({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <section className="space-y-3">
-        <div className="flex gap-2">
-          <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" autoFocus />
-          <button type="button" className="h-12 shrink-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold" onClick={() => void openCamera()}>{t(locale, "sale.camera")}</button>
-        </div>
-        {cameraError ? <p className="text-sm text-[var(--muted)]">{cameraError}</p> : null}
-        <video ref={videoRef} className="hidden" autoPlay muted playsInline />
+        <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} />
+        {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
+        <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visible.map((product) => (
             <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
@@ -297,7 +315,22 @@ export function SaleDesk({
         </div>
         <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t(locale, "app.fiscal")}</p>
       </aside>
-      <button type="button" className="fixed inset-x-4 bottom-4 z-20 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] lg:hidden" onClick={() => setCartOpen(true)}>{t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
+      <button type="button" className="fixed inset-x-4 bottom-4 z-20 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] lg:hidden" onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
+      {unknownCode ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="unknown-code">
+          <form className="w-full max-w-md space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); void saveUnknown(); }}>
+            <h2 id="unknown-code" className="text-lg font-semibold">{t(locale, "sale.unknown")}</h2>
+            <p className="font-mono text-sm">{unknownCode}</p>
+            <label className="block text-sm">{t(locale, "product.name")}<input required value={draftName} onChange={(event) => setDraftName(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
+            <label className="block text-sm">{t(locale, "product.price")}<input required inputMode="decimal" value={draftPrice} onChange={(event) => setDraftPrice(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
+            <label className="block text-sm">{t(locale, "product.tax")}<select value={draftTax} onChange={(event) => setDraftTax(Number(event.target.value))} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
+            <div className="flex gap-2">
+              <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setUnknownCode(null)}>{t(locale, "common.back")}</button>
+              <button type="submit" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]">{t(locale, "sale.createNow")}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
       {document ? <div className="lg:col-span-2"><TicketDocument document={document} locale={locale} paper={document.kind === "invoice" ? "a4" : "thermal"} /></div> : null}
     </div>
   );

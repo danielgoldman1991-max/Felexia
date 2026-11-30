@@ -49,9 +49,23 @@ export async function checkoutShopTicket(payload: ShopTicketPayload): Promise<Sh
   return { ...result, ok: true };
 }
 
-export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  const { workspace, error } = await ownerWorkspace();
+export async function createScannedProduct(input: { name: string; barcode: string; price: string; taxRate: number; pricesIncludeTax: boolean }): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const { workspace, error } = await sellerWorkspace();
   if (error) return { ok: false, error };
+  const form = new FormData();
+  form.set("name", input.name);
+  form.set("barcode", input.barcode);
+  form.set("price", input.price);
+  form.set("tax", String(input.taxRate));
+  form.set("pricesIncludeTax", input.pricesIncludeTax ? "1" : "0");
+  form.set("stock", "0");
+  form.set("min", "0");
+  form.set("cost", "0");
+  const created = await insertShopProduct(workspace, form);
+  return created;
+}
+
+async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireActiveWorkspace>>, formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
   const name = String(formData.get("name") ?? "").trim();
   const price = parseMad(String(formData.get("price") ?? ""));
   const cost = parseMad(String(formData.get("cost") ?? "0")) ?? 0;
@@ -84,6 +98,7 @@ export async function createShopProduct(formData: FormData): Promise<{ ok: boole
     created_by: workspace.userId,
   }).select("id").single();
   if (insertError || !created) return failure(insertError, "Le produit n'a pas été créé.");
+  const createdId = created.id;
   const variant = String(formData.get("variant") ?? "").trim();
   if (variant) {
     const { error: variantError } = await supabase.rpc("shop_save_variant", {
@@ -104,7 +119,13 @@ export async function createShopProduct(formData: FormData): Promise<{ ok: boole
     if (stockError) return failure(stockError, "Le stock initial n'a pas été enregistré.");
   }
   revalidatePath("/boutique/produits");
-  return { ok: true };
+  return { ok: true, id: createdId };
+}
+
+export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  return insertShopProduct(workspace, formData);
 }
 
 export async function importShopProducts(csv: string, pricesIncludeTax: boolean): Promise<{ ok: boolean; error?: string; count?: number }> {

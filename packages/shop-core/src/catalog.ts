@@ -103,6 +103,15 @@ export function normalizeScannerCode(input: string): string {
   return input.replace(/[\r\n\t]/g, "").trim();
 }
 
+/** EAN-13 and UPC-A often differ only by a leading zero. */
+export function barcodesMatch(stored: string | null | undefined, scanned: string): boolean {
+  const left = normalizeScannerCode(stored ?? "").toLowerCase();
+  const right = normalizeScannerCode(scanned).toLowerCase();
+  if (!left || !right) return false;
+  if (left === right) return true;
+  return left.replace(/^0+/, "") === right.replace(/^0+/, "");
+}
+
 export type OfflineSale = { clientKey: string; payload: unknown; createdAt: string };
 
 export function mergeOfflineQueue(queue: OfflineSale[], next: OfflineSale): OfflineSale[] {

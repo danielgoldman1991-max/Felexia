@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   amountInWords,
+  barcodesMatch,
   bestSellers,
   closeDrawer,
   creditBalance,
@@ -114,6 +115,9 @@ assert.equal(isShopCashierRole("caissier"), true);
 assert.equal(isCashierPathAllowed("/boutique/tickets", "POST"), true);
 assert.equal(isCashierPathAllowed("/boutique/parametres"), false);
 assert.equal(isCashierPathAllowed("/comptabilite"), false);
+assert.equal(barcodesMatch("012345678905", "12345678905"), true);
+assert.equal(barcodesMatch("6111234567890", "6111234567890"), true);
+assert.equal(barcodesMatch("6111234567890", "999"), false);
 assert.deepEqual(Object.keys(shopDictionaries.fr).sort(), Object.keys(shopDictionaries.ar).sort());
 
 console.log("Felexia Shop : prix, crédit, clôture, import, file hors ligne, ESC/POS et FR/AR vérifiés.");

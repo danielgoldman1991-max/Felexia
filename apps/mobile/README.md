@@ -23,7 +23,7 @@ npx expo start
 
 Sans ces variables, l'écran de vente s'ouvre avec deux articles fictifs pour vérifier le calcul. Avec elles, la connexion e-mail et la lecture des produits passent par le même Supabase. La migration `156_felexia_shop.sql` doit être appliquée avant d'enregistrer un ticket.
 
-La caméra utilise `expo-camera` (Expo Go suffit). L'impression prépare les octets ESC/POS ; l'envoi Bluetooth demande un development build, pas Expo Go.
+La caméra s'ouvre avec l'écran de vente et reste active : EAN-13, EAN-8, UPC, Code 128 et QR. Chaque lecture ajoute l'article ou augmente la quantité. Un code inconnu ouvre une fiche préremplie. `expo-camera` suffit dans Expo Go. L'impression prépare les octets ESC/POS ; l'envoi Bluetooth demande un development build, pas Expo Go.
 
 ## Comptes et signature (phase 2, ne pas publier depuis cette branche)
 

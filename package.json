@@ -36,6 +36,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.3",
+    "@zxing/browser": "^0.1.5",
     "ai": "^7.0.159",
     "bidi-js": "1.1.0",
     "htmlparser2": "12.0.0",

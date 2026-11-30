@@ -15,6 +15,7 @@ export default async function ShopRegisterPage() {
         seller={data.seller}
         pricesIncludeTax={data.pricesIncludeTax}
         width={data.width}
+        rates={data.rates}
         onCheckout={checkoutShopTicket}
       />
     </>
