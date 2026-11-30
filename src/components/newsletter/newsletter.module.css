@@ -124,3 +124,7 @@
 .status a { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; }
 .note { margin: 0; color: #52627a; font-size: 13px; line-height: 1.5; }
 .note a { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 4px; padding: 0; border: 0; color: #14213d; font-size: 13px; font-weight: 600; }
+.choice legend { width: 100%; margin-bottom: 6px; padding: 0; }
+.choice label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.choice input { width: 18px; height: 18px; margin: 0; accent-color: #2454d8; }

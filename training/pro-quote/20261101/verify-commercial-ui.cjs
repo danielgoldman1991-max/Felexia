@@ -88,8 +88,8 @@ function main() {
     });
     const card = quoteCard(html);
     check(label + ': quote label and CTA visible', card.includes('Sur devis') && card.includes('Demander un devis PRO'));
-    check(label + ': quote request is independent of Stripe', card.includes('href="mailto:') && !card.includes('disabled=""'));
-    check(label + ': company is retained in quote draft', card.includes('fixture-company'));
+    check(label + ': quote request is independent of Stripe', card.includes('href="/pro#demande-devis"') && !card.includes('disabled=""'));
+    check(label + ': no e-mail draft for the PRO quote', !card.includes('href="mailto:'));
     check(label + ': PRO amount and cadence absent', !card.includes('MAD') && !card.includes('/ mois') && !card.includes('/ an') && !card.includes('2 mois offerts'));
     check(label + ': selected PRO banner asks for a quote', html.includes('PRO est proposé uniquement sur devis. Présentez-nous votre activité'));
     noProPrice(label, html);
@@ -117,8 +117,12 @@ function main() {
   const conditions = render('src/app/conditions/page.tsx', 'default');
   check('Terms describe quote-only PRO', conditions.includes('proposée uniquement sur devis') && conditions.includes('devis accepté'));
   noProPrice('Terms', conditions);
-  const requestHref = load('src/lib/subscriptions/quote-contact.ts').getProQuoteHref({ organizationName: 'A&B', organizationId: 'fixture-company' });
-  check('Quote draft encodes company details without sending', requestHref.startsWith('mailto:contact@felexia.pro?') && decodeURIComponent(requestHref).includes('Entreprise : A&B') && decodeURIComponent(requestHref).includes('Identifiant entreprise : fixture-company'));
+  const quoteContact = load('src/lib/subscriptions/quote-contact.ts');
+  const requestHref = quoteContact.getProQuoteHref({ organizationName: 'A&B', organizationId: 'fixture-company' });
+  check('Quote link opens the connected form with the company prefilled', requestHref === '/pro?entreprise=A%26B#demande-devis');
+  check('Quote link without company opens the form', quoteContact.getProQuoteHref() === '/pro#demande-devis');
+  const fallbackHref = quoteContact.getProQuoteMailtoHref({ organizationName: 'A&B', organizationId: 'fixture-company' });
+  check('E-mail fallback still encodes company details without sending', fallbackHref.startsWith('mailto:contact@felexia.pro?') && decodeURIComponent(fallbackHref).includes('Entreprise : A&B') && decodeURIComponent(fallbackHref).includes('Identifiant entreprise : fixture-company'));
   fs.writeFileSync(path.join(__dirname, 'commercial-ui-fixtures.json'), JSON.stringify({ success: true, assertions: results.length, scope: 'Real marketing, subscription and dashboard components rendered with React SSR; only Next Link, branding and noncommercial journey boundaries modeled; zero network or credentials', results }, null, 2) + '\n');
   console.log(JSON.stringify({ success: true, assertions: results.length }));
 }
