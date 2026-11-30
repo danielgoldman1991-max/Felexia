@@ -121,3 +121,93 @@ export function mergeOfflineQueue(queue: OfflineSale[], next: OfflineSale): Offl
 export function dropOfflineSale(queue: OfflineSale[], clientKey: string): OfflineSale[] {
   return queue.filter((item) => item.clientKey !== clientKey);
 }
+
+/** Recover a product VAT rate from its stored prices when no tax row is linked. A missing link must not become the first configured rate. */
+export function inferProductTaxRate(ht: number, ttc: number, candidates: number[]): number {
+  const options = candidates.filter((rate) => Number.isFinite(rate) && rate >= 0 && rate <= 100);
+  if (!(ht > 0) || !(ttc >= ht)) return options.includes(0) ? 0 : 0;
+  const raw = ((ttc - ht) / ht) * 100;
+  if (!Number.isFinite(raw) || raw < 0.05) return options.includes(0) ? 0 : 0;
+  if (options.length === 0) return Math.round(raw * 100) / 100;
+  let best = options[0] ?? 0;
+  let distance = Math.abs(best - raw);
+  for (const rate of options) {
+    const gap = Math.abs(rate - raw);
+    if (gap < distance) {
+      best = rate;
+      distance = gap;
+    }
+  }
+  return distance <= 0.75 ? best : Math.round(raw * 100) / 100;
+}
+
+export function productInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const source = parts.length > 1 ? parts.slice(0, 2) : parts;
+  const letters = source.map((part) => part[0] ?? "").join("");
+  return letters.toLocaleUpperCase("fr-MA") || "?";
+}
+
+export function productTileHue(name: string): number {
+  return [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+}
+
+const SHOP_IMAGE_PATH = /^organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|jpeg|png|webp)$/i;
+
+export function isShopProductImagePath(organizationId: string, path: string): boolean {
+  const match = SHOP_IMAGE_PATH.exec(path);
+  return Boolean(match && match[1] === organizationId);
+}
+
+export const SHOP_PRODUCT_IMAGE_BUCKET = "shop-product-images";
+
+function storageOrigin(supabaseUrl: string): string | null {
+  try {
+    const url = new URL(supabaseUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.username || url.password || url.search || url.hash) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function shopImageObjectPath(path: string, organizationId?: string | null, productId?: string | null): string | null {
+  const clean = path.split("?")[0]?.split("#")[0] ?? "";
+  const match = SHOP_IMAGE_PATH.exec(clean);
+  if (!match) return null;
+  if (organizationId && match[1].toLowerCase() !== organizationId.toLowerCase()) return null;
+  if (productId && match[2].toLowerCase() !== productId.toLowerCase()) return null;
+  return `organizations/${match[1]}/${match[2]}.${match[3].toLowerCase()}`;
+}
+
+/** Build a public Storage URL for a shop photo. A stored URL is used only when it belongs to this project and this bucket. */
+export function shopProductImageUrl(input: {
+  supabaseUrl: string;
+  organizationId?: string | null;
+  productId?: string | null;
+  path?: string | null;
+  storedUrl?: string | null;
+}): string | null {
+  const origin = storageOrigin(input.supabaseUrl);
+  if (!origin) return null;
+  const prefix = `${origin}/storage/v1/object/public/${SHOP_PRODUCT_IMAGE_BUCKET}/`;
+  let objectPath = input.path ? shopImageObjectPath(input.path, input.organizationId, input.productId) : null;
+  if (!objectPath && input.storedUrl?.startsWith(prefix)) {
+    let remainder = input.storedUrl.slice(prefix.length);
+    try { remainder = decodeURIComponent(remainder); } catch { return null; }
+    objectPath = shopImageObjectPath(remainder, input.organizationId, input.productId);
+  }
+  return objectPath ? `${prefix}${objectPath}` : null;
+}
+
+export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | null {
+  if (message.includes("SHOP_SESSION")) return "close.noSession";
+  if (message.includes("SHOP_CREDIT_LIMIT")) return "sale.limit";
+  if (message.includes("SHOP_STOCK_SHORT")) return "sale.stock";
+  if (message.includes("SHOP_CREDIT_CUSTOMER")) return "sale.needCustomer";
+  if (message.includes("SHOP_PAYMENT_SHORT")) return "sale.short";
+  if (message.includes("SHOP_PAYMENT_OVER") || message.includes("SHOP_CREDIT_OVER")) return "sale.over";
+  if (/schema cache|PGRST205|could not find the function/i.test(message)) return "common.migration";
+  return null;
+}

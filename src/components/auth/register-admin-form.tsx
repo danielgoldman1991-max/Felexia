@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { getAppUrl } from "@/lib/app-url";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { getCompanyOnboardingPath } from "@/lib/auth/onboarding-continuation";
 import { rememberTrialConversion } from "@/lib/analytics/google-ads";
+import { mapSignupAuthError } from "@/lib/auth/signup-errors";
 
 function Field({ icon: Icon, children, error, id, label }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; error?: string; id: string; label: string }) {
   return (
@@ -28,6 +30,8 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountExists, setAccountExists] = useState(false);
+  const [errorLocale, setErrorLocale] = useState<"fr" | "ar">("fr");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
 
@@ -35,6 +39,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
     e.preventDefault();
     setPending(true);
     setError(null);
+    setAccountExists(false);
     setFieldErrors({});
 
     const formData = new FormData(e.currentTarget);
@@ -67,7 +72,11 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
       });
 
       if (signUpError) {
-        setError(signUpError.message);
+        const locale = document.documentElement.lang === "ar" ? "ar" : "fr";
+        const mapped = mapSignupAuthError(signUpError, locale);
+        setErrorLocale(locale);
+        setAccountExists(mapped.alreadyExists);
+        setError(mapped.message);
         return;
       }
       if (!signUpData.user) {
@@ -150,9 +159,15 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
-          {error}
-        </p>
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
+          <p>{error}</p>
+          {accountExists ? (
+            <p className="mt-2 flex justify-center gap-4 font-semibold">
+              <Link href="/login" className="underline">{errorLocale === "ar" ? "تسجيل الدخول" : "Se connecter"}</Link>
+              <Link href="/mot-de-passe-oublie" className="underline">{errorLocale === "ar" ? "نسيت كلمة السر" : "Mot de passe oublié"}</Link>
+            </p>
+          ) : null}
+        </div>
       )}
 
       <Button type="submit" disabled={pending} className="h-12 w-full rounded-xl text-base font-semibold">

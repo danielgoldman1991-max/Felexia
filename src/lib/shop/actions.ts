@@ -2,26 +2,31 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireSupabasePublicEnv } from "@/lib/env";
 import { requireActiveWorkspace } from "@/lib/auth";
 import {
   isShopOwnerRole,
+  isShopProductImagePath,
   isShopSellerRole,
+  shopProductImageUrl,
   parseMad,
   parseProductCsv,
   roundDiv,
+  shopErrorKey,
   type ShopCheckoutResult,
   type ShopTicketPayload,
 } from "@shop/core";
 
-function failure(error: { message?: string } | null, fallback: string): ShopCheckoutResult {
-  const message = error?.message ?? fallback;
-  if (message.includes("SHOP_CREDIT_LIMIT")) return { ok: false, error: "sale.limit" };
-  if (message.includes("SHOP_STOCK_SHORT")) return { ok: false, error: "sale.stock" };
-  if (message.includes("SHOP_CREDIT_CUSTOMER")) return { ok: false, error: "sale.needCustomer" };
-  if (message.includes("SHOP_PAYMENT_SHORT")) return { ok: false, error: "sale.short" };
-  if (message.includes("SHOP_PAYMENT_OVER") || message.includes("SHOP_CREDIT_OVER")) return { ok: false, error: "sale.over" };
-  if (message.includes("shop_") || message.includes("schema cache") || message.includes("PGRST205")) return { ok: false, error: "common.migration" };
+function failure(error: { message?: string } | null, fallback: string): { ok: false; error: string } {
+  const message = error?.message ?? "";
+  const key = shopErrorKey(message);
+  if (key) return { ok: false, error: key };
+  if (!message || /^[A-Z0-9_]+$/.test(message)) return { ok: false, error: fallback };
   return { ok: false, error: message };
+}
+
+function isRedirect(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "digest" in error && String((error as { digest?: string }).digest).includes("NEXT_REDIRECT");
 }
 
 async function sellerWorkspace() {
@@ -78,6 +83,7 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
   const ht = pricesIncludeTax ? roundDiv(price * 10000, 10000 + rateBp) : price;
   const ttc = pricesIncludeTax ? price : price + roundDiv(price * rateBp, 10000);
   const supabase = await createClient();
+  const taxRateId = await findTaxRateId(supabase, taxRate);
   const { data: created, error: insertError } = await supabase.from("products").insert({
     organization_id: workspace.organization.id,
     type: "product",
@@ -89,6 +95,7 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
     sale_price_ht: ht / 100,
     sale_price_ttc: ttc / 100,
     purchase_price_ht: cost / 100,
+    tax_rate_id: taxRateId,
     track_stock: stock > 0,
     current_stock: 0,
     min_stock: Number.isFinite(minStock) ? minStock : 0,
@@ -119,7 +126,28 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
     if (stockError) return failure(stockError, "Le stock initial n'a pas été enregistré.");
   }
   revalidatePath("/boutique/produits");
+  revalidatePath("/boutique");
   return { ok: true, id: createdId };
+}
+
+export async function setShopProductImage(productId: string, path: string): Promise<{ ok: boolean; error?: string; url?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  if (!isShopProductImagePath(workspace.organization.id, path)) return { ok: false, error: "Photo invalide." };
+  const supabase = await createClient();
+  const { data: owned } = await supabase.from("products").select("id").eq("id", productId).eq("organization_id", workspace.organization.id).maybeSingle();
+  if (!owned) return { ok: false, error: "Produit introuvable." };
+  const imageUrl = shopProductImageUrl({ supabaseUrl: requireSupabasePublicEnv().supabaseUrl, organizationId: workspace.organization.id, productId, path });
+  if (!imageUrl) return { ok: false, error: "Photo invalide." };
+  const { error: updateError } = await supabase.from("products").update({
+    shop_image_path: path,
+    shop_image_url: imageUrl,
+    updated_at: new Date().toISOString(),
+  }).eq("id", productId).eq("organization_id", workspace.organization.id);
+  if (updateError) return failure(updateError, "La photo n'a pas été enregistrée.");
+  revalidatePath("/boutique/produits");
+  revalidatePath("/boutique");
+  return { ok: true, url: imageUrl };
 }
 
 export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string }> {
@@ -201,16 +229,81 @@ export async function collectShopCredit(customerId: string, amount: string, meth
   return { ok: true };
 }
 
-export async function closeShopSession(counted: string, notes: string): Promise<{ ok: boolean; error?: string; differenceCentimes?: number }> {
-  const { error } = await sellerWorkspace();
+export type ShopCloseResult = {
+  ok: boolean;
+  error?: string;
+  openingCentimes?: number;
+  expectedCentimes?: number;
+  countedCentimes?: number;
+  differenceCentimes?: number;
+};
+
+export async function closeShopSession(counted: string, notes: string): Promise<ShopCloseResult> {
+  try {
+    const { error } = await sellerWorkspace();
+    if (error) return { ok: false, error };
+    const centimes = parseMad(counted);
+    if (centimes == null) return { ok: false, error: "Montant invalide." };
+    const supabase = await createClient();
+    const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes });
+    if (rpcError) return failure(rpcError, "close.failed");
+    revalidatePath("/boutique");
+    revalidatePath("/boutique/cloture");
+    const summary = (data ?? {}) as { openingCentimes?: number; expectedCentimes?: number; countedCentimes?: number; differenceCentimes?: number };
+    return {
+      ok: true,
+      openingCentimes: Number(summary.openingCentimes ?? 0),
+      expectedCentimes: Number(summary.expectedCentimes ?? 0),
+      countedCentimes: Number(summary.countedCentimes ?? centimes),
+      differenceCentimes: Number(summary.differenceCentimes ?? 0),
+    };
+  } catch (error) {
+    if (isRedirect(error)) throw error;
+    return { ok: false, error: "close.failed" };
+  }
+}
+
+export async function saveShopIdentity(input: { legalName: string; address: string; city: string; ice: string; ifNumber: string; rc: string; tp: string }): Promise<{ ok: boolean; error?: string }> {
+  const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
-  const centimes = parseMad(counted);
-  if (centimes == null) return { ok: false, error: "Montant invalide." };
+  const legalName = input.legalName.trim();
+  if (!legalName) return { ok: false, error: "Indiquez la raison sociale imprimée sur le ticket." };
+  const ice = input.ice.trim();
+  if (ice && !/^\d{15}$/.test(ice)) return { ok: false, error: "L'ICE doit contenir exactement 15 chiffres." };
   const supabase = await createClient();
-  const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes });
-  if (rpcError) return failure(rpcError, "La caisse n'a pas été clôturée.");
-  revalidatePath("/boutique/cloture");
-  return { ok: true, differenceCentimes: Number((data as { differenceCentimes?: number })?.differenceCentimes ?? 0) };
+  const { error: upsertError } = await supabase.from("company_settings").upsert({
+    organization_id: workspace.organization.id,
+    legal_name: legalName,
+    address: input.address.trim() || null,
+    city: input.city.trim() || null,
+    ice: ice || null,
+    if_number: input.ifNumber.trim() || null,
+    rc: input.rc.trim() || null,
+    tp: input.tp.trim() || null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "organization_id" });
+  if (upsertError) return failure(upsertError, "L'identité n'a pas été enregistrée.");
+  const { error: nameError } = await supabase.from("organizations").update({
+    name: legalName,
+    legal_name: legalName,
+    ice: ice || null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", workspace.organization.id);
+  if (nameError) {
+    await supabase.from("organizations").update({ name: legalName }).eq("id", workspace.organization.id);
+  }
+  revalidatePath("/boutique");
+  revalidatePath("/boutique/parametres");
+  return { ok: true };
+}
+
+async function findTaxRateId(supabase: Awaited<ReturnType<typeof createClient>>, rate: number): Promise<string | null> {
+  const code = rate === 0 ? "VAT_EXEMPT" : `VAT_${rate}`;
+  const { data: coded } = await supabase.from("tax_rates").select("id").eq("code", code).eq("is_active", true).is("archived_at", null).maybeSingle();
+  if (coded?.id) return coded.id;
+  const { data: rows } = await supabase.from("tax_rates").select("id, rate, code").eq("is_active", true).is("archived_at", null).eq("rate", rate).limit(5);
+  const match = (rows ?? []).find((row) => Number(row.rate) === rate && (rate !== 0 || row.code === "VAT_EXEMPT")) ?? rows?.[0];
+  return match?.id ?? null;
 }
 
 export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean, rates: { name: string; rate: number }[]): Promise<{ ok: boolean; error?: string }> {

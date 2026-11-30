@@ -10,10 +10,10 @@ import type { DeskCustomer, DeskProduct } from "@/lib/shop/queries";
 const seller = { name: "Maison Atlas", ice: "001234567000084", ifNumber: "12345678", rc: "12345", tp: "45678901", address: "12 rue des Orangers, Casablanca" };
 
 const products: DeskProduct[] = [
-  { key: "cafe", productId: "cafe", variantId: null, name: "Café grain", sku: "CAF-1", barcode: "6111234567890", unit: "kg", priceCentimes: 9000, costCentimes: 6000, taxRate: 20, trackStock: true, stockMilli: 5000, low: false },
-  { key: "huile", productId: "huile", variantId: "huile-1l", name: "Huile d'argan · 1 L", sku: "ARG-1", barcode: "6111234567891", unit: "l", priceCentimes: 15000, costCentimes: 9000, taxRate: 20, trackStock: true, stockMilli: 800, low: true },
-  { key: "eau", productId: "eau", variantId: null, name: "Eau minérale", sku: "EAU", barcode: "6111234567892", unit: "pièce", priceCentimes: 500, costCentimes: 250, taxRate: 10, trackStock: true, stockMilli: 24000, low: false },
-  { key: "savon", productId: "savon", variantId: null, name: "Savon", sku: "SAV", barcode: "6111234567893", unit: "pièce", priceCentimes: 1200, costCentimes: 400, taxRate: 0, trackStock: false, stockMilli: 0, low: false },
+  { key: "cafe", productId: "cafe", variantId: null, name: "Café grain", sku: "CAF-1", barcode: "6111234567890", unit: "kg", priceCentimes: 9000, costCentimes: 6000, taxRate: 20, imageUrl: null, trackStock: true, stockMilli: 5000, low: false },
+  { key: "huile", productId: "huile", variantId: "huile-1l", name: "Huile d'argan · 1 L", sku: "ARG-1", barcode: "6111234567891", unit: "l", priceCentimes: 15000, costCentimes: 9000, taxRate: 20, imageUrl: null, trackStock: true, stockMilli: 800, low: true },
+  { key: "eau", productId: "eau", variantId: null, name: "Eau minérale", sku: "EAU", barcode: "6111234567892", unit: "pièce", priceCentimes: 500, costCentimes: 250, taxRate: 10, imageUrl: null, trackStock: true, stockMilli: 24000, low: false },
+  { key: "savon", productId: "savon", variantId: null, name: "Savon", sku: "SAV", barcode: "6111234567893", unit: "pièce", priceCentimes: 1200, costCentimes: 400, taxRate: 0, imageUrl: null, trackStock: false, stockMilli: 0, low: false },
 ];
 
 const customers: DeskCustomer[] = [

@@ -70,7 +70,10 @@ function load(filename) {
   }).outputText;
   vm.runInNewContext(output, { module: loadedModule, exports: loadedModule.exports, URL, FormData: FixtureFormData,
     window: { location: { origin: "https://www.felexia.pro", assign: url => state.oauth.push(url) } }, console: { error() {}, info() {}, warn() {} },
-    fetch: async () => ({ ok: true }), require: name => {
+    fetch: async () => ({ ok: true }),
+    document: { documentElement: { lang: "fr" } },
+    require: name => {
+      if (name === "next/link") return { __esModule: true, default: ({ children }) => children };
       if (fixtures[name]) return fixtures[name];
       if (name.startsWith("@/")) {
         const relative = `src/${name.slice(2)}`;
