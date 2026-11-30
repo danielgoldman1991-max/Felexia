@@ -8,7 +8,7 @@ La caisse est dans le même espace : menu **Felexia Shop**, routes `/boutique`. 
 
 `supabase/migrations/157_shop_function_search_path.sql` fixe `search_path = public, app_private` sur `shop_guard_ticket`, `shop_guard_child` et `shop_round_div`. Elle est testée en local et n'est pas appliquée en production.
 
-`supabase/migrations/158_shop_product_images.sql` ajoute la photo produit et le dépôt `shop-product-images`. Elle est appliquée en production. `supabase/migrations/159_shop_product_image_read.sql` limite la lecture API aux membres actifs de l'entreprise ; le dépôt reste public pour qu'une URL connue s'affiche sans lister le dossier. La 159 n'est pas appliquée en production.
+`supabase/migrations/158_shop_product_images.sql` ajoute la photo produit et le dépôt `shop-product-images`. Elle est appliquée en production. `supabase/migrations/159_shop_product_image_read.sql` limite la lecture API aux membres actifs de l'entreprise ; le dépôt reste public pour qu'une URL connue s'affiche sans lister le dossier. La 159 est appliquée en production. `160_shop_product_image_write.sql` corrige l'écriture des photos (le nom du fichier était comparé au rôle). `161_shop_staff_floor.sql` ajoute les codes personnel, le type de commerce et les tables. Ni la 160 ni la 161 ne sont appliquées.
 
 Deux limites de conception :
 
