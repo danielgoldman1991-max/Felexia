@@ -337,10 +337,9 @@ textarea {
 .dark .felexia-app :where(.text-green-600, .text-green-700, .text-emerald-600, .text-emerald-700) { color: var(--success) !important; }
 .dark .felexia-app :where(.text-red-600, .text-red-700, .text-rose-600, .text-rose-700) { color: var(--danger) !important; }
 
-@page {
-  size: A4;
-  margin: 12mm;
-}
+/* A4 is a named page for commercial documents (.print-page). An unnamed
+   size here overrides a thermal ticket, because Next appends this stylesheet
+   after the ticket's own style tag. */
 
 @media print {
   html,

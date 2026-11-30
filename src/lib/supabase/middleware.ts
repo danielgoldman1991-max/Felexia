@@ -34,6 +34,7 @@ export async function updateSession(request: NextRequest) {
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
   if (pathname === "/" || pathname.startsWith("/boutique/apercu") || pathname.startsWith("/boutique/demo") || pathname === "/boutique/manifest.webmanifest") return supabaseResponse;
+  if (pathname === "/boutique/impression/fixture/ticket" && process.env.SHOP_PRINT_FIXTURE === "1") return supabaseResponse;
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
