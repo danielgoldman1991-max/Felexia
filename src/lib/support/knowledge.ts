@@ -1,4 +1,5 @@
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 
@@ -40,7 +41,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "essential-pricing", title: "Prix ESSENTIEL, mensuel et annuel",
     keywords: ["prix", "tarif", "combien", "coût", "cout", "mad", "dirham", "mensuel", "annuel", "price", "pricing", "cost", "monthly", "yearly", "how much", "ثمن", "سعر", "بشحال", "taman", "ch7al", "chhal", "bchhal", "flous"],
-    content: `ESSENTIEL est proposé à ${price(essential.monthlyPrice)} HT MAD /mois ou ${price(essential.yearlyPrice)} HT MAD /an. HT signifie hors taxes. La facturation annuelle correspond à douze mensualités, sans remise. L’essai gratuit dure ${DEFAULT_TRIAL_DURATION_LABEL}, sans carte bancaire. PRO est uniquement sur devis : aucun prix fixe PRO public ni souscription PRO directe. Les tarifs applicables sont ceux affichés sur le site au moment de la souscription. Ne pas inventer de remise, taux de TVA, moyen de paiement ou tarif négocié.`,
+    content: `ESSENTIEL est proposé à ${price(essential.monthlyPrice)} HT MAD /mois ou ${price(essential.yearlyPrice)} HT MAD /an. HT signifie hors taxes. ${ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "La facturation annuelle offre 2 mois par rapport au mensuel." : "La facturation annuelle correspond à douze mensualités, sans remise."} L’essai gratuit dure ${DEFAULT_TRIAL_DURATION_LABEL}, sans carte bancaire. PRO est uniquement sur devis : aucun prix fixe PRO public ni souscription PRO directe. Les tarifs applicables sont ceux affichés sur le site au moment de la souscription. Ne pas inventer de remise, taux de TVA, moyen de paiement ou tarif négocié.`,
     href: "/pricing",
   },
   {

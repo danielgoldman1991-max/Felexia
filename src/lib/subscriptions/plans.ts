@@ -1,5 +1,6 @@
 import { ESSENTIEL_MODULE_KEYS, BUSINESS_MODULE_KEYS, PREMIUM_MODULE_KEYS, getModulesForPlan } from "@/lib/subscriptions/plan-modules";
 import { DEFAULT_PLAN_KEY, PLAN_KEYS, type PlanKey } from "@/lib/subscriptions/plans-config";
+import { ESSENTIEL_YEARLY_PRICE } from "@/lib/subscriptions/annual-offer";
 
 export type PlanCode = PlanKey;
 
@@ -143,7 +144,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
     name: "Essentiel",
     description: "Pour démarrer simplement : factures de vente et d’achat, règlements, trésorerie et journaux.",
     monthlyPrice: 99,
-    yearlyPrice: 1188,
+    // 1 188 by default; 990 once the annual offer Price is configured (see annual-offer.ts).
+    yearlyPrice: ESSENTIEL_YEARLY_PRICE,
     currency: "MAD",
     isRecommended: false,
     limits: {

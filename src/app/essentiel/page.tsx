@@ -1,4 +1,5 @@
 import { ProductOfferPage, type ProductOfferContent } from "@/components/landing/ProductOfferPage";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import { createPublicMetadata } from "@/lib/seo";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
@@ -26,7 +27,7 @@ const content: ProductOfferContent = {
   ],
   price: number(plan.monthlyPrice),
   priceUnit: "MAD HT/mois",
-  priceDetail: "Ou " + number(plan.yearlyPrice) + " MAD HT/an, payé en une fois. Même tarif, sans remise.",
+  priceDetail: "Ou " + number(plan.yearlyPrice) + " MAD HT/an, payé en une fois. " + (ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "2 mois offerts." : "Même tarif, sans remise."),
   priceNote: "Essai de " + DEFAULT_TRIAL_DURATION_LABEL + " sans carte bancaire. Votre espace se crée après l’inscription et la confirmation de votre entreprise.",
   facts: [
     { label: "Entreprise", value: String(plan.limits.organizations) },

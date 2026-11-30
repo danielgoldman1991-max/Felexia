@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ESSENTIEL_ANNUAL_OFFER_ACTIVE } from "@/lib/subscriptions/annual-offer";
 import { ArrowRight, Plus } from "lucide-react";
 import { LandingEffects } from "@/components/landing/LandingEffects";
 import { LandingFooter } from "@/components/landing/LandingFooter";
@@ -45,7 +46,7 @@ export default function PricingPage() {
             <h2 id="pricing-facts-title" className="fx-sr-only">Avant de vous inscrire</h2>
             <ul className="fx-facts__list">
               <li><h3>Essai sans carte</h3><p>{DEFAULT_TRIAL_DURATION_LABEL} sur ESSENTIEL. Aucune carte bancaire à l’inscription.</p></li>
-              <li><h3>Prix HT, en dirhams</h3><p>{essential.monthlyPrice} MAD HT/mois ou {yearlyLabel}. Même tarif sur l’année, sans remise ni surcoût.</p></li>
+              <li><h3>Prix HT, en dirhams</h3><p>{essential.monthlyPrice} MAD HT/mois ou {yearlyLabel}. {ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "Sur l’année, 2 mois offerts." : "Même tarif sur l’année, sans remise ni surcoût."}</p></li>
               <li><h3>Export de vos données</h3><p>Factures en PDF, listes en CSV et archive ZIP de votre entreprise depuis Paramètres.</p></li>
               <li><h3>Une question ?</h3><p>WhatsApp au <a href={getProWhatsAppHref("Bonjour, j’ai une question sur les offres Felexia.")}>{whatsappDisplay}</a> ou par e-mail à {LEGAL_CONFIG.supportEmail}.</p></li>
             </ul>
