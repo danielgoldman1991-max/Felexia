@@ -30,7 +30,7 @@ const content: ProductOfferContent = {
   ctaHref: getProQuoteHref(),
   ctaNote: "Ce bouton ouvre un brouillon dans votre messagerie. Envoyez votre message pour transmettre votre demande à l’équipe Felexia.",
   contactEmail: LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro",
-  featureHeading: "Un ERP pour relier facturation, stock et comptabilité.",
+  featureHeading: "Ventes, achats, stock et comptabilité au même endroit.",
   featureIntroduction: "PRO prolonge la gestion quotidienne avec des parcours commerciaux et des outils de pilotage. Le devis précise les fonctions utilisables et le périmètre de votre mise en place.",
   features: [
     {

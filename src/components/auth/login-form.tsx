@@ -16,22 +16,27 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={nextPath ?? ""} />
-      <Input
-        name="email"
-        type="email"
-        aria-label="Adresse email"
-        placeholder="email@entreprise.ma"
-        autoComplete="email"
-        required
-      />
-      <Input
-        name="password"
-        type="password"
-        aria-label="Mot de passe"
-        placeholder="Mot de passe"
-        autoComplete="current-password"
-        required
-      />
+      <div>
+        <label htmlFor="login-email" className="mb-2 block text-sm font-medium text-slate-700">E-mail</label>
+        <Input
+          id="login-email"
+          name="email"
+          type="email"
+          placeholder="nom@entreprise.ma"
+          autoComplete="email"
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="login-password" className="mb-2 block text-sm font-medium text-slate-700">Mot de passe</label>
+        <Input
+          id="login-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      </div>
       {state.error ? (
         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {state.error}
@@ -40,7 +45,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Connexion..." : "Se connecter"}
       </Button>
-      <Link href="/mot-de-passe-oublie" className="block text-center text-sm font-medium text-[var(--primary)]">Mot de passe oublié ?</Link>
+      <Link href="/mot-de-passe-oublie" className="flex min-h-11 items-center justify-center text-sm font-medium text-[var(--primary)]">Mot de passe oublié ?</Link>
     </form>
   );
 }

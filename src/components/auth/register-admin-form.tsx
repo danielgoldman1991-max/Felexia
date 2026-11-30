@@ -16,7 +16,7 @@ function Field({ icon: Icon, children, error, id, label }: { icon: React.Compone
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-medium text-slate-700">{label}</label>
       <div className="relative">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-4">
           <Icon className="h-5 w-5 text-slate-400" />
         </div>
         {children}
@@ -113,7 +113,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-4">
-        <Field icon={Mail} error={fieldErrors.email} id="register-email" label="Email *">
+        <Field icon={Mail} error={fieldErrors.email} id="register-email" label="E-mail *">
           <input
             id="register-email"
             name="email"
@@ -121,13 +121,13 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
             autoComplete="email"
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "register-email-hint register-email-error" : "register-email-hint"}
-            placeholder="Email *"
+            placeholder="nom@entreprise.ma"
             defaultValue=""
             className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
             required
           />
         </Field>
-        <p id="register-email-hint" className="-mt-2 text-xs text-slate-600">Votre email servira de login pour accéder à Felexia.</p>
+        <p id="register-email-hint" className="-mt-2 text-xs text-slate-600">Votre e-mail sert d’identifiant pour vous connecter à Felexia.</p>
         <Field icon={Lock} error={fieldErrors.password} id="register-password" label="Mot de passe *">
           <div className="relative">
             <input
@@ -137,7 +137,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               autoComplete="new-password"
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={fieldErrors.password ? "register-password-hint register-password-error" : "register-password-hint"}
-              placeholder="Mot de passe *"
+              placeholder="8 caractères minimum"
               defaultValue=""
               className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
