@@ -10,8 +10,17 @@ export function getProWhatsAppHref(message = "Bonjour, je souhaite un devis Fele
 /** Public quote form on /pro (sends the request to the team, with WhatsApp / e-mail as fallback). */
 export const PRO_QUOTE_FORM_PATH = "/pro#demande-devis";
 
-/** Opens a draft in the user's mail app; no message is sent by Felexia. */
-export function getProQuoteHref({ organizationName, organizationId }: { organizationName?: string; organizationId?: string } = {}): string {
+/**
+ * Link to the PRO quote / demo form on /pro, which sends the request directly to the team.
+ * The company name is prefilled when known. Replaces the former e-mail draft (audit Hormozi, défaut 4).
+ */
+export function getProQuoteHref({ organizationName }: { organizationName?: string; organizationId?: string } = {}): string {
+  const name = organizationName?.trim();
+  return name ? `/pro?entreprise=${encodeURIComponent(name.slice(0, 160))}#demande-devis` : PRO_QUOTE_FORM_PATH;
+}
+
+/** Fallback only, shown when the form cannot be sent: opens a draft in the visitor's mail app. */
+export function getProQuoteMailtoHref({ organizationName, organizationId }: { organizationName?: string; organizationId?: string } = {}): string {
   const email = LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro";
   const subject = "Felexia PRO — demande de devis";
   const body = [

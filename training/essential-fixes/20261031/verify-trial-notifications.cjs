@@ -174,12 +174,12 @@ async function main() {
   for (const code of ['pro', 'premium']) for (const days of [0, 2, 6, 14]) {
     const end = new Date(quoteNow.getTime() + days * 86400000).toISOString();
     const notification = reminders.buildTrialNotification('trialing', end, days, quoteNow, code);
-    check(notification.action_label === 'Demander un devis' && notification.action_url.startsWith('mailto:') && notification.metadata.offer_mode === 'quote', 'PRO access reminder uses quote contact for ' + code + '/' + days + ' days');
+    check(notification.action_label === 'Demander un devis' && notification.action_url.startsWith('/pro') && notification.action_url.includes('#demande-devis') && notification.metadata.offer_mode === 'quote', 'PRO access reminder uses quote contact for ' + code + '/' + days + ' days');
     check(!/payer|essai gratuit/i.test(notification.title + ' ' + notification.message + ' ' + notification.action_label), 'PRO access reminder never advertises self-service payment or a public free trial');
   }
   for (const status of ['canceled', 'past_due', 'unpaid']) {
     const notification = reminders.buildTrialNotification(status, null, 0, quoteNow, 'premium');
-    check(notification.action_label === 'Demander un devis' && notification.action_url.startsWith('mailto:'), 'Inactive PRO contract uses quote contact: ' + status);
+    check(notification.action_label === 'Demander un devis' && notification.action_url.startsWith('/pro') && notification.action_url.includes('#demande-devis'), 'Inactive PRO contract uses quote contact: ' + status);
   }
   check(reminders.buildTrialNotification('active', null, 0, quoteNow, 'premium') === null, 'Active PRO contract never receives an access-expiry reminder');
   check(reminders.buildTrialNotification('trialing', '2026-11-03T12:00:00.000Z', 2, quoteNow).action_label === 'Payer maintenant', 'Existing four-argument Essentiel reminder signature and payment action remain compatible');

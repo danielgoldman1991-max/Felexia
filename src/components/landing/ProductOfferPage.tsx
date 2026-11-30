@@ -196,11 +196,11 @@ export function ProductOfferPage({ content, path }: { content: ProductOfferConte
           <section id="demande-devis" className={styles.section + " " + styles.quoteSection} aria-labelledby="demande-devis-titre">
             <div className={"marketing-container " + styles.quoteGrid}>
               <div className={styles.sectionHeading}>
-                <h2 id="demande-devis-titre">Demande de devis PRO</h2>
+                <h2 id="demande-devis-titre">Démo ou devis PRO</h2>
                 <p>Le formulaire arrive directement à l’équipe Felexia. Nom, entreprise et téléphone suffisent ; le reste est facultatif.</p>
                 <ol className={styles.quoteSteps}>
                   <li>Vous envoyez votre demande.</li>
-                  <li>Nous vous recontactons pour préciser vos métiers, vos utilisateurs et vos parcours prioritaires.</li>
+                  <li>Nous vous rappelons pour une démonstration sur vos métiers, vos utilisateurs et vos parcours prioritaires.</li>
                   <li>Vous recevez une proposition écrite pour PRO.</li>
                 </ol>
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { trackPublicMarketingEvent } from "@/lib/analytics/public-analytics";
 import { PRO_QUOTE_TEAM_SIZES } from "@/lib/pro-quote/validate";
 import styles from "@/components/newsletter/newsletter.module.css";
@@ -23,8 +23,16 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
   const [teamSize, setTeamSize] = useState("");
   const [needs, setNeeds] = useState("");
   const [fax, setFax] = useState("");
+  const [wish, setWish] = useState<"demo" | "devis">("demo");
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
+
+  // Prefill the company when the link comes from the app (?entreprise=…).
+  useEffect(() => {
+    const prefill = new URLSearchParams(window.location.search).get("entreprise")?.trim();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the URL after hydration (the page stays static)
+    if (prefill) setCompany((current) => current || prefill.slice(0, 160));
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -34,7 +42,7 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
       const response = await fetch("/api/pro-quote", {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ fullName, company, phone, email: mail, teamSize, needs, fax_number: fax }),
+        body: JSON.stringify({ fullName, company, phone, email: mail, teamSize, needs: [wish === "demo" ? "Souhaite une démonstration de PRO." : "Souhaite un devis PRO.", needs.trim()].filter(Boolean).join("\n").slice(0, 2000), fax_number: fax }),
       });
       const data = await response.json().catch(() => null) as { ok?: boolean; error?: string; fallback?: boolean } | null;
       if (response.ok && data?.ok) {
@@ -54,7 +62,7 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
     return (
       <div className={styles.status} role="status">
         <p><strong>Merci, votre demande est bien transmise à l’équipe Felexia.</strong></p>
-        <p>Nous vous recontactons au numéro indiqué pour préparer votre proposition PRO. En attendant, vous pouvez{" "}
+        <p>Nous vous recontactons au numéro indiqué pour organiser la démonstration ou préparer votre proposition PRO. En attendant, vous pouvez{" "}
           <Link href="/login?mode=register">démarrer l’essai gratuit ESSENTIEL</Link> : vos données sont conservées à l’activation de PRO.</p>
       </div>
     );
@@ -70,6 +78,11 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
 
   return (
     <form className={styles.form} onSubmit={onSubmit} noValidate>
+      <fieldset className={styles.choice}>
+        <legend>Vous souhaitez</legend>
+        <label><input type="radio" name="wish" value="demo" checked={wish === "demo"} onChange={() => setWish("demo")} /> Une démonstration de PRO</label>{" "}
+        <label><input type="radio" name="wish" value="devis" checked={wish === "devis"} onChange={() => setWish("devis")} /> Un devis directement</label>
+      </fieldset>
       <div className={`${styles.grid} ${styles.two}`}>
         <label className={styles.field} htmlFor={`${id}-name`}>Nom et prénom
           <input id={`${id}-name`} name="fullName" autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} />
@@ -99,7 +112,7 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
       <p className={styles.note}>Ne joignez pas de données sensibles. Vos coordonnées servent uniquement à vous recontacter pour ce devis. <Link href="/confidentialite">Politique de confidentialité</Link></p>
       {state.kind === "error" ? <p className={styles.alert} role="alert">{state.text}</p> : null}
       {state.kind === "error" && state.fallback ? fallbackLinks : null}
-      <button className={styles.submit} type="submit" disabled={pending}>{pending ? "Envoi…" : "Envoyer ma demande de devis"}</button>
+      <button className={styles.submit} type="submit" disabled={pending}>{pending ? "Envoi…" : wish === "demo" ? "Demander ma démo" : "Envoyer ma demande de devis"}</button>
       {state.kind === "error" && state.fallback ? null : fallbackLinks}
     </form>
   );

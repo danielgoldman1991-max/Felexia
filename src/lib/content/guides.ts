@@ -542,7 +542,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Comment demander PRO ?",
-        answer: "Depuis la page PRO, le bouton ouvre un brouillon d’e-mail. Le message n’est envoyé que lorsque vous le transmettez. Indiquez le nombre de salariés et ce que vous voulez préparer.",
+        answer: "Depuis la page PRO, remplissez le formulaire de démo ou de devis : il arrive directement à notre équipe. Indiquez le nombre de salariés et ce que vous voulez préparer.",
       },
     ],
     cta: {
@@ -610,7 +610,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     cta: {
       label: "Demander un devis PRO",
       href: "/pro",
-      note: "Le bouton de la page PRO ouvre un brouillon. Aucun prix de stock n’est publié.",
+      note: "Le formulaire de la page PRO arrive directement à notre équipe. PRO est proposé sur devis.",
     },
     related: [
       { href: "/blog/gestion-de-stock-au-maroc", label: "Gestion de stock au Maroc" },
@@ -634,7 +634,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         heading: "Du devis à la facture, dans PRO",
         paragraphs: [
           "PRO ajoute le prospect, le devis, la conversion en commande, la livraison et le retour client. Côté achats, la commande fournisseur et la réception s’ajoutent aux factures déjà présentes dans ESSENTIEL. Chaque pièce garde le lien avec la précédente.",
-          `PRO se prépare sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go de stockage. Aucun prix PRO n’est affiché en ligne : le bouton de la page PRO ouvre un brouillon d’e-mail, que vous envoyez vous-même.`,
+          `PRO se prépare sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go de stockage. PRO est proposé sur devis : le formulaire de la page PRO arrive directement à notre équipe, qui vous rappelle.`,
         ],
       },
       {
@@ -670,13 +670,13 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Comment demander les devis et les commandes ?",
-        answer: "Sur la page PRO. Le bouton ouvre un brouillon d’e-mail, que vous envoyez vous-même. Aucun prix PRO n’est publié.",
+        answer: "Sur la page PRO, avec le formulaire de démo ou de devis : il arrive directement à notre équipe. PRO est proposé sur devis.",
       },
     ],
     cta: {
       label: "Demander un devis PRO",
       href: "/pro",
-      note: "Le bouton de la page PRO ouvre un brouillon d’e-mail. L’essai gratuit, lui, ouvre ESSENTIEL : factures, règlements et TVA.",
+      note: "Le formulaire de la page PRO arrive directement à notre équipe. L’essai gratuit, lui, ouvre ESSENTIEL : factures, règlements et TVA.",
     },
     related: [
       { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation pour PME au Maroc" },
