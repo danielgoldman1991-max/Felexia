@@ -15,7 +15,7 @@ export function TicketDocument({ document, locale, paper, autoPrint = false }: {
   }, [autoPrint]);
   return (
     <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-print mx-auto bg-white p-4 text-black" style={{ width, maxWidth: "100%" }}>
-      <style>{`@page { size: ${paper === "thermal" ? `${widthMm}mm auto` : "A4"}; margin: 0; } @media print { body * { visibility: hidden !important; } .shop-print, .shop-print * { visibility: visible !important; } .shop-print { position: absolute; left: 0; top: 0; width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; margin: 0; } .no-print { display: none !important; } html, body { margin: 0 !important; background: white; } }`}</style>
+      <style>{`@page { size: ${paper === "thermal" ? `${widthMm}mm auto` : "A4"}; margin: ${paper === "thermal" ? "0" : "12mm"}; } @media print { body * { visibility: hidden !important; } .shop-print, .shop-print * { visibility: visible !important; } .shop-print { position: static; left: auto; top: auto; width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; max-width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; margin: 0; } .no-print { display: none !important; } html, body { width: ${paper === "thermal" ? `${widthMm}mm` : "auto"} !important; max-width: ${paper === "thermal" ? `${widthMm}mm` : "none"} !important; margin: 0 !important; background: white; } }`}</style>
       <header className="text-center">
         <p className="text-xs uppercase tracking-wide">{t(locale, title)}</p>
         <h1 className="text-lg font-semibold">{document.seller.name}</h1>

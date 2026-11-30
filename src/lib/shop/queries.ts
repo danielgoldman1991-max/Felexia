@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { creditBalance, inferProductTaxRate, madToCentimes, shopProductImageUrl, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+import { creditBalance, inferProductTaxRate, isLowShopStock, madToCentimes, shopProductImageUrl, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
 import { getEnv } from "@/lib/env";
 
 export type DeskProduct = {
@@ -17,6 +17,7 @@ export type DeskProduct = {
   imageUrl: string | null;
   trackStock: boolean;
   stockMilli: number;
+  minStockMilli: number;
   low: boolean;
   category: string | null;
   soldByWeight?: boolean;
@@ -174,6 +175,8 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       ? linked
       : inferProductTaxRate(Number(product.sale_price_ht), Number(product.sale_price_ttc), rates.map((item) => item.rate));
     const ownVariants = byProduct.get(product.id) ?? [];
+    const minStockMilli = Math.round(Math.max(0, Number(product.min_stock) || 0) * 1000);
+    const productStockMilli = Math.round(Number(product.current_stock) * 1000);
     const base = {
       productId: product.id,
       unit: unit?.symbol ?? null,
@@ -181,7 +184,8 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       taxRate: rate,
       imageUrl: imageUrlOf(product, org, product.id),
       trackStock: Boolean(product.track_stock),
-      low: Boolean(product.track_stock) && Number(product.current_stock) <= Number(product.min_stock),
+      minStockMilli,
+      low: isLowShopStock(productStockMilli, minStockMilli, Boolean(product.track_stock)),
       category: relation(product.category as { name: string } | { name: string }[] | null)?.name ?? null,
       soldByWeight: Boolean((product as { sold_by_weight?: boolean }).sold_by_weight),
       packBarcode: textField(product, "pack_barcode"),
@@ -199,7 +203,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
         sku: product.sku,
         barcode: product.barcode,
         priceCentimes: madToCentimes(pricesIncludeTax ? product.sale_price_ttc || product.sale_price_ht : product.sale_price_ht),
-        stockMilli: Math.round(Number(product.current_stock) * 1000),
+        stockMilli: productStockMilli,
       });
     } else {
       for (const variant of ownVariants) {
@@ -212,7 +216,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
           barcode: variant.barcode ?? product.barcode,
           priceCentimes: madToCentimes(variant.sale_price_ht ?? product.sale_price_ht),
           stockMilli: Math.round(Number(variant.stock_quantity) * 1000),
-          low: Boolean(product.track_stock) && Number(variant.stock_quantity) <= Number(product.min_stock),
+          low: isLowShopStock(Math.round(Number(variant.stock_quantity) * 1000), minStockMilli, Boolean(product.track_stock)),
         });
       }
     }

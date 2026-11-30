@@ -16,6 +16,11 @@ export function weightMilliFromInput(raw: string): number | null {
   return Math.round(value * 1000);
 }
 
+/** Above zero and at or below the product threshold. Zero stock is a rupture, not a low-stock warning. */
+export function isLowShopStock(stockMilli: number, minStockMilli: number, trackStock: boolean): boolean {
+  return trackStock && stockMilli > 0 && minStockMilli > 0 && stockMilli <= minStockMilli;
+}
+
 /** An empty tender field means the customer handed over the exact total. */
 export function tenderOrTotal(amount: string, totalCentimes: number): number {
   if (amount.trim() === "") return Math.abs(Math.round(totalCentimes));
