@@ -96,7 +96,7 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
       <div className={styles.trap} aria-hidden="true">
         <label>Fax<input tabIndex={-1} autoComplete="off" value={fax} onChange={(event) => setFax(event.target.value)} /></label>
       </div>
-      <p className={styles.optional}>Ne joignez pas de données sensibles. Vos coordonnées servent uniquement à vous recontacter pour ce devis. <Link href="/confidentialite">Politique de confidentialité</Link></p>
+      <p className={styles.note}>Ne joignez pas de données sensibles. Vos coordonnées servent uniquement à vous recontacter pour ce devis. <Link href="/confidentialite">Politique de confidentialité</Link></p>
       {state.kind === "error" ? <p className={styles.alert} role="alert">{state.text}</p> : null}
       {state.kind === "error" && state.fallback ? fallbackLinks : null}
       <button className={styles.submit} type="submit" disabled={pending}>{pending ? "Envoi…" : "Envoyer ma demande de devis"}</button>

@@ -122,3 +122,5 @@
 .inlineLink { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; }
 .status p { margin: 0 0 8px; }
 .status a { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; }
+.note { margin: 0; color: #52627a; font-size: 13px; line-height: 1.5; }
+.note a { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; }
