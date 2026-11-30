@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Mail } from "lucide-react";
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
-import { getProQuoteHref, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
+import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import styles from "./landing-contact.module.css";
 
@@ -30,7 +30,7 @@ export function LandingContact() {
             <span className={styles.pathLabel}>PRO</span>
             <h3>Passez aux devis et à l’ERP.</h3>
             <p>Devis, commandes, stock et équipe : une proposition, pas un prix en ligne.</p>
-            <a href={getProQuoteHref()} className={`${styles.secondary} fx-pro-quote`}>Demander un devis PRO <ArrowUpRight size={18} aria-hidden="true" /></a>
+            <a href={PRO_QUOTE_FORM_PATH} className={`${styles.secondary} fx-pro-quote`}>Demander un devis PRO <ArrowUpRight size={18} aria-hidden="true" /></a>
             <a className={styles.whatsapp} href={getProWhatsAppHref()} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
           </article>
         </div>

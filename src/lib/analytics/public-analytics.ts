@@ -87,7 +87,7 @@ export type AnalyticsSnapshot = { available: boolean; choice: AnalyticsChoice };
 export type MarketingEvent = "trial_cta_click" | "pro_quote_click" | "whatsapp_click" | "contact_click" | "newsletter_signup" | "guide_download";
 export const PUBLIC_MARKETING_EVENT = "felexia:marketing-event";
 
-export function trackPublicMarketingEvent(name: "newsletter_signup" | "guide_download"): void {
+export function trackPublicMarketingEvent(name: "newsletter_signup" | "guide_download" | "pro_quote_click"): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(PUBLIC_MARKETING_EVENT, { detail: name }));
 }
@@ -343,7 +343,7 @@ export class PublicAnalyticsController {
 
   private onMarketing = (event: Event): void => {
     const name = "detail" in event ? (event as CustomEvent<unknown>).detail : null;
-    if (name === "newsletter_signup" || name === "guide_download") this.sendEvent(name);
+    if (name === "newsletter_signup" || name === "guide_download" || name === "pro_quote_click") this.sendEvent(name);
   };
 
   private onClick = (event: MouseEvent): void => {

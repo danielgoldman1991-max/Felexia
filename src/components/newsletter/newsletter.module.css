@@ -105,3 +105,20 @@
   .expand:hover { background: #14213d; }
   .expand:focus-visible { outline: 2px solid #2454d8; outline-offset: 2px; }
 }
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d5deea;
+  border-radius: 10px;
+  background: #fff;
+  color: #14213d;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 450;
+  resize: vertical;
+}
+.field textarea:focus-visible { outline: 2px solid #2454d8; outline-offset: 2px; }
+.inlineLink { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; }
+.status p { margin: 0 0 8px; }
+.status a { color: #2454d8; text-decoration: underline; text-underline-offset: 2px; }

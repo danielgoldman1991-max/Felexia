@@ -1,7 +1,7 @@
 import { ProductOfferPage, type ProductOfferContent } from "@/components/landing/ProductOfferPage";
 import { createPublicMetadata } from "@/lib/seo";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
-import { getProQuoteHref } from "@/lib/subscriptions/quote-contact";
+import { getProQuoteHref, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 
@@ -27,9 +27,14 @@ const content: ProductOfferContent = {
     { label: "Stockage", value: plan.limits.storageMb / 1024 + " Go" },
   ],
   ctaLabel: "Demander un devis PRO",
-  ctaHref: getProQuoteHref(),
-  ctaNote: "Ce bouton ouvre un brouillon dans votre messagerie. Envoyez votre message pour transmettre votre demande à l’équipe Felexia.",
+  ctaHref: "#demande-devis",
+  ctaNote: "Un court formulaire transmet votre demande à l’équipe Felexia. WhatsApp et e-mail restent disponibles.",
   contactEmail: LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro",
+  quoteForm: {
+    whatsappHref: getProWhatsAppHref(),
+    mailtoHref: getProQuoteHref(),
+    email: LEGAL_CONFIG.legalEmail.trim() || "contact@felexia.pro",
+  },
   featureHeading: "Ventes, achats, stock et comptabilité au même endroit.",
   featureIntroduction: "PRO prolonge la gestion quotidienne avec des parcours commerciaux et des outils de pilotage. Le devis précise les fonctions utilisables et le périmètre de votre mise en place.",
   features: [
