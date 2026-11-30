@@ -256,7 +256,7 @@ export default function ConditionsPage() {
       <LegalSection id="donnees-personnelles" title="18. Protection des données">
         <LegalParagraph>
           Le traitement des données personnelles dans le cadre du service est décrit dans la{" "}
-          <Link href="/confidentialite" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/confidentialite" className="font-medium text-[#2454D8] hover:underline">
             politique de confidentialité
           </Link>
           .
@@ -274,11 +274,11 @@ export default function ConditionsPage() {
           <LegalDataRow label="Email" value={LEGAL_CONFIG.legalEmail} />
         </LegalDataList>
         <LegalParagraph>
-          <Link href="/mentions-legales" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/mentions-legales" className="font-medium text-[#2454D8] hover:underline">
             Voir les mentions légales
           </Link>{" "}
           ·{" "}
-          <Link href="/confidentialite" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/confidentialite" className="font-medium text-[#2454D8] hover:underline">
             Politique de confidentialité
           </Link>
         </LegalParagraph>

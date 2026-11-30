@@ -23,7 +23,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px 0 0;
-  color: #1d4ed8;
+  color: #2454d8;
   font-size: 15px;
   font-weight: 650;
   text-decoration: none;
@@ -56,7 +56,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.links a:hover, .linkButton:hover { color: #1d4ed8; }
+.links a:hover, .linkButton:hover { color: #2454d8; }
 .links a:focus-visible, .linkButton:focus-visible, .social a:focus-visible, .top a:focus-visible {
   outline: 3px solid #6389ed;
   outline-offset: 3px;
@@ -86,7 +86,7 @@
   min-height: 44px;
   align-items: center;
   gap: 6px;
-  color: #1d4ed8;
+  color: #2454d8;
   font-weight: 650;
   text-decoration: none;
 }

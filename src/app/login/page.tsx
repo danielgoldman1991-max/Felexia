@@ -75,9 +75,9 @@ export default async function LoginPage({
           <div className="mt-8 flex gap-6 border-b border-slate-200">
             <Link
               href={`/login?mode=register${nextQuery}`}
-              className={`pb-3 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 items-end pb-3 text-sm font-medium transition ${
                 isRegisterMode
-                  ? "border-b-2 border-blue-600 text-blue-600"
+                  ? "border-b-2 border-[#2454D8] text-[#2454D8]"
                   : "text-slate-600 hover:text-slate-800"
               }`}
             >
@@ -85,9 +85,9 @@ export default async function LoginPage({
             </Link>
             <Link
               href={safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : "/login"}
-              className={`pb-3 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 items-end pb-3 text-sm font-medium transition ${
                 isLoginMode
-                  ? "border-b-2 border-blue-600 text-blue-600"
+                  ? "border-b-2 border-[#2454D8] text-[#2454D8]"
                   : "text-slate-600 hover:text-slate-800"
               }`}
             >
@@ -119,7 +119,7 @@ export default async function LoginPage({
           {isLoginMode && (
             <p className="mt-6 text-center text-sm text-slate-500">
               Pas encore de compte ?{" "}
-              <Link href={`/login?mode=register${nextQuery}`} className="font-medium text-blue-600 hover:text-blue-700">
+              <Link href={`/login?mode=register${nextQuery}`} className="font-medium text-[#2454D8] underline-offset-4 hover:underline">
                 Créer mon compte
               </Link>
             </p>

@@ -126,7 +126,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-describedby={fieldErrors.firstName ? "register-first-name-error" : undefined}
               placeholder="Prénom *"
               defaultValue=""
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
             />
           </Field>
@@ -139,7 +139,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-describedby={fieldErrors.lastName ? "register-last-name-error" : undefined}
               placeholder="Nom *"
               defaultValue=""
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
             />
           </Field>
@@ -154,7 +154,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
             aria-describedby={fieldErrors.email ? "register-email-hint register-email-error" : "register-email-hint"}
             placeholder="Email *"
             defaultValue=""
-            className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
             required
           />
         </Field>
@@ -170,7 +170,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-describedby={fieldErrors.password ? "register-password-hint register-password-error" : "register-password-hint"}
               placeholder="Mot de passe *"
               defaultValue=""
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
               minLength={8}
             />
@@ -180,7 +180,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               aria-pressed={showPassword}
               aria-controls="register-password register-confirm-password"
-              className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-600 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-600 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2454D8]"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
@@ -198,7 +198,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-describedby={fieldErrors.confirmPassword ? "register-confirm-password-error" : undefined}
               placeholder="Confirmation du mot de passe *"
               defaultValue=""
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
               minLength={8}
             />
@@ -208,7 +208,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
               aria-label={showPassword ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
               aria-pressed={showPassword}
               aria-controls="register-password register-confirm-password"
-              className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-600 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-600 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2454D8]"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>

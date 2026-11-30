@@ -44,7 +44,7 @@ export function SignUpForm({ nextPath }: { nextPath?: string }) {
       </Button>
       <p className="text-center text-sm text-[var(--muted)]">
         Déjà un compte ?{" "}
-        <Link href="/login" className="font-medium text-blue-600 hover:text-blue-700">
+        <Link href="/login" className="font-medium text-[#2454D8] underline-offset-4 hover:underline">
           Se connecter
         </Link>
       </p>

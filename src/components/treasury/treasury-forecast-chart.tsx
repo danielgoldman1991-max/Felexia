@@ -63,8 +63,8 @@ export function TreasuryForecastChart({ daily }: { daily: TreasuryForecastDaily[
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="min-w-[560px] w-full" role="img" aria-label="Courbe du solde previsionnel">
           <defs>
             <linearGradient id="forecastArea" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0" />
+              <stop offset="0%" stopColor="#2454d8" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#2454d8" stopOpacity="0" />
             </linearGradient>
           </defs>
 

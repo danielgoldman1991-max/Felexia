@@ -13,7 +13,7 @@ const variants = {
   ghost: "",
   danger: "border",
   landingPrimary:
-    "border border-[#174EA6] bg-[#1456B8] !text-white shadow-[0_10px_24px_rgba(20,86,184,0.24)] hover:bg-[#0F478F] hover:!text-white hover:shadow-[0_14px_30px_rgba(20,86,184,0.30)] focus-visible:ring-[#4A90E2]",
+    "border border-[#2454D8] bg-[#2454D8] !text-white shadow-[0_10px_24px_rgba(36,84,216,0.24)] hover:bg-[#14213D] hover:!text-white hover:shadow-[0_14px_30px_rgba(36,84,216,0.30)] focus-visible:ring-[#4A90E2]",
   landingSecondary:
     "border border-[#DCE3EF] bg-white !text-[#0F2548] shadow-sm hover:bg-[#F8FAFD] hover:!text-[#0F2548] focus-visible:ring-[#4A90E2]",
 } as const;

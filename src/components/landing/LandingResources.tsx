@@ -32,7 +32,7 @@ export function LandingResources() {
           <p className="text-sm font-semibold uppercase tracking-widest text-[#1E66D0]">
             Ressources
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#0B2A5B] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
             Des guides pratiques pour piloter votre PME
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -54,7 +54,7 @@ export function LandingResources() {
                   {article.tag}
                 </span>
               </div>
-              <h3 className="mt-6 text-lg font-bold leading-snug text-[#0B2A5B]">{article.title}</h3>
+              <h3 className="mt-6 text-lg font-bold leading-snug text-[#14213D]">{article.title}</h3>
               <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{article.description}</p>
               <div className="mt-6 flex items-center gap-2 text-sm font-semibold text-slate-400">
                 Bientôt disponible

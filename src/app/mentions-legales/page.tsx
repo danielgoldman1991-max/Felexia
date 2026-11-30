@@ -136,7 +136,7 @@ export default function MentionsLegalesPage() {
           <LegalDataRow label="Email" value={LEGAL_CONFIG.legalEmail} />
         </LegalDataList>
         <LegalParagraph>
-          <Link href="/" className="font-medium text-[#1456B8] hover:underline">
+          <Link href="/" className="font-medium text-[#2454D8] hover:underline">
             Retour à l&apos;accueil
           </Link>
         </LegalParagraph>

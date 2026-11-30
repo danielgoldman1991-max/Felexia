@@ -30,7 +30,7 @@ export function LandingContact() {
             <span className={styles.pathLabel}>PRO</span>
             <h3>Passez aux devis et à l’ERP.</h3>
             <p>Devis, commandes, stock et équipe : une proposition, pas un prix en ligne.</p>
-            <a href={getProQuoteHref()} className={styles.secondary}>Demander un devis PRO <ArrowUpRight size={18} aria-hidden="true" /></a>
+            <a href={getProQuoteHref()} className={`${styles.secondary} fx-pro-quote`}>Demander un devis PRO <ArrowUpRight size={18} aria-hidden="true" /></a>
             <a className={styles.whatsapp} href={getProWhatsAppHref()} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
           </article>
         </div>
