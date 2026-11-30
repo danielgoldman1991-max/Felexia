@@ -181,13 +181,52 @@ begin
 
   v_result := public.shop_save_ticket(jsonb_build_object(
     'clientKey', 'centimes-pin', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
-    'ticketDiscountCentimes', 1001, 'managerPin', '1234', 'cashierName', 'Autre',
+    'ticketDiscountCentimes', 1001, 'managerPin', '1234', 'cashierPin', '1234', 'cashierName', 'Autre',
     'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
     'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8999))
   ));
   if v_result->>'error' is not null then raise exception 'manager PIN did not allow the centime discount: %', v_result; end if;
   select cashier_name into v_name from public.shop_tickets where id = (v_result->>'ticketId')::uuid;
   if v_name is distinct from 'Karim' then raise exception 'cashier name was %, expected the PIN staff', v_name; end if;
+
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'manager-not-cashier', 'kind', 'sale', 'status', 'held', 'pricesIncludeTax', true,
+    'managerPin', '1234', 'cashierName', 'Autre',
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 1000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false))
+  ));
+  if v_result->>'error' is not null then raise exception 'manager PIN was treated as a cashier attempt: %', v_result; end if;
+  select cashier_name into v_name from public.shop_tickets where id = (v_result->>'ticketId')::uuid;
+  if v_name is distinct from 'Autre' then raise exception 'manager PIN changed the cashier name to %', v_name; end if;
+end $$;
+
+reset role;
+delete from public.shop_pin_attempts;
+delete from public.shop_pin_locks;
+set role authenticated;
+select set_config('felexia.test_uid', 'aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
+do $$
+declare i int; v_result jsonb; v_name text;
+begin
+  for i in 1..5 loop
+    v_result := public.shop_save_ticket(jsonb_build_object(
+      'clientKey', 'held-brute', 'kind', 'sale', 'status', 'held', 'pricesIncludeTax', true,
+      'cashierPin', '9999', 'cashierName', 'Texte',
+      'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 1000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false))
+    ));
+    if v_result->>'error' is not null then raise exception 'wrong cashier PIN failed early: %', v_result; end if;
+  end loop;
+  select cashier_name into v_name from public.shop_tickets where client_key = 'held-brute';
+  if v_name is distinct from 'Texte' then raise exception 'cashier name leaked as %', v_name; end if;
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'held-brute', 'kind', 'sale', 'status', 'held', 'pricesIncludeTax', true,
+    'cashierPin', '1234', 'cashierName', 'Pirate',
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 1000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false))
+  ));
+  if v_result->>'error' is distinct from 'SHOP_PIN_LOCKED' then
+    raise exception 'cashier PIN was not locked: %', v_result;
+  end if;
+  select cashier_name into v_name from public.shop_tickets where client_key = 'held-brute';
+  if v_name is distinct from 'Texte' then raise exception 'locked guess rewrote the cashier name to %', v_name; end if;
 end $$;
 
 reset role;

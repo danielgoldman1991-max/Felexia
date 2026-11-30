@@ -440,6 +440,17 @@ begin
       return jsonb_build_object('error', v_gate);
     end if;
   end if;
+  v_cashier_name := nullif(trim(coalesce(p_payload->>'cashierName', '')), '');
+  if nullif(trim(coalesce(p_payload->>'cashierPin', '')), '') is not null then
+    select checked.status, checked.name into v_gate, v_pin_name
+    from app_private.shop_check_pin(v_org, p_payload->>'cashierPin', null) as checked;
+    if v_gate = 'locked' then
+      return jsonb_build_object('error', 'SHOP_PIN_LOCKED');
+    end if;
+    if v_gate = 'ok' and v_pin_name is not null then
+      v_cashier_name := v_pin_name;
+    end if;
+  end if;
   v_requested := least(greatest(coalesce((p_payload->>'ticketDiscountCentimes')::bigint, 0), 0), v_base_sum);
   v_remaining := v_requested;
   for v_index in 1..v_count loop
@@ -598,15 +609,6 @@ begin
     if coalesce((p_payload->>'issueInvoice')::boolean, false) then
       v_invoice := app_private.shop_assign_number(v_org, 'invoice', v_ticket_id);
     end if;
-  end if;
-
-  v_cashier_name := nullif(trim(coalesce(p_payload->>'cashierName', '')), '');
-  if nullif(trim(coalesce(p_payload->>'managerPin', '')), '') is not null then
-    select s.name into v_pin_name from public.shop_staff as s
-    where s.organization_id = v_org and s.active
-      and s.pin_hash = crypt(p_payload->>'managerPin', s.pin_hash)
-    limit 1;
-    if v_pin_name is not null then v_cashier_name := v_pin_name; end if;
   end if;
 
   update public.shop_tickets as t set

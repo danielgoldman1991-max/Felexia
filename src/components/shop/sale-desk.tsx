@@ -87,6 +87,7 @@ export function SaleDesk({
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [cashier, setCashier] = useState<{ name: string; role: "cashier" | "server" | "manager" } | null>(null);
+  const [cashierPin, setCashierPin] = useState("");
   const [managerPin, setManagerPin] = useState("");
   const [level, setLevel] = useState<"detail" | "semi" | "wholesale">("detail");
   const [tip, setTip] = useState("");
@@ -132,10 +133,11 @@ export function SaleDesk({
 
   useEffect(() => {
     if (preview) return;
-    let timer = window.setTimeout(() => setLocked(true), 180000);
+    const lockTill = () => { setLocked(true); setCashier(null); setCashierPin(""); };
+    let timer = window.setTimeout(lockTill, 180000);
     const bump = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setLocked(true), 180000);
+      timer = window.setTimeout(lockTill, 180000);
     };
     window.addEventListener("pointerdown", bump);
     return () => {
@@ -263,6 +265,7 @@ export function SaleDesk({
       ticketDiscountCentimes: 0,
       note: null,
       cashierName: cashier?.name ?? null,
+      cashierPin: cashierPin || null,
       managerPin: managerPin || null,
       parentTicketId: null,
       quoteTicketId: null,
@@ -320,9 +323,9 @@ export function SaleDesk({
         <SessionLine session={session} />
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm">{cashier ? `${t(locale, "doc.seller")} ${cashier.name}` : null}</p>
-          <span className="flex gap-2"><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/salle">{t(locale, "floor.link")}</Link><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/cuisine">{t(locale, "kitchen.link")}</Link><button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); }}>{t(locale, "lock.button")}</button></span>
+          <span className="flex gap-2"><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/salle">{t(locale, "floor.link")}</Link><Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/cuisine">{t(locale, "kitchen.link")}</Link><button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button></span>
         </div>
-        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { setMessage(result.error ?? ""); return; } setCashier({ name: result.name, role: result.role }); setLocked(false); setPin(""); }}>
+        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { setMessage(result.error ?? ""); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); }}>
           <p className="font-semibold">{t(locale, "lock.title")}</p>
           <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
           <button type="submit" className="min-h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">{t(locale, "lock.open")}</button>
