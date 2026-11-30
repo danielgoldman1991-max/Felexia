@@ -61,6 +61,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/prix-logiciel-gestion-maroc": "Prix logiciel de gestion — FelexiaERP",
   "/blog/essai-gratuit-logiciel-gestion": "Essai gratuit logiciel de gestion — FelexiaERP",
   "/blog/preparer-facture-electronique-pme": "Préparer la facture électronique — FelexiaERP",
+  "/blog/delais-paiement-maroc-loi-69-21": "Délais de paiement, loi 69-21 — FelexiaERP",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([

@@ -53,6 +53,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/tva-maroc-pme",
   "/blog/relance-facture-impayee-maroc",
   "/blog/preparer-facture-electronique-pme",
+  "/blog/delais-paiement-maroc-loi-69-21",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
