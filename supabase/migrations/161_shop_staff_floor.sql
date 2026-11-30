@@ -366,8 +366,13 @@ declare
   v_width integer := coalesce((p_payload->>'ticketWidthMm')::integer, 80);
   v_pay_method text;
   v_pay_amount bigint;
-  v_manager_needed boolean := false;
   v_gate text;
+  v_gross_sum bigint := 0;
+  v_line_discount_sum bigint := 0;
+  v_rate_discount bigint := 0;
+  v_effective_discount bigint := 0;
+  v_cashier_name text;
+  v_pin_name text;
 begin
   if v_org is null then raise exception 'SHOP_MEMBERSHIP_REQUIRED' using errcode = '42501'; end if;
   v_actor := app_private.shop_actor(v_org);
@@ -413,9 +418,10 @@ begin
       continue;
     end if;
     v_discount := least(100, greatest(0, round(coalesce((v_element->>'discountRate')::numeric, 0), 2)));
-    if v_discount > 10 then v_manager_needed := true; end if;
     v_gross := app_private.shop_round_div(round((v_element->>'quantityMilli')::numeric) * greatest(round(coalesce((v_element->>'unitPriceCentimes')::numeric, 0)), 0), 1000);
     v_line_discount := app_private.shop_round_div(v_gross * round(v_discount * 100)::bigint, 10000);
+    v_gross_sum := v_gross_sum + v_gross;
+    v_line_discount_sum := v_line_discount_sum + v_line_discount;
     v_after_line := greatest(0, v_gross - v_line_discount);
     v_clean := v_clean || jsonb_build_array(v_element || jsonb_build_object('discountRate', v_discount));
     v_bases := v_bases || v_after_line;
@@ -423,7 +429,12 @@ begin
   end loop;
   v_count := coalesce(array_length(v_bases, 1), 0);
   if v_count = 0 then raise exception 'SHOP_EMPTY' using errcode = '22023'; end if;
-  if v_ticket_rate > 10 or v_manager_needed then
+  v_requested := least(greatest(coalesce((p_payload->>'ticketDiscountCentimes')::bigint, 0), 0), v_base_sum);
+  for v_index in 1..v_count loop
+    v_rate_discount := v_rate_discount + app_private.shop_round_div(v_bases[v_index] * v_ticket_bp, 10000);
+  end loop;
+  v_effective_discount := v_line_discount_sum + v_rate_discount + v_requested;
+  if v_gross_sum > 0 and v_effective_discount * 10000 > v_gross_sum * 1000 then
     v_gate := app_private.shop_require_manager_pin(v_org, nullif(p_payload->>'managerPin', ''));
     if v_gate is not null then
       return jsonb_build_object('error', v_gate);
@@ -589,6 +600,15 @@ begin
     end if;
   end if;
 
+  v_cashier_name := nullif(trim(coalesce(p_payload->>'cashierName', '')), '');
+  if nullif(trim(coalesce(p_payload->>'managerPin', '')), '') is not null then
+    select s.name into v_pin_name from public.shop_staff as s
+    where s.organization_id = v_org and s.active
+      and s.pin_hash = crypt(p_payload->>'managerPin', s.pin_hash)
+    limit 1;
+    if v_pin_name is not null then v_cashier_name := v_pin_name; end if;
+  end if;
+
   update public.shop_tickets as t set
     status = v_status,
     session_id = v_session_id,
@@ -610,7 +630,7 @@ begin
     seller_address = v_seller_address,
     customer_name = v_buyer_name,
     customer_ice = v_buyer_ice,
-    cashier_name = nullif(trim(coalesce(p_payload->>'cashierName', '')), ''),
+    cashier_name = v_cashier_name,
     finalized_at = case when v_status = 'held' then null else now() end
   where t.id = v_ticket_id and t.organization_id = v_org;
 
@@ -629,7 +649,7 @@ grant execute on function public.shop_save_ticket(jsonb) to authenticated;
 
 drop function if exists public.shop_close_session(integer, text);
 
-create or replace function public.shop_close_session(p_counted_centimes integer, p_notes text, p_manager_pin text)
+create or replace function public.shop_close_session(p_counted_centimes integer, p_notes text, p_manager_pin text default null)
 returns jsonb language plpgsql security definer
 set search_path = public, app_private, extensions as $$
 declare
@@ -644,9 +664,6 @@ declare
 begin
   if v_org is null then raise exception 'SHOP_MEMBERSHIP_REQUIRED' using errcode = '42501'; end if;
   v_actor := app_private.shop_actor(v_org);
-  if app_private.is_operator_org_member(v_org) then
-    raise exception 'SHOP_OPERATOR' using errcode = '42501';
-  end if;
   v_gate := app_private.shop_require_manager_pin(v_org, nullif(p_manager_pin, ''));
   if v_gate is not null then
     return jsonb_build_object('error', v_gate);

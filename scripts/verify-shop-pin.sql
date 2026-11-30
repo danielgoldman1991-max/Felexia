@@ -131,3 +131,99 @@ begin
   if v_row.name is distinct from 'Karim' then raise exception 'pin did not recover'; end if;
   if to_jsonb(v_row) ? 'pin_hash' then raise exception 'verify returned the hash'; end if;
 end $$;
+
+-- Production still calls shop_close_session with two arguments, and shop_save_ticket
+-- with the previous JSON shape. A centime discount must not skip the manager PIN.
+reset role;
+delete from public.shop_pin_attempts;
+delete from public.shop_pin_locks;
+set role authenticated;
+select set_config('felexia.test_uid', 'aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
+do $$
+declare v_result jsonb; v_name text;
+begin
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'old-shape', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 1000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
+    'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 1000))
+  ));
+  if v_result->>'error' is not null or v_result->>'ticketId' is null then
+    raise exception 'old save_ticket failed: %', v_result;
+  end if;
+
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'centimes-ok', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
+    'ticketDiscountCentimes', 1000,
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
+    'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 9000))
+  ));
+  if v_result->>'error' is not null then raise exception '10 percent centime discount was blocked: %', v_result; end if;
+
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'centimes-high', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
+    'ticketDiscountCentimes', 1001,
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
+    'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8999))
+  ));
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+    raise exception 'centime discount bypassed the manager PIN: %', v_result;
+  end if;
+
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'split-rates', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
+    'ticketDiscountRate', 5,
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 6, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
+    'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8930))
+  ));
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+    raise exception 'combined discounts under 10 percent each bypassed the PIN: %', v_result;
+  end if;
+
+  v_result := public.shop_save_ticket(jsonb_build_object(
+    'clientKey', 'centimes-pin', 'kind', 'sale', 'status', 'paid', 'pricesIncludeTax', true,
+    'ticketDiscountCentimes', 1001, 'managerPin', '1234', 'cashierName', 'Autre',
+    'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
+    'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8999))
+  ));
+  if v_result->>'error' is not null then raise exception 'manager PIN did not allow the centime discount: %', v_result; end if;
+  select cashier_name into v_name from public.shop_tickets where id = (v_result->>'ticketId')::uuid;
+  if v_name is distinct from 'Karim' then raise exception 'cashier name was %, expected the PIN staff', v_name; end if;
+end $$;
+
+reset role;
+insert into public.shop_sessions (organization_id, status, opening_float)
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'open', 0);
+set role authenticated;
+select set_config('felexia.test_uid', 'aaaaaaa2-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
+do $$
+declare v_result jsonb; v_defaults int;
+begin
+  v_result := public.shop_close_session(0, 'ancien');
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_PIN' then
+    raise exception 'two-argument close did not keep working: %', v_result;
+  end if;
+  if v_result->>'error' like '%SHOP_OPERATOR%' then
+    raise exception 'operator lost the close permission';
+  end if;
+  v_result := public.shop_close_session(p_counted_centimes := 0, p_notes := 'nomme', p_manager_pin := '1234');
+  if v_result->>'sessionId' is null then raise exception 'operator close with PIN failed: %', v_result; end if;
+  select count(*) into v_defaults from pg_proc
+  where proname = 'shop_close_session' and pronamespace = 'public'::regnamespace and pronargdefaults > 0;
+  if v_defaults <> 1 then raise exception 'close_session has no default argument'; end if;
+end $$;
+
+reset role;
+insert into public.shop_tables (id, organization_id, zone, name, status)
+values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'salle', 'salle cuisine', 'occupied');
+insert into public.shop_kitchen_orders (organization_id, table_id, destination, lines)
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'kitchen', '[]'::jsonb);
+delete from public.shop_tables where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+do $$
+declare v_table uuid; v_org uuid;
+begin
+  select table_id, organization_id into v_table, v_org from public.shop_kitchen_orders
+  where destination = 'kitchen' limit 1;
+  if v_table is not null or v_org is distinct from 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' then
+    raise exception 'kitchen table link was not cleared: % / %', v_table, v_org;
+  end if;
+end $$;
