@@ -22,7 +22,7 @@ export function LandingContact() {
           <article className={styles.path} data-reveal>
             <span className={styles.pathLabel}>ESSAI</span>
             <h3>ESSENTIEL, {getPlanDefinition("essentiel").monthlyPrice}{"\u00a0"}MAD{"\u00a0"}HT/mois</h3>
-            <p>Factures avec ICE, règlements, journaux et déclaration de TVA. Les devis sont dans PRO.</p>
+            <p>Factures avec ICE, règlements, journaux et déclaration de TVA, prêts dès le premier jour.</p>
             <Link href="/login?mode=register" className={styles.primary}>Essayer gratuitement <ArrowRight size={18} aria-hidden="true" /></Link>
             <span className={styles.note}>{DEFAULT_TRIAL_DURATION_LABEL} · sans carte bancaire</span>
           </article>

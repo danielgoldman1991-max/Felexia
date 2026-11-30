@@ -5,6 +5,7 @@ import { LandingZoomPreference } from "./LandingZoomPreference";
 import "./landing-horizon.css";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
+import { GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
 
 const essential = getPlanDefinition("essentiel");
 const monthlyPrice = essential.monthlyPrice.toLocaleString("fr-FR");
@@ -41,8 +42,9 @@ export function LandingHero() {
           <p className="horizon-tagline">Factures, règlements et déclaration de TVA, sans Excel. {monthlyPrice} MAD HT/mois, {DEFAULT_TRIAL_DURATION_LABEL} d’essai gratuit sans carte bancaire.</p>
           <div className="horizon-actions">
             <Link className="marketing-button marketing-button-primary" href="/login?mode=register">Créer ma première facture gratuitement</Link>
-            <Link className="marketing-button horizon-action-secondary" href="/#pricing">Voir les tarifs</Link>
+            <Link className="marketing-button horizon-action-secondary" href="/#pricing">Voir les offres</Link>
           </div>
+          <p className="horizon-reassure"><a href="#garantie">{GUARANTEE_SHORT}</a> · Aide humaine sur WhatsApp pour votre première facture</p>
           <LandingZoomPreference />
         </div>
         <a className="horizon-scroll-cue" href="#essentiel" aria-label="Défiler pour découvrir — Découvrez la suite">

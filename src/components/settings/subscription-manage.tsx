@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { getPlanDefinition, SUBSCRIPTION_PLANS, type PlanCode } from "@/lib/subscriptions/plans";
 import { filterPubliclyAvailablePlans, isPlanQuoteOnly } from "@/lib/subscriptions/commercial-offers";
 import { getProQuoteHref } from "@/lib/subscriptions/quote-contact";
+import { GUARANTEE_DETAIL, GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
 
 type BillingInterval = "monthly" | "yearly";
 
@@ -355,6 +356,12 @@ export function SubscriptionManage({
                           ? `Choisir ${plan.name} annuel`
                           : `Choisir ${plan.name}`}
                   </Button>}
+                  {!quoteOnly && !hasPaidStripeSubscription ? (
+                    <p className="flex items-start gap-1.5 text-xs leading-5 text-emerald-700">
+                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span><strong className="font-semibold">{GUARANTEE_SHORT}.</strong> {GUARANTEE_DETAIL}</span>
+                    </p>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>

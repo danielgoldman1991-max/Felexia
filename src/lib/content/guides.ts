@@ -676,7 +676,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     cta: {
       label: "Demander un devis PRO",
       href: "/pro",
-      note: "Le bouton de la page PRO ouvre un brouillon d’e-mail. L’essai gratuit, lui, ouvre ESSENTIEL : facturation sans devis.",
+      note: "Le bouton de la page PRO ouvre un brouillon d’e-mail. L’essai gratuit, lui, ouvre ESSENTIEL : factures, règlements et TVA.",
     },
     related: [
       { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation pour PME au Maroc" },

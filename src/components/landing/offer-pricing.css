@@ -28,6 +28,7 @@
 .landing .fx-plan__price span { color: #14213d; font-size: 17px; font-weight: 600; }
 .landing .fx-plan__price-note { margin: 8px 0 0; color: #556479; font-size: 14px; line-height: 1.5; }
 .landing .fx-plan__cta { width: 100%; min-height: 52px; margin-top: 22px; font-size: 16px; }
+.landing .fx-plan__guarantee { margin: 4px 0 0; color: #475569; font-size: 13px; line-height: 1.45; text-align: center; }
 .landing .fx-plan__reassure { margin: 10px 0 0; color: #087b58; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; }
 .landing .fx-plan__secondary { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; color: #14213d; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: #c6d2e3; text-underline-offset: 4px; }
 .landing .fx-plan__secondary:hover { text-decoration-color: currentColor; }

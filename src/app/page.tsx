@@ -10,6 +10,7 @@ import { LandingPricing } from "@/components/landing/LandingPricing";
 import { LandingPro } from "@/components/landing/LandingPro";
 import { LandingLocalContext, LandingStory } from "@/components/landing/LandingStory";
 import { LandingEffects } from "@/components/landing/LandingEffects";
+import { LandingTrust } from "@/components/landing/LandingTrust";
 import "@/styles/landing.css";
 import "@/styles/landing-motion.css";
 import "@/styles/homepage.css";
@@ -29,6 +30,7 @@ export default function LandingPage() {
         <LandingPro />
         <LandingLocalContext />
         <LandingPricing />
+        <LandingTrust />
         <LandingStory />
         <LandingContact />
       </main>

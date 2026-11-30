@@ -9,6 +9,7 @@ import { filterPubliclyAvailablePlans, isPlanQuoteOnly } from "@/lib/subscriptio
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { PRO_QUOTE_FORM_PATH, getProWhatsAppHref } from "@/lib/subscriptions/quote-contact";
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
+import { GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
 import "./offer-pricing.css";
 
 const formatPrice = (value: number) => value.toLocaleString("fr-FR").replace(/\s/g, "\u00a0");
@@ -82,7 +83,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
                 </Link>
                 {isPro
                   ? <a className="fx-plan__secondary" href={getProWhatsAppHref()}><MessageCircle size={16} aria-hidden="true" />Demander sur WhatsApp</a>
-                  : <p className="fx-plan__reassure">Sans carte bancaire. 1 entreprise, {plan.limits.users} utilisateurs.</p>}
+                  : <><p className="fx-plan__reassure">Sans carte bancaire. 1 entreprise, {plan.limits.users} utilisateurs.</p><p className="fx-plan__guarantee">{GUARANTEE_SHORT} après votre premier paiement.</p></>}
                 <p className="fx-plan__list-title">{isPro ? "Tout ESSENTIEL, plus :" : "Inclus"}</p>
                 <ul className="fx-plan__list">{features.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
                 <p className="fx-plan__limits">{plan.limits.commercialDocumentsPerMonth === null ? "Documents commerciaux sans plafond mensuel" : `${formatPrice(plan.limits.commercialDocumentsPerMonth)} documents commerciaux par mois`} · {formatPrice(plan.limits.storageMb / 1024)}{"\u00a0"}Go de stockage</p>

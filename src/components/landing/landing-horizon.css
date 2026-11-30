@@ -23,6 +23,8 @@
 .landing .horizon-copy > p { margin: 24px auto 0; max-width: 680px; color: #f5f7fb; font-size: clamp(17px, 1.4vw, 19px); font-weight: 400; line-height: 1.55; letter-spacing: -.015em; text-wrap: balance; }
 .landing .horizon-copy > .horizon-tagline { margin-top: 12px; font-size: 19px; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
 .landing .horizon-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+.landing .horizon-copy > .horizon-reassure { margin-top: 14px; color: #ffffffe6; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.landing .horizon-copy > .horizon-reassure a { color: #fff; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .landing .horizon-actions .marketing-button { min-height: 48px; padding: 12px 22px; font-size: 16px; font-weight: 600; }
 .landing .horizon-actions .horizon-action-secondary { border-color: #ffffffd6; background: transparent; color: #fff; }
 .landing .horizon-actions .horizon-action-secondary:hover { border-color: #fff; background: #ffffff1f; color: #fff; transform: none; }
