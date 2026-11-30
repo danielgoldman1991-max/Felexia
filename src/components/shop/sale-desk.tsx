@@ -1,0 +1,304 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  dropOfflineSale,
+  formatCentimes,
+  mergeOfflineQueue,
+  normalizeScannerCode,
+  parseMad,
+  paymentLabel,
+  priceTicket,
+  settlePayments,
+  t,
+  type OfflineSale,
+  type PaymentMethod,
+  type ShopCheckoutResult,
+  type ShopDocumentModel,
+  type ShopLineDraft,
+  type ShopParty,
+  type ShopTicketPayload,
+} from "@shop/core";
+import type { DeskCustomer, DeskProduct } from "@/lib/shop/queries";
+import { useShopLocale } from "@/components/shop/shop-chrome";
+import { TicketDocument } from "@/components/shop/ticket-document";
+
+type CartLine = ShopLineDraft;
+
+const METHODS: PaymentMethod[] = ["cash", "card", "transfer", "cheque", "credit"];
+
+function queueKey(organizationId: string) {
+  return `felexia-shop-queue:${organizationId}`;
+}
+
+function readQueue(organizationId: string): OfflineSale[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(queueKey(organizationId)) ?? "[]") as OfflineSale[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function SaleDesk({
+  organizationId,
+  products,
+  customers,
+  seller,
+  pricesIncludeTax,
+  width,
+  onCheckout,
+  preview = false,
+}: {
+  organizationId: string;
+  products: DeskProduct[];
+  customers: DeskCustomer[];
+  seller: ShopParty;
+  pricesIncludeTax: boolean;
+  width: 58 | 80;
+  onCheckout: (payload: ShopTicketPayload) => Promise<ShopCheckoutResult>;
+  preview?: boolean;
+}) {
+  const locale = useShopLocale();
+  const [query, setQuery] = useState("");
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [customerId, setCustomerId] = useState("");
+  const [discount, setDiscount] = useState("0");
+  const [payments, setPayments] = useState<{ method: PaymentMethod; amount: string }[]>([]);
+  const [split, setSplit] = useState(false);
+  const [invoice, setInvoice] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(0);
+  const [document, setDocument] = useState<ShopDocumentModel | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const checkoutRef = useRef(onCheckout);
+  useEffect(() => {
+    checkoutRef.current = onCheckout;
+  }, [onCheckout]);
+  const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: Number(discount.replace(",", ".")) || 0 }), [lines, pricesIncludeTax, discount]);
+  const visible = products.filter((product) => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    return [product.name, product.sku, product.barcode].some((value) => value?.toLowerCase().includes(needle));
+  }).slice(0, 60);
+
+  useEffect(() => {
+    const flush = async () => {
+      let queue = readQueue(organizationId);
+      for (const item of queue) {
+        try {
+          const result = await checkoutRef.current(item.payload as ShopTicketPayload);
+          if (result.ok || result.replayed) queue = dropOfflineSale(queue, item.clientKey);
+        } catch {
+          break;
+        }
+      }
+      window.localStorage.setItem(queueKey(organizationId), JSON.stringify(queue));
+      setPending(queue.length);
+    };
+    if (!preview) void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [organizationId, preview]);
+
+  function addProduct(product: DeskProduct) {
+    setLines((current) => {
+      const existing = current.find((line) => line.productId === product.productId && line.variantId === product.variantId && line.direction === "out");
+      if (existing) return current.map((line) => line === existing ? { ...line, quantityMilli: line.quantityMilli + 1000 } : line);
+      return [...current, {
+        key: crypto.randomUUID(),
+        productId: product.productId,
+        variantId: product.variantId,
+        description: product.name,
+        sku: product.sku,
+        barcode: product.barcode,
+        unit: product.unit,
+        quantityMilli: 1000,
+        unitPriceCentimes: product.priceCentimes,
+        discountRate: 0,
+        taxRate: product.taxRate,
+        direction: "out",
+        trackStock: product.trackStock,
+      }];
+    });
+    setQuery("");
+    setCartOpen(true);
+  }
+
+  function addCode(raw: string) {
+    const code = normalizeScannerCode(raw).toLowerCase();
+    const product = products.find((item) => item.barcode?.toLowerCase() === code || item.sku?.toLowerCase() === code);
+    if (product) addProduct(product);
+    else setMessage(t(locale, "sale.empty"));
+  }
+
+  async function openCamera() {
+    const Detector = (window as Window & { BarcodeDetector?: new (options?: { formats?: string[] }) => { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(t(locale, "sale.cameraMissing"));
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream;
+      videoRef.current.classList.remove("hidden");
+    }
+    const detector = new Detector({ formats: ["ean_13", "ean_8", "code_128", "qr_code"] });
+    const timer = window.setInterval(async () => {
+      if (!videoRef.current) return;
+      const codes = await detector.detect(videoRef.current).catch(() => []);
+      if (codes[0]?.rawValue) {
+        window.clearInterval(timer);
+        stream.getTracks().forEach((track) => track.stop());
+        addCode(codes[0].rawValue);
+      }
+    }, 500);
+  }
+
+  async function submit(status: ShopTicketPayload["status"]) {
+    if (priced.lines.length === 0) {
+      setMessage(t(locale, "sale.empty"));
+      return;
+    }
+    const parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: parseMad(payment.amount) ?? 0, reference: null }));
+    if (status === "paid") {
+      const settlement = settlePayments(priced.totalCentimes, parsedPayments.map(({ method, amountCentimes }) => ({ method, amountCentimes })), Boolean(customerId));
+      if (!settlement.ok) {
+        setMessage(t(locale, settlement.error === "credit-customer" ? "sale.needCustomer" : settlement.error === "short" ? "sale.short" : settlement.error === "over" ? "sale.over" : "sale.short"));
+        return;
+      }
+    }
+    const customer = customers.find((item) => item.id === customerId) ?? null;
+    const payload: ShopTicketPayload = {
+      clientKey: crypto.randomUUID(),
+      kind: priced.totalCentimes < 0 ? "return" : priced.lines.some((line) => line.direction === "in") ? "exchange" : status === "quoted" ? "quote" : "sale",
+      status,
+      customerId: customerId || null,
+      pricesIncludeTax,
+      ticketDiscountRate: Number(discount.replace(",", ".")) || 0,
+      ticketDiscountCentimes: 0,
+      note: null,
+      parentTicketId: null,
+      quoteTicketId: null,
+      issueInvoice: invoice && status === "paid",
+      lines: priced.lines,
+      payments: status === "paid" ? parsedPayments.filter((payment) => payment.amountCentimes > 0) : [],
+    };
+    try {
+      const result = await onCheckout(payload);
+      if (!result.ok) {
+        const known = ["sale.limit", "sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration"].includes(result.error ?? "");
+        setMessage(known ? t(locale, result.error as "sale.limit") : (result.error ?? ""));
+        return;
+      }
+      const model: ShopDocumentModel = {
+        kind: payload.issueInvoice ? "invoice" : payload.kind === "return" ? "credit" : payload.kind === "quote" ? "quote" : "ticket",
+        number: result.number ?? "—",
+        invoiceNumber: result.invoiceNumber ?? null,
+        at: new Date().toLocaleString(locale === "ar" ? "ar-MA" : "fr-MA"),
+        widthMm: width,
+        seller,
+        customer: customer ? { name: customer.name, ice: customer.ice } : null,
+        lines: priced.lines,
+        subtotalCentimes: priced.subtotalCentimes,
+        taxCentimes: priced.taxCentimes,
+        totalCentimes: priced.totalCentimes,
+        payments: payload.payments,
+        changeCentimes: result.changeCentimes ?? 0,
+      };
+      setDocument(model);
+      setLines([]);
+      setPayments([]);
+      setMessage(t(locale, status === "held" ? "sale.held" : status === "quoted" ? "sale.quoted" : "sale.paid"));
+    } catch {
+      const queued = mergeOfflineQueue(readQueue(organizationId), { clientKey: payload.clientKey, payload, createdAt: new Date().toISOString() });
+      window.localStorage.setItem(queueKey(organizationId), JSON.stringify(queued));
+      setPending(queued.length);
+      setLines([]);
+      setPayments([]);
+      setMessage(t(locale, "sale.offline"));
+    }
+  }
+
+  const due = Math.abs(priced.totalCentimes);
+  const paid = payments.reduce((sum, payment) => sum + (parseMad(payment.amount) ?? 0), 0);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <section className="space-y-3">
+        <div className="flex gap-2">
+          <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" autoFocus />
+          <button type="button" className="h-12 shrink-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-semibold" onClick={() => void openCamera()}>{t(locale, "sale.camera")}</button>
+        </div>
+        {cameraError ? <p className="text-sm text-[var(--muted)]">{cameraError}</p> : null}
+        <video ref={videoRef} className="hidden" autoPlay muted playsInline />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {visible.map((product) => (
+            <button key={product.key} type="button" onClick={() => addProduct(product)} className="min-h-24 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 text-start">
+              <span className="block font-semibold text-[var(--foreground)]">{product.name}</span>
+              <span className="mt-2 block text-sm text-[var(--primary)]">{formatCentimes(product.priceCentimes, locale)}</span>
+              {product.low ? <span className="mt-1 block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}
+            </button>
+          ))}
+        </div>
+      </section>
+      <aside className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-auto" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 lg:static lg:block lg:max-h-none lg:rounded-[var(--radius-lg)]`}>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold">{t(locale, "sale.cart")}</h2>
+          <button type="button" className="text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button>
+        </div>
+        <ul className="space-y-3">
+          {priced.lines.map((line) => (
+            <li key={line.key} className="space-y-1 border-b border-[var(--border)] pb-2">
+              <div className="flex items-start justify-between gap-2"><span>{line.description}</span><button type="button" className="text-xs text-[var(--danger)]" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>{t(locale, "sale.remove")}</button></div>
+              <div className="flex gap-2">
+                <label className="text-xs">{t(locale, "sale.qty")}<input className="mt-1 h-10 w-20 rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.quantityMilli / 1000)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.round((Number(event.target.value.replace(",", ".")) || 0) * 1000) } : item))} /></label>
+                <label className="text-xs">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-10 w-20 rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
+                <span className="ms-auto self-end text-sm font-semibold">{formatCentimes(line.totalCentimes, locale)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <label className="mt-3 block text-sm">{t(locale, "sale.customer")}
+          <select className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+            <option value="">{t(locale, "sale.walkIn")}</option>
+            {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+          </select>
+        </label>
+        <label className="mt-3 block text-sm">{t(locale, "sale.discount")}
+          <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+        </label>
+        <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(priced.taxCentimes, locale)}</p>
+        <p className="text-lg font-semibold">{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {METHODS.map((method) => (
+            <button key={method} type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => setPayments(split ? [...payments, { method, amount: "" }] : [{ method, amount: (due / 100).toFixed(2) }])}>{paymentLabel(locale, method)}</button>
+          ))}
+        </div>
+        <button type="button" className="mt-2 text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
+        <ul className="mt-2 space-y-2">
+          {payments.map((payment, index) => (
+            <li key={`${payment.method}-${index}`} className="flex gap-2">
+              <span className="w-24 self-center text-sm">{paymentLabel(locale, payment.method)}</span>
+              <input className="h-10 min-w-0 flex-1 rounded border border-[var(--border)] px-2" value={payment.amount} onChange={(event) => setPayments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, amount: event.target.value } : item))} />
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-sm">{t(locale, "sale.remaining")} {formatCentimes(Math.max(due - paid, 0), locale)}</p>
+        <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={invoice} onChange={(event) => setInvoice(event.target.checked)} />{t(locale, "sale.invoice")}</label>
+        {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
+        {pending > 0 ? <p className="text-sm">{pending} {t(locale, "sale.pending")}</p> : null}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("held")}>{t(locale, "sale.hold")}</button>
+          <button type="button" className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
+          <button type="button" className="col-span-2 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => void submit("paid")}>{t(locale, "sale.confirm")}</button>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t(locale, "app.fiscal")}</p>
+      </aside>
+      <button type="button" className="fixed inset-x-4 bottom-4 z-20 h-12 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] lg:hidden" onClick={() => setCartOpen(true)}>{t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
+      {document ? <div className="lg:col-span-2"><TicketDocument document={document} locale={locale} paper={document.kind === "invoice" ? "a4" : "thermal"} /></div> : null}
+    </div>
+  );
+}

@@ -52,7 +52,7 @@ for (const path of ["https://example.com", "//example.com", "/\\example.com", "/
   assert.equal(isLaunchPathAvailable(path, true), false, `Aucun lien externe ou invalide : ${path}`);
 }
 
-assert.deepEqual(lightSections.map((section) => section.label), ["Accueil", "Ventes", "Achats", "Trésorerie", "Journaux", "Paramètres"]);
+assert.deepEqual(lightSections.map((section) => section.label), ["Accueil", "Felexia Shop", "Ventes", "Achats", "Trésorerie", "Journaux", "Paramètres"]);
 for (const section of lightSections) {
   for (const item of [section, ...(section.items ?? [])]) {
     assert.equal(isLaunchPathAvailable(item.href), true, `Menu sans impasse : ${item.href}`);
@@ -62,4 +62,4 @@ const visibleSearchResults = GLOBAL_SEARCH_REGISTRY.filter((result) => isLaunchP
 assert.ok(visibleSearchResults.some((result) => result.href === "/comptabilite/journaux"));
 assert.ok(visibleSearchResults.some((result) => result.href === "/achats/factures/new"));
 assert.ok(!visibleSearchResults.some((result) => result.category === "Stock"));
-console.log(`Version light : ${keptPaths.length} parcours conservés, ${onRequestPaths.length} modules/écrans sur demande, 6 menus, profil complet et recherche vérifiés.`);
+console.log(`Version light : ${keptPaths.length} parcours conservés, ${onRequestPaths.length} modules/écrans sur demande, 7 menus, profil complet et recherche vérifiés.`);

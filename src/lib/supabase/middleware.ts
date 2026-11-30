@@ -5,6 +5,7 @@ import { getLaunchDestination } from "@/lib/launch-profile";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
+import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
@@ -32,7 +33,7 @@ export async function updateSession(request: NextRequest) {
   // The public home must not initialize Auth: an expired cookie can otherwise
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/") return supabaseResponse;
+  if (pathname === "/" || pathname.startsWith("/boutique/apercu") || pathname === "/boutique/manifest.webmanifest") return supabaseResponse;
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
@@ -81,6 +82,18 @@ export async function updateSession(request: NextRequest) {
       .limit(1).maybeSingle() : { data: null, error: null };
     const activeRole = Array.isArray(activeMembership?.role) ? activeMembership.role[0] : activeMembership?.role;
     const requestedPath = `${pathname}${request.nextUrl.search}`;
+    if (user && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
+      if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
+        const response = NextResponse.json({ error: "Ce profil caissier reste sur la caisse.", code: "CASHIER_ACCESS_DENIED" },
+          { status: 403, headers: { "Cache-Control": "no-store" } });
+        supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+        return response;
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = "/boutique";
+      url.search = "";
+      return redirectWithSession(url, supabaseResponse);
+    }
     if (user && isOperatorRole(activeRole?.name) && !isOperatorPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: OPERATOR_ACCESS_ERROR, code: "OPERATOR_ACCESS_DENIED" },
@@ -117,7 +130,7 @@ export async function updateSession(request: NextRequest) {
       }
     }
 
-    const businessPath = /^\/(?:facturation|achats|tiers|tresorerie|articles|vente|ventes|stock|rh|documents|agenda|outils|rapports|comptabilite)(?:\/|$)/.test(pathname);
+    const businessPath = /^\/(?:facturation|achats|tiers|tresorerie|articles|vente|ventes|stock|rh|documents|agenda|outils|rapports|comptabilite|boutique)(?:\/|$)/.test(pathname);
     if (user && activeMembership?.organization_id && businessPath && (mutationRequest || mutationForm)) {
       const { data: subscription, error: subscriptionError } = await supabase
         .from("organization_subscriptions")

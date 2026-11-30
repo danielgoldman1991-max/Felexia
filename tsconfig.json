@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@shop/core": ["./packages/shop-core/src/index.ts"]
     }
   },
   "include": [
@@ -32,6 +33,7 @@
   ],
   "exclude": [
     "node_modules",
-    "training/transaction-stress-test/scripts"
+    "training/transaction-stress-test/scripts",
+    "apps/mobile"
   ]
 }

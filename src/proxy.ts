@@ -45,5 +45,6 @@ export const config = {
     "/fournisseurs/:path*",
     "/outils/:path*",
     "/onboarding/:path*",
+    "/boutique/:path*",
   ],
 };

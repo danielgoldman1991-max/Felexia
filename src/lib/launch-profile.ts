@@ -10,6 +10,7 @@ const LIGHT_ROOTS = [
   "/comptabilite/journaux", "/comptabilite/ecritures",
   "/comptabilite/tva/declarations", "/comptabilite/tva/controle", "/comptabilite/tva/periodicite",
   "/tiers/clients", "/tiers/fournisseurs", "/tiers/new", "/tiers/import",
+  "/boutique",
 ] as const;
 
 const LIGHT_REDIRECTS: Record<string, string> = {
