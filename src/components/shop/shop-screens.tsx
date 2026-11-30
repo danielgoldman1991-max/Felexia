@@ -424,7 +424,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
         <option value="bar">Bar / Lounge</option>
         <option value="snack">Snack</option>
       </select>
-      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="button" onClick={() => void applyShopPreset(preset).then((result) => { setPresetTone(result.ok ? "ok" : "err"); setPresetMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? "")); })}>{t(locale, "settings.save")}</button>
+      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="button" onClick={() => void applyShopPreset(preset).then((result) => { setPresetTone(result.ok ? "ok" : "err"); setPresetMessage(result.ok ? t(locale, "setup.saved") : (result.error ?? "")); })}>{t(locale, "settings.save")}</button>
     </div> : null}
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
@@ -476,6 +476,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
       <Notice text={message} tone={tone} />
     </form>
+    <ShopToast text={presetTone === "ok" ? presetMessage : null} />
     </div>
   );
 }
@@ -490,7 +491,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
         {rows.map((ticket) => (
           <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
             <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
-            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" ? <Link className="block text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/${ticket.invoiceNumber ? "facture" : "ticket"}?auto=1`}>{t(locale, "sale.print")}</Link> : null}</span>
+            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" ? <Link className="block text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket?auto=1`}>{t(locale, "sale.print")}</Link> : null}</span>
           </li>
         ))}
       </ul>

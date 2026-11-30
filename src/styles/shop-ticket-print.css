@@ -1,0 +1,45 @@
+/* Named pages beat the global unnamed A4 rule in globals.css.
+   The root element opts in with data-shop-ticket. */
+@page shopTicket80 {
+  size: 80mm 1000mm;
+  margin: 0;
+}
+
+@page shopTicket58 {
+  size: 58mm 1000mm;
+  margin: 0;
+}
+
+html[data-shop-ticket="80"],
+html[data-shop-ticket="80"] body {
+  page: shopTicket80;
+}
+
+html[data-shop-ticket="58"],
+html[data-shop-ticket="58"] body {
+  page: shopTicket58;
+}
+
+@media print {
+  html[data-shop-ticket="80"],
+  html[data-shop-ticket="80"] body {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html[data-shop-ticket="58"],
+  html[data-shop-ticket="58"] body {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html[data-shop-ticket] .shop-print {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
