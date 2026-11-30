@@ -38,7 +38,8 @@ export type PublicGuide = {
   publishedAt: string;
   sections: readonly GuideSection[];
   questions: readonly PublicFaqItem[];
-  cta: { label: string; href: string; note: string; bandTitle?: string; bandText?: string };
+  /** facts: price and card-free condition shown next to the hero trial button (and in the mobile bar). */
+  cta: { label: string; href: string; note: string; facts?: string; bandTitle?: string; bandText?: string };
   related: readonly { href: string; label: string }[];
 };
 
@@ -266,9 +267,10 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
     ],
     cta: {
-      label: `Essayer gratuitement ${DEFAULT_TRIAL_DURATION_LABEL}`,
+      label: `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`,
       href: "/login?mode=register",
-      note: `Sans carte bancaire. Puis ${monthly} MAD HT/mois pour ESSENTIEL. La création du compte ouvre ensuite la confirmation de votre entreprise.`,
+      facts: `${monthly} MAD HT/mois · Sans carte bancaire`,
+      note: "La création du compte ouvre ensuite la confirmation de votre entreprise.",
       bandTitle: "Essayez ESSENTIEL sur vos propres factures",
       bandText: `${DEFAULT_TRIAL_DURATION_LABEL} gratuits, sans carte bancaire. Ensuite ${monthly} MAD HT par mois, ou ${yearly} MAD HT par an.`,
     },

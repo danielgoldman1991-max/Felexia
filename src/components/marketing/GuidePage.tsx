@@ -4,6 +4,8 @@ import { Fragment } from "react";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingHeader } from "@/components/landing/LandingHeader";
+import { MobileTrialBar } from "@/components/landing/MobileTrialBar";
+import { TrialHeroCta } from "@/components/landing/TrialHeroCta";
 import styles from "@/components/landing/product-offer-page.module.css";
 import { JsonLd } from "@/components/seo/JsonLd";
 import type { PublicGuide } from "@/lib/content/guides";
@@ -38,12 +40,22 @@ export function GuidePage({ guide }: { guide: PublicGuide }) {
               </ol>
             </nav>
             <p className="marketing-eyebrow">{guide.eyebrow}</p>
-            <h1 id="guide-title" className={styles.title}>{guide.h1}</h1>
-            <p className={styles.introduction}>{guide.introduction}</p>
-            <div className={styles.actions}>
-              <Link href={guide.cta.href} className={`marketing-button ${guide.cta.href === "/pro" ? "fx-pro-quote" : "marketing-button-primary"}`}>{guide.cta.label} <ArrowUpRight size={17} aria-hidden="true" /></Link>
-            </div>
-            <p className={styles.ctaNote}>{guide.cta.note}</p>
+            <h1 id="guide-title" className={styles.title + (guide.h1.length > 55 ? " " + styles.titleLong : "")}>{guide.h1}</h1>
+            {guide.cta.facts ? (
+              <>
+                <TrialHeroCta id="guide-trial-cta" href={guide.cta.href} label={guide.cta.label} facts={guide.cta.facts} />
+                <p className={styles.introduction}>{guide.introduction}</p>
+                <p className={styles.ctaNote}>{guide.cta.note}</p>
+              </>
+            ) : (
+              <>
+                <p className={styles.introduction}>{guide.introduction}</p>
+                <div className={styles.actions}>
+                  <Link href={guide.cta.href} className={`marketing-button ${guide.cta.href === "/pro" ? "fx-pro-quote" : "marketing-button-primary"}`}>{guide.cta.label} <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                </div>
+                <p className={styles.ctaNote}>{guide.cta.note}</p>
+              </>
+            )}
           </div>
         </section>
         {guide.sections.map((section) => (
@@ -143,6 +155,7 @@ export function GuidePage({ guide }: { guide: PublicGuide }) {
           </div>
         </section>
       </main>
+      {guide.cta.facts ? <MobileTrialBar watchId="guide-trial-cta" href={guide.cta.href} label={guide.cta.label} facts={guide.cta.facts} /> : null}
       <LandingFooter />
     </div>
   );
