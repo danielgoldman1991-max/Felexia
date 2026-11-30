@@ -158,8 +158,17 @@ assert.equal(readFileSync("supabase/migrations/163_shop_pin_lock_minutes.sql", "
 const businessTypeSql = readFileSync("supabase/migrations/164_shop_business_type_and_tables.sql", "utf8");
 assert.equal(businessTypeSql.includes("shop_save_business_type"), true);
 assert.equal(businessTypeSql.includes("set search_path = public, app_private"), true);
-assert.equal(businessTypeSql.includes("units_organization_symbol_key"), true);
+assert.equal(businessTypeSql.includes("units_organization_symbol_key"), false);
+assert.equal(businessTypeSql.includes("unit_dedupe"), false);
+const cascadeSql = readFileSync("supabase/migrations/165_shop_table_guard_cascade.sql", "utf8");
+assert.equal(cascadeSql.includes("create or replace function public.shop_guard_table_shape()"), true);
+assert.equal(cascadeSql.includes("set search_path = public, app_private"), true);
+assert.equal(cascadeSql.includes("pg_trigger_depth() > 1 or auth.uid() is null"), true);
+assert.equal(cascadeSql.includes("return coalesce(new, old);"), true);
 const catalogActions = readFileSync("src/lib/shop/actions.ts", "utf8");
+const presetAction = catalogActions.slice(catalogActions.indexOf("export async function applyShopPreset"), catalogActions.indexOf("export async function saveShopStaff"));
+assert.equal(presetAction.includes('rpc("shop_save_business_type"'), true);
+assert.equal(presetAction.includes("shop_settings"), false);
 assert.equal(catalogActions.includes("shop_save_business_type"), true);
 assert.equal(catalogActions.includes(".limit(1)"), true);
 assert.equal(/sold_by_weight\|pack_barcode\|column/.test(catalogActions), false);

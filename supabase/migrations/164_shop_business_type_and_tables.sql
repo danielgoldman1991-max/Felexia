@@ -1,7 +1,9 @@
 -- 164: save the business type through a privileged function, and keep
 -- table creation, renaming and deletion for administrators and managers.
 -- Cashiers can still open a tab and change a table's status.
--- shop_save_settings is unchanged. Not applied.
+-- shop_save_settings is unchanged. Applied in production.
+-- The units table already has unique index units_organization_id_symbol_key
+-- and no duplicate symbols, so this file does not touch units.
 
 begin;
 
@@ -115,51 +117,6 @@ with check (
   and not app_private.is_read_only_org_member(organization_id)
   and not app_private.is_operator_org_member(organization_id)
 );
-
-do $$
-declare target record;
-begin
-  if to_regclass('public.units') is null then
-    return;
-  end if;
-  if exists (
-    select 1 from public.units
-    group by organization_id, symbol
-    having count(*) > 1
-  ) then
-    create temp table unit_dedupe on commit drop as
-    select id as drop_id,
-      first_value(id) over (partition by organization_id, symbol order by created_at, id) as keep_id
-    from public.units;
-    delete from unit_dedupe where drop_id = keep_id;
-
-    for target in
-      select table_name
-      from information_schema.columns
-      where table_schema = 'public' and column_name = 'unit_id' and table_name <> 'units'
-    loop
-      execute format(
-        'update public.%I as item set unit_id = dedupe.keep_id from unit_dedupe as dedupe where item.unit_id = dedupe.drop_id',
-        target.table_name
-      );
-    end loop;
-
-    delete from public.units as unit
-    using unit_dedupe as dedupe
-    where unit.id = dedupe.drop_id;
-  end if;
-
-  if not exists (
-    select 1 from pg_indexes
-    where schemaname = 'public' and indexname = 'units_organization_symbol_key'
-  ) and not exists (
-    select 1 from public.units
-    group by organization_id, symbol
-    having count(*) > 1
-  ) then
-    create unique index units_organization_symbol_key on public.units (organization_id, symbol);
-  end if;
-end $$;
 
 notify pgrst, 'reload schema';
 
