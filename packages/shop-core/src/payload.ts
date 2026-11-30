@@ -12,6 +12,7 @@ export type ShopTicketPayload = {
   parentTicketId: string | null;
   quoteTicketId: string | null;
   issueInvoice: boolean;
+  ticketWidthMm?: 58 | 80;
   cashierName?: string | null;
   cashierPin?: string | null;
   managerPin?: string | null;

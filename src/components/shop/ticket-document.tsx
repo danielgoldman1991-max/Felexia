@@ -15,18 +15,16 @@ export function TicketDocument({ document, locale, paper, autoPrint = false }: {
   }, [autoPrint]);
   return (
     <article dir={locale === "ar" ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-print mx-auto bg-white p-4 text-black" style={{ width, maxWidth: "100%" }}>
-      <style>{`@page { size: ${paper === "thermal" ? `${widthMm}mm auto` : "A4"}; margin: 0; } @media print { .no-print { display: none !important; } html, body { margin: 0 !important; background: white; } .shop-print { width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; margin: 0; } }`}</style>
+      <style>{`@page { size: ${paper === "thermal" ? `${widthMm}mm auto` : "A4"}; margin: 0; } @media print { body * { visibility: hidden !important; } .shop-print, .shop-print * { visibility: visible !important; } .shop-print { position: absolute; left: 0; top: 0; width: ${paper === "thermal" ? `${widthMm}mm` : "210mm"}; margin: 0; } .no-print { display: none !important; } html, body { margin: 0 !important; background: white; } }`}</style>
       <header className="text-center">
         <p className="text-xs uppercase tracking-wide">{t(locale, title)}</p>
         <h1 className="text-lg font-semibold">{document.seller.name}</h1>
         <p className="text-sm">{document.number}{document.invoiceNumber ? ` · ${document.invoiceNumber}` : ""}</p>
         <p className="text-xs">{document.at}</p>
       </header>
-      <dl className="mt-3 space-y-1 text-xs">
-        <div><dt className="font-semibold">{t(locale, "doc.seller")}</dt><dd>{[document.seller.address, document.seller.ice && `ICE ${document.seller.ice}`, document.seller.ifNumber && `IF ${document.seller.ifNumber}`, document.seller.rc && `RC ${document.seller.rc}`, document.seller.tp && `TP ${document.seller.tp}`].filter(Boolean).join(" · ")}</dd></div>
-        {document.cashierName ? <div><dt className="font-semibold">{t(locale, "doc.seller")}</dt><dd>{document.cashierName}</dd></div> : null}
-        {document.customer ? <div><dt className="font-semibold">{t(locale, "doc.buyer")}</dt><dd>{document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</dd></div> : null}
-      </dl>
+      <p className="mt-3 text-xs">{[document.seller.address, document.seller.ice && `ICE ${document.seller.ice}`, document.seller.ifNumber && `IF ${document.seller.ifNumber}`, document.seller.rc && `RC ${document.seller.rc}`, document.seller.tp && `TP ${document.seller.tp}`].filter(Boolean).join(" · ")}</p>
+      {document.cashierName ? <p className="text-xs">{t(locale, "doc.cashier")} {document.cashierName}</p> : null}
+      {document.customer ? <p className="text-xs">{t(locale, "doc.buyer")} {document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</p> : null}
       <table className="mt-3 w-full text-xs">
         <tbody>
           {document.lines.map((line) => (

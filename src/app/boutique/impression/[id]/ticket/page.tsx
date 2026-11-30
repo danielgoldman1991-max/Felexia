@@ -7,10 +7,10 @@ import { formatShopDateTime, madToCentimes, type ShopDocumentModel, type ShopLoc
 export async function ShopPrint({ id, locale, paper, autoPrint = false }: { id: string; locale: ShopLocale; paper: "thermal" | "a4"; autoPrint?: boolean }) {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
-  const { data: ticket } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, created_by, kind, total_ttc, tax_total, subtotal_ht, change_amount, prices_include_tax, ticket_width_mm, seller_name, seller_ice, seller_if, seller_rc, seller_tp, seller_address, customer_name, customer_ice").eq("id", id).eq("organization_id", workspace.organization.id).maybeSingle();
+  const { data: ticket } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, created_by, kind, total_ttc, tax_total, subtotal_ht, change_amount, prices_include_tax, ticket_width_mm, seller_name, seller_ice, seller_if, seller_rc, seller_tp, seller_address, customer_name, customer_ice, cashier_name").eq("id", id).eq("organization_id", workspace.organization.id).maybeSingle();
   if (!ticket) notFound();
-  let cashierName: string | null = null;
-  if (ticket.created_by) {
+  let cashierName: string | null = typeof ticket.cashier_name === "string" ? ticket.cashier_name : null;
+  if (!cashierName && ticket.created_by) {
     const { data: profile } = await supabase.from("profiles").select("full_name, first_name, last_name").eq("id", ticket.created_by).maybeSingle();
     cashierName = profile?.full_name?.trim() || [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim() || null;
   }

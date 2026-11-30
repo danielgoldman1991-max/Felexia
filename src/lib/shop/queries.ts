@@ -67,6 +67,8 @@ export type ShopScreenData = {
   seller: ShopParty;
   company: ShopCompanyForm;
   session: ShopSessionInfo | null;
+  businessType: string | null;
+  staff: { id: string; name: string; role: string }[];
 };
 
 const DEFAULT_RATES: ShopRate[] = [
@@ -128,7 +130,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
   const org = workspace.organization.id;
-  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }] = await Promise.all([
+  const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: preset }, { data: staffRows }] = await Promise.all([
     supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates").eq("organization_id", org).maybeSingle(),
     supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
     loadSellableProducts(supabase, org),
@@ -136,6 +138,8 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     supabase.from("product_variants").select("id, product_id, name, sku, barcode, sale_price_ht, stock_quantity").eq("organization_id", org).eq("status", "active").is("archived_at", null),
     supabase.from("shop_credit_entries").select("id, third_party_id, direction, amount, created_at, note, ticket_id").eq("organization_id", org),
     supabase.from("shop_sessions").select("opened_at, opening_float, opened_by").eq("organization_id", org).eq("status", "open").order("opened_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("shop_settings").select("business_type").eq("organization_id", org).maybeSingle(),
+    supabase.from("shop_staff_directory").select("id, name, role").eq("organization_id", org).order("name"),
   ]);
   const missing = shopMissing(settingsError) || shopMissing(variantError) || shopMissing(creditError) || shopMissing(sessionError);
   const pricesIncludeTax = settings?.prices_include_tax ?? true;
@@ -257,6 +261,8 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       openedBy,
       openingCentimes: madToCentimes(openSession.opening_float),
     } : null,
+    businessType: typeof preset?.business_type === "string" ? preset.business_type : null,
+    staff: (staffRows ?? []).map((person) => ({ id: person.id, name: person.name, role: person.role })),
   };
 }
 
