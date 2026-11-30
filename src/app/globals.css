@@ -1,5 +1,36 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Charte FelexiaERP v2 « Clarté & Performance » (30/11/2026).
+   Source : felexia-brand-2026/charte-pro-v2/01-palette/tokens.css.
+   Bleu Felexia #2454D8 reste le seul bleu principal. Lime = accent rare
+   (un seul élément par zone, jamais en texte sur fond clair : 1,28:1).
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --fx-nuit-erp: #0a0f1e;
+  --fx-bleu-felexia: #2454d8;
+  --fx-lime: #c6f432;
+  --fx-lime-hover: #d4f75f;
+  --fx-marine-logo: #14213d;
+  --fx-bleu-cube: #3b82e6;
+  --fx-bleu-ciel: #5aa2ee;
+  --fx-blanc: #ffffff;
+  --fx-brume: #f5f7fb;
+  --fx-ligne: #e2e8f0;
+  --fx-gris-erp: #a3abba;
+  --fx-ardoise: #556479;
+  --fx-nuit-carte: #121c30;
+  --fx-succes: #087b58;
+  --fx-succes-doux: #eaf7f2;
+  --fx-alerte: #a45b08;
+  --fx-alerte-douce: #fcf4e4;
+  --fx-erreur: #c93243;
+  --fx-erreur-douce: #fdf0f0;
+  --fx-degrade-aurore: radial-gradient(120% 90% at 85% 0%, #3b82e6 0%, rgba(36, 84, 216, 0.55) 35%, rgba(10, 15, 30, 0) 70%), #0a0f1e;
+  --fx-degrade-signal: linear-gradient(135deg, #2454d8 0%, #3b82e6 100%);
+  --fx-degrade-nuit: linear-gradient(180deg, #121c30 0%, #0a0f1e 100%);
+}
+
 html,
 body {
   max-width: 100%;
@@ -34,8 +65,8 @@ body {
   --border-subtle: #edf1f7;
   --border-strong: #c6d2e3;
 
-  --muted: #64748b;
-  --muted-2: #64748b;
+  --muted: #556479;
+  --muted-2: #556479;
   --muted-strong: #475569;
 
   --primary: #2454d8;
@@ -43,8 +74,10 @@ body {
   --primary-soft: #edf2ff;
   --secondary: #315fcb;
   --secondary-deep: #14213d;
-  --accent: #b08a3e;
-  --accent-soft: #f7f3e6;
+  /* Charte v2 : l'ancien doré devient le Bleu Felexia (5,62:1 sur --accent-soft, 6,3:1 sur blanc). */
+  --accent: #2454d8;
+  --accent-soft: #edf2ff;
+  --accent-gold: var(--accent);
 
   --success: #087b58;
   --success-soft: #eaf7f2;
@@ -62,7 +95,7 @@ body {
   --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.035);
   --shadow-md: 0 4px 18px rgba(20, 33, 61, 0.045);
   --shadow-lg: 0 12px 36px -8px rgba(20, 33, 61, 0.14);
-  --shadow-gold: 0 10px 30px -12px rgba(176, 138, 62, 0.35);
+  --shadow-gold: 0 10px 30px -12px rgba(36, 84, 216, 0.35);
 
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -80,7 +113,7 @@ body {
 .dark {
   color-scheme: dark;
 
-  --background: #0b1220;
+  --background: #0a0f1e;
   --foreground: #e2e8f0;
 
   --card: #121c30;
@@ -108,8 +141,10 @@ body {
   --primary-soft: #152b4d;
   --secondary: #38bdf8;
   --secondary-deep: #0f172a;
-  --accent: #d6b56d;
-  --accent-soft: #2b2416;
+  /* Thème sombre : Bleu Ciel sur fond bleu nuit (5,28:1). */
+  --accent: #5aa2ee;
+  --accent-soft: #152b4d;
+  --accent-gold: var(--accent);
 
   --success: #34d399;
   --success-soft: #0d2b22;
@@ -127,7 +162,7 @@ body {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 32px 80px -32px rgba(0, 0, 0, 0.7);
-  --shadow-gold: 0 12px 34px -14px rgba(214, 181, 109, 0.3);
+  --shadow-gold: 0 12px 34px -14px rgba(90, 162, 238, 0.3);
 
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -173,6 +208,7 @@ body {
   --color-info: var(--info);
   --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --font-arabic: var(--font-alexandria), "Alexandria", var(--font-geist-sans), sans-serif;
 }
 
 @layer base {

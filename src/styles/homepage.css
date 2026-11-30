@@ -16,48 +16,48 @@
 .felexia-home .marketing-desktop-nav { gap: 8px; margin-left: 16px; }
 .felexia-home .marketing-desktop-nav a { font-size: 14px; line-height: 1.3; padding: 11px 10px; }
 .landing.marketing-site.felexia-home .marketing-header-overlay .marketing-header-cta { border-radius: 8px; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 600; background: #2454d8; border-color: #2454d8; }
-.felexia-home .marketing-reading-progress > span { background: #567e68; }
-.felexia-home .conversion-pricing { padding: 112px 0; background: #f9faf7; }
+.felexia-home .marketing-reading-progress > span { background: #556479; }
+.felexia-home .conversion-pricing { padding: 112px 0; background: #f5f7fb; }
 .felexia-home .conversion-pricing-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 46px; }
 .felexia-home .conversion-pricing-intro { max-width: none; display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 80px; }
 .felexia-home .conversion-pricing-intro > .marketing-eyebrow { grid-column: 1 / -1; }
 .felexia-home .conversion-pricing-intro > .marketing-section-title { grid-column: 1; grid-row: 2 / span 3; max-width: 560px; margin-top: 0; }
 .felexia-home .conversion-pricing-intro > .marketing-copy { grid-column: 2; margin-top: 0; max-width: 450px; font-size: 15px; }
 .felexia-home .conversion-trial-note { grid-column: 2; display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; padding: 0; border: 0; background: none; }
-.felexia-home .conversion-trial-note .conversion-trial-icon { width: 30px; height: 30px; min-width: 30px; color: #315b45; background: #e5eddf; border-radius: 6px; }
-.felexia-home .conversion-trial-note strong { color: #244c38; font-size: 13px; }
-.felexia-home .conversion-trial-note p { max-width: 390px; color: #65756e; font-size: 12px; line-height: 1.7; }
-.felexia-home .conversion-billing-toggle { grid-column: 2; justify-self: start; margin-top: 21px; background: #e9ede5; border-color: #d9e0d5; border-radius: 7px; }
+.felexia-home .conversion-trial-note .conversion-trial-icon { width: 30px; height: 30px; min-width: 30px; color: #14213d; background: #e2e8f0; border-radius: 6px; }
+.felexia-home .conversion-trial-note strong { color: #14213d; font-size: 13px; }
+.felexia-home .conversion-trial-note p { max-width: 390px; color: #556479; font-size: 12px; line-height: 1.7; }
+.felexia-home .conversion-billing-toggle { grid-column: 2; justify-self: start; margin-top: 21px; background: #e2e8f0; border-color: #c6d2e3; border-radius: 7px; }
 .felexia-home .conversion-pricing-aside { grid-column: 2; margin-top: 15px; font-size: 12px; }
 .felexia-home .conversion-pricing-cards { gap: 24px; }
-.felexia-home .conversion-price-card { padding: 34px; border: 1px solid #dce3d9; border-radius: 16px; background: #fff; box-shadow: none; }
-.felexia-home .conversion-price-card-pro { background: #ecf1e9; border-color: #d5dfd0; color: #14213d; }
+.felexia-home .conversion-price-card { padding: 34px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: none; }
+.felexia-home .conversion-price-card-pro { background: #f5f7fb; border-color: #c6d2e3; color: #14213d; }
 .felexia-home .conversion-plan-topline h3 { color: #14213d; font-size: 15px; font-weight: 600; letter-spacing: .05em; }
-.felexia-home .conversion-plan-badge { background: #f0f3ed; color: #57705d; border-color: #dfe5db; border-radius: 4px; }
-.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #dce8d8; color: #284f37; }
+.felexia-home .conversion-plan-badge { background: #f5f7fb; color: #556479; border-color: #e2e8f0; border-radius: 4px; }
+.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #e2e8f0; color: #14213d; }
 .felexia-home .conversion-plan-description, .felexia-home .conversion-price-caption, .felexia-home .conversion-no-card { color: #526079; }
 .felexia-home .conversion-plan-limits { color: #526079; font-size: 12px; }
 .felexia-home .conversion-price-amount { color: #14213d; }
 .felexia-home .conversion-price-amount strong { color: #14213d; font-size: 47px; font-weight: 450; letter-spacing: -.05em; }
-.felexia-home .conversion-included-heading { color: #14213d; border-color: #dce3d9; }
-.felexia-home .conversion-included-list li { color: #3e5549; }
-.felexia-home .conversion-included-list svg { color: #3e7650; }
-.landing.marketing-site.felexia-home .conversion-pro-button { background: #173c31; border-color: #173c31; color: #fff; }
-.felexia-home .conversion-whatsapp { color: #173c31; }
-.landing.marketing-site.felexia-home .conversion-pro-button:hover { background: #24533f; border-color: #24533f; color: #fff; }
-.felexia-home .conversion-price-card-pro .conversion-no-card svg { color: #315b45; }
+.felexia-home .conversion-included-heading { color: #14213d; border-color: #e2e8f0; }
+.felexia-home .conversion-included-list li { color: #14213d; }
+.felexia-home .conversion-included-list svg { color: #556479; }
+.landing.marketing-site.felexia-home .conversion-pro-button { background: #0a0f1e; border-color: #0a0f1e; color: #fff; }
+.felexia-home .conversion-whatsapp { color: #0a0f1e; }
+.landing.marketing-site.felexia-home .conversion-pro-button:hover { background: #14213d; border-color: #14213d; color: #fff; }
+.felexia-home .conversion-price-card-pro .conversion-no-card svg { color: #14213d; }
 .landing.felexia-home .conversion-price-card { border-radius: 16px; background: #fff; box-shadow: none; }
 .landing.felexia-home .conversion-price-card::before { display: none; }
-.landing.felexia-home .conversion-price-card-pro { background: #ecf1e9; border-color: #d5dfd0; }
+.landing.felexia-home .conversion-price-card-pro { background: #f5f7fb; border-color: #c6d2e3; }
 .landing.felexia-home .conversion-plan-topline :is(h2, h3) { color: #14213d; font-size: 15px; font-weight: 600; letter-spacing: .05em; }
 .landing.felexia-home .conversion-price-card-pro :is(.conversion-price-amount, .conversion-included-heading) { color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro :is(.conversion-plan-description, .conversion-price-caption, .conversion-no-card, .conversion-plan-limits) { color: #5f6f65; }
+.landing.felexia-home .conversion-price-card-pro :is(.conversion-plan-description, .conversion-price-caption, .conversion-no-card, .conversion-plan-limits) { color: #556479; }
 .landing.felexia-home .conversion-price-card-pro .conversion-plan-topline :is(h2, h3) { color: #14213d; }
-.landing.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #dce8d8; border-color: #cbdcc3; color: #284f37; }
-.landing.felexia-home .conversion-price-card-pro :is(.conversion-included-heading, .conversion-plan-limits) { border-color: #cfdccc; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-list li { color: #3e5549; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-list svg { color: #3e7650; }
-.landing.felexia-home .conversion-price-card-pro .conversion-included-heading::before { background: #4e7e54; box-shadow: none; }
+.landing.felexia-home .conversion-price-card-pro .conversion-plan-badge { background: #e2e8f0; border-color: #c6d2e3; color: #14213d; }
+.landing.felexia-home .conversion-price-card-pro :is(.conversion-included-heading, .conversion-plan-limits) { border-color: #c6d2e3; }
+.landing.felexia-home .conversion-price-card-pro .conversion-included-list li { color: #14213d; }
+.landing.felexia-home .conversion-price-card-pro .conversion-included-list svg { color: #556479; }
+.landing.felexia-home .conversion-price-card-pro .conversion-included-heading::before { background: #556479; box-shadow: none; }
 @media (max-width: 1099px) {
   .felexia-home.marketing-horizon-site .marketing-header-overlay .marketing-header-inner { height: 76px; }
   .felexia-home .marketing-mobile-nav { max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior-y: contain; align-content: start; padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }

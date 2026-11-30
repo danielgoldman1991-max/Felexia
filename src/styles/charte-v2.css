@@ -1,0 +1,80 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Charte FelexiaERP v2 « Clarté & Performance » : site public uniquement.
+   Les couleurs passent par les variables --fx-* de globals.css.
+   - Labels en Geist Mono 500, capitales, interlettrage +8 %.
+   - Montants en chiffres tabulaires.
+   - Section PRO sur fond Nuit ERP avec la signature « Aurore ».
+   - Lime : un seul élément par zone, toujours sur fond sombre et avec du texte Nuit (14,9:1).
+   ───────────────────────────────────────────────────────────────────────────── */
+
+html .landing :is(
+  .marketing-eyebrow,
+  .horizon-eyebrow,
+  .pro-suite-eyebrow,
+  .conversion-contact-eyebrow,
+  .einvoice-eyebrow,
+  .journey-chapter-eyebrow,
+  .story-context-eyebrow,
+  .laptop-ui-page-eyebrow
+) {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html .landing :is(.conversion-price-amount, .kpi-value, [data-amount]) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section PRO : Nuit ERP + halo Aurore en haut à droite. */
+html .landing .pro-suite {
+  background: var(--fx-degrade-aurore);
+  color: var(--fx-blanc);
+}
+html .landing .pro-suite-heading h2,
+html .landing .pro-suite-benefits h3 {
+  color: var(--fx-blanc);
+}
+html .landing .pro-suite-intro,
+html .landing .pro-suite-benefits p {
+  color: var(--fx-gris-erp);
+}
+html .landing .pro-suite-eyebrow,
+html .landing .pro-suite-benefits article > svg {
+  color: var(--fx-bleu-ciel);
+}
+
+/* Le seul élément Lime de la section PRO : le bouton « Demander un devis PRO ». */
+html .landing .pro-suite-quote {
+  border-color: var(--fx-lime);
+  background: var(--fx-lime);
+  color: var(--fx-nuit-erp);
+}
+html .landing .pro-suite-quote:hover {
+  border-color: var(--fx-lime-hover);
+  background: var(--fx-lime-hover);
+  color: var(--fx-nuit-erp);
+}
+html .landing .pro-suite :is(a, button):focus-visible {
+  outline-color: var(--fx-lime);
+}
+
+/* Barre de lecture : dégradé « Signal ». */
+html .landing .marketing-reading-progress > span {
+  background: var(--fx-degrade-signal);
+}
+
+/* Darija / arabe : Alexandria (500 texte, 700 titres), sans interlettrage négatif. */
+:is([dir="rtl"], :lang(ar)) {
+  font-family: var(--font-arabic);
+}
+:is([dir="rtl"], :lang(ar)) :is(h1, h2, h3) {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Accueil : lien WhatsApp de la carte PRO lisible sur Brume (6,3:1 au lieu de la menthe). */
+.landing.felexia-home .conversion-price-card-pro .conversion-whatsapp {
+  color: var(--fx-bleu-felexia);
+}

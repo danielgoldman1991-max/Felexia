@@ -35,7 +35,7 @@ export function DashboardChart({ data }: { data: ChartPoint[] }) {
           <defs>
             <linearGradient id="revenueArea" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="#D6B56D" stopOpacity="0" />
+              <stop offset="100%" stopColor="#2454D8" stopOpacity="0" />
             </linearGradient>
           </defs>
           {[0, 1, 2, 3].map((line) => (

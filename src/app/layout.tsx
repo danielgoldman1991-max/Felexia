@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Alexandria, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "@/styles/interface.css";
 import "@/styles/forms.css";
 import "@/styles/navigation.css";
 import "@/styles/print.css";
+import "@/styles/charte-v2.css";
 import { ROOT_METADATA, getSiteStructuredData, serializeJsonLd } from "@/lib/seo";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { PublicSupportAssistant } from "@/components/support/PublicSupportAssistant";
@@ -27,6 +28,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Charte v2 : Alexandria pour la darija / l'arabe (dir="rtl"). Pas de préchargement
+// sur les pages françaises ; le fichier n'est téléchargé que si du texte arabe s'affiche.
+const alexandria = Alexandria({
+  variable: "--font-alexandria",
+  subsets: ["arabic", "latin"],
+  weight: ["500", "700"],
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = ROOT_METADATA;
 const siteStructuredData = serializeJsonLd(getSiteStructuredData());
 
@@ -36,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} ${alexandria.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <Script id="google-ads-consent" strategy="beforeInteractive">{googleAdsConsentSource()}</Script>
         <Suspense fallback={null}><GoogleAds /></Suspense>
