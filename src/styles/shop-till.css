@@ -40,19 +40,19 @@
   min-width: 0;
   overflow-x: hidden;
 }
+.shop-cart { flex-direction: column; }
 
 .shop-desk { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
-  .shop-desk { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); }
+  .shop-desk { grid-template-columns: minmax(0, 1fr) 380px; }
+  .shop-desk > .shop-cart { width: 380px; min-width: 360px; max-width: 380px; }
 }
-.shop-cart-fields {
+.shop-pay {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
-@media (min-width: 1366px) {
-  .shop-cart-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.shop-pay button { min-width: 0; white-space: normal; }
 .shop-cart-pay {
   position: sticky;
   bottom: 0;

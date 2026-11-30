@@ -111,6 +111,8 @@ export function SaleDesk({
   const [cashier, setCashier] = useState<{ name: string; role: "cashier" | "server" | "manager" } | null>(null);
   const [cashierPin, setCashierPin] = useState("");
   const [managerPin, setManagerPin] = useState("");
+  const [managerDraft, setManagerDraft] = useState("");
+  const [managerPrompt, setManagerPrompt] = useState<{ status: "held" | "quoted" | "paid"; message: string } | null>(null);
   const [level, setLevel] = useState<"detail" | "semi" | "wholesale">("detail");
   const [tip, setTip] = useState("");
   const [service, setService] = useState("");
@@ -309,7 +311,17 @@ export function SaleDesk({
     setMessage(`${t(locale, "sale.added")} · ${created.name}`);
   }
 
-  async function submit(status: ShopTicketPayload["status"]) {
+  function managerFailure(code: string, sentPin: boolean): string | null {
+    if (code === "lock.locked" || code.startsWith("lock.locked")) return t(locale, "lock.locked");
+    if (code.startsWith("lock.invalid")) {
+      const left = code.split(":")[1];
+      return left ? `${t(locale, "lock.managerInvalid")} ${t(locale, "lock.remaining")} : ${left}.` : t(locale, "lock.managerInvalid");
+    }
+    if (sentPin && code === "lock.manager") return t(locale, "lock.managerInvalid");
+    return null;
+  }
+
+  async function submit(status: ShopTicketPayload["status"], pinOverride?: string) {
     if (saving) return;
     if (lines.length === 0) {
       setMessage(t(locale, "sale.empty"));
@@ -320,18 +332,21 @@ export function SaleDesk({
       setMessage(t(locale, "sale.discountInvalid"));
       return;
     }
+    const pin = (pinOverride ?? managerPin).trim();
     let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: payments.length === 1 ? tenderOrTotal(payment.amount, sale.totalCentimes) : (parseMad(payment.amount) ?? 0), reference: null }));
     if (status === "paid" && customerId) {
       const gap = Math.abs(sale.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
       const buyer = customers.find((customer) => customer.id === customerId);
-      if (gap > 0 && buyer && creditExceedsLimit(buyer.limitCentimes, buyer.balanceCentimes, gap) && !managerPin.trim()) {
-        setMessage(hasManager ? t(locale, "sale.limit") : `${t(locale, "sale.limit")} ${t(locale, "customer.limitHint")}`);
+      if (gap > 0 && buyer && creditExceedsLimit(buyer.limitCentimes, buyer.balanceCentimes, gap) && !pin) {
+        setManagerDraft("");
+        setManagerPrompt({ status, message: hasManager ? t(locale, "sale.limit") : `${t(locale, "sale.limit")} ${t(locale, "customer.limitHint")}` });
         return;
       }
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
-    if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in")) && !managerPin) {
-      setMessage(t(locale, "lock.manager"));
+    if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in")) && !pin) {
+      setManagerDraft("");
+      setManagerPrompt({ status, message: t(locale, "lock.manager") });
       return;
     }
     if (status === "paid") {
@@ -352,7 +367,7 @@ export function SaleDesk({
       note: null,
       cashierName: cashier?.name ?? null,
       cashierPin: cashierPin || null,
-      managerPin: managerPin || null,
+      managerPin: pin || null,
       parentTicketId: null,
       quoteTicketId: null,
       issueInvoice: invoice && status === "paid",
@@ -364,10 +379,18 @@ export function SaleDesk({
     try {
       const result = await onCheckout(payload);
       if (!result.ok) {
-        const known = ["sale.limit", "sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration", "lock.locked", "lock.manager", "lock.invalid"].includes(result.error ?? "");
-        setMessage(known ? t(locale, result.error as "sale.limit") : (result.error ?? ""));
+        const code = result.error ?? "";
+        const managerMessage = managerFailure(code, Boolean(pin));
+        if (managerMessage || code === "sale.limit") {
+          setManagerPrompt({ status, message: managerMessage ?? t(locale, "sale.limit") });
+          return;
+        }
+        const known = ["sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration", "lock.invalid"].includes(code);
+        setMessage(known ? t(locale, code as "sale.stock") : code);
         return;
       }
+      setManagerPrompt(null);
+      setManagerPin("");
       if (status === "paid") {
         setCatalog((current) => current.map((product) => {
           const sold = sale.lines.filter((line) => line.direction === "out" && line.trackStock && line.productId === product.productId && line.variantId === product.variantId);
@@ -476,7 +499,7 @@ export function SaleDesk({
         </div>}
       </section>
       {cartOpen ? <button type="button" className="fixed inset-0 z-20 bg-black/40 lg:hidden" aria-label={t(locale, "common.back")} onClick={() => setCartOpen(false)} /> : null}
-      <aside className={`shop-cart ${cartOpen ? "fixed inset-x-0 bottom-0 z-30 flex max-h-[85vh] w-full flex-col" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:w-auto lg:rounded-[var(--radius-lg)]`}>
+      <aside className={`shop-cart ${cartOpen ? "fixed inset-x-0 bottom-0 z-30 flex max-h-[85vh] w-full flex-col" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:w-auto lg:flex-col lg:rounded-[var(--radius-lg)]`}>
         <div className="shop-cart-scroll min-h-0 flex-1 overflow-y-auto p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
@@ -502,23 +525,25 @@ export function SaleDesk({
             {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
           </select>
         </label>
-        <label className="mt-3 block text-sm">{t(locale, "lock.pin")}<input inputMode="numeric" autoComplete="off" value={managerPin} onChange={(event) => setManagerPin(event.target.value)} className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" /></label>
-        <div className="shop-cart-fields mt-3">
-          <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
-          <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
-          <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
-        </div>
+        <details className="mt-3">
+          <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t(locale, "sale.options")}</summary>
+          <div className="mt-2 grid gap-2">
+            <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+            <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+            <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+          </div>
+        </details>
         {table ? <p className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p> : null}
         <label className="mt-3 block text-sm text-amber-700">{t(locale, "sale.discount")}
           <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
         </label>
         <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(bill.taxCentimes, locale)}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="shop-pay mt-3">
           {METHODS.map((method) => (
-            <button key={method} type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => setPayments((current) => {
+            <button key={method} type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-2 text-sm font-semibold leading-tight" onClick={() => setPayments((current) => {
               if (!split && current.length === 1 && current[0]?.method === method) return current;
               return split ? [...current, { method, amount: "" }] : [{ method, amount: (due / 100).toFixed(2) }];
-            })}>{paymentLabel(locale, method)}</button>
+            })}>{method === "credit" ? <span className="flex flex-col"><span>{t(locale, "sale.creditShort")}</span><span className="text-xs font-normal">Kridi</span></span> : method === "cash" ? t(locale, "sale.cash") : method === "card" ? "Carte" : method === "transfer" ? t(locale, "sale.transfer") : t(locale, "sale.cheque")}</button>
           ))}
         </div>
         <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
@@ -548,6 +573,19 @@ export function SaleDesk({
       </aside>
       <button type="button" className={`${cartOpen ? "hidden" : "fixed"} inset-x-4 bottom-4 z-20 inline-flex h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white lg:hidden`} onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
       <ShopToast text={message} />
+      {managerPrompt ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="manager-pin">
+          <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); const next = managerDraft.trim(); setManagerPin(next); void submit(managerPrompt.status, next); }}>
+            <h2 id="manager-pin" className="text-lg font-semibold">{t(locale, "lock.managerTitle")}</h2>
+            <p className="text-sm" role="status">{managerPrompt.message}</p>
+            <input inputMode="numeric" autoComplete="off" value={managerDraft} onChange={(event) => setManagerDraft(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
+            <div className="flex gap-2">
+              <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setManagerPrompt(null)}>{t(locale, "common.back")}</button>
+              <button type="submit" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]">{t(locale, "sale.confirm")}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
       {weightPrompt ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="weight-prompt">
           <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); confirmWeight(); }}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { amountInWords, formatCentimes, paymentLabel, t, vatSlices, type ShopDocumentModel, type ShopLocale } from "@shop/core";
+import { amountInWords, formatCentimes, paymentLabel, t, vatLegend, vatLetter, vatSlices, type ShopDocumentModel, type ShopLocale } from "@shop/core";
 
 export function TicketDocument({ document, locale, paper, autoPrint = false }: { document: ShopDocumentModel; locale: ShopLocale; paper: "thermal" | "a4"; autoPrint?: boolean }) {
   const title = document.kind === "invoice" ? "doc.invoice" : document.kind === "quote" ? "doc.quote" : document.kind === "credit" ? "doc.credit" : "doc.ticket";
@@ -27,16 +27,15 @@ export function TicketDocument({ document, locale, paper, autoPrint = false }: {
       {document.customer ? <p className="text-xs">{t(locale, "doc.buyer")} {document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</p> : null}
       <div className="mt-3 space-y-2 text-xs">
         {document.lines.map((line) => {
-          const code = line.taxRate === 0 ? "E" : String(line.taxRate);
           return (
             <div key={line.key} className="border-t border-neutral-300 pt-1">
               <p>{line.direction === "in" ? "− " : ""}{line.description}</p>
-              <p className="flex justify-between gap-2"><span>{(line.quantityMilli / 1000).toLocaleString("fr-MA")}{line.unit === "kg" || line.unit === "g" ? ` ${line.unit}` : ""} × {formatCentimes(line.unitPriceCentimes, locale)} {code}</span><span>{formatCentimes(line.totalCentimes, locale)}</span></p>
+              <p className="flex justify-between gap-2"><span>{(line.quantityMilli / 1000).toLocaleString("fr-MA")}{line.unit === "kg" || line.unit === "g" ? ` ${line.unit}` : ""} × {formatCentimes(line.unitPriceCentimes, locale)}</span><span>{formatCentimes(line.totalCentimes, locale)} {vatLetter(line.taxRate)}</span></p>
             </div>
           );
         })}
       </div>
-      <p className="mt-2 text-[10px] leading-4">{[...new Set(document.lines.map((line) => line.taxRate))].map((rate) => rate === 0 ? "E exonéré" : `${rate} TVA ${rate} %`).join(" · ")}</p>
+      <p className="mt-2 text-[10px] leading-4">{vatLegend(document.lines.map((line) => line.taxRate))}</p>
       <p className="mt-3 text-sm">{t(locale, "sale.subtotal")} {formatCentimes(document.subtotalCentimes, locale)}</p>
       <p className="text-xs font-semibold">{t(locale, "doc.vat")}</p>
       <ul className="text-xs">

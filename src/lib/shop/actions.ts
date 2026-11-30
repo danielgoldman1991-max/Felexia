@@ -21,6 +21,9 @@ import {
 
 function failure(error: { message?: string } | null, fallback: string): { ok: false; error: string } {
   const message = error?.message ?? "";
+  if (message.includes("SHOP_PIN_LOCKED")) return { ok: false, error: "lock.locked" };
+  const invalid = message.match(/SHOP_PIN_INVALID(?::(\d+))?/);
+  if (invalid) return { ok: false, error: invalid[1] != null ? `lock.invalid:${invalid[1]}` : "lock.invalid" };
   const key = shopErrorKey(message);
   if (key) return { ok: false, error: key };
   if (/duplicate key|unique constraint/i.test(message)) return { ok: false, error: "Ce code-barres existe déjà." };
@@ -245,8 +248,10 @@ export async function updateShopProduct(productId: string, formData: FormData): 
       return stockError;
     }
   }
-  revalidatePath("/boutique/produits");
-  revalidatePath("/boutique/stock");
+  if (formData.get("skipRevalidate") !== "1") {
+    revalidatePath("/boutique/produits");
+    revalidatePath("/boutique/stock");
+  }
   return { ok: true, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
@@ -337,6 +342,7 @@ export async function importShopProductBatch(rows: CsvProductRow[], pricesInclud
       result.errors.push({ line, message: match.error });
       continue;
     }
+    if (match.id) form.set("skipRevalidate", "1");
     const saved = match.id
       ? await updateShopProduct(match.id, form)
       : await insertShopProduct(workspace, form, false);
@@ -347,6 +353,10 @@ export async function importShopProductBatch(rows: CsvProductRow[], pricesInclud
     }
     if (match.id) result.updated += 1;
     else result.created += 1;
+  }
+  if (result.created + result.updated > 0) {
+    revalidatePath("/boutique/produits");
+    revalidatePath("/boutique/stock");
   }
   return result;
 }
