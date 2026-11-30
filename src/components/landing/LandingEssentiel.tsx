@@ -97,7 +97,7 @@ function PaymentsPreview() {
           <span className={styles.expectedCaption}>Soldes clients illustratifs</span>
         </aside>
       </div>
-      <div className={styles.supplierNote}><ShoppingBag size={17} aria-hidden="true" /><p><strong>Les devis, c’est PRO.</strong> ESSENTIEL couvre les factures, les règlements, les journaux et la déclaration de TVA.</p></div>
+      <div className={styles.supplierNote}><ShoppingBag size={17} aria-hidden="true" /><p>ESSENTIEL couvre les factures, les règlements, les journaux et la déclaration de TVA. <strong>Besoin de devis, de stock ou de paie ?</strong> PRO les ajoute à votre espace, sans rien ressaisir.</p></div>
     </>
   );
 }
@@ -196,7 +196,7 @@ export function LandingEssentiel() {
         <div className={styles.afterProduct}>
           <p>Facturez, suivez les règlements, retrouvez les journaux.<br /><strong>Dès {essential.monthlyPrice.toLocaleString("fr-FR")} MAD HT/mois, après {DEFAULT_TRIAL_DURATION_LABEL} d’essai.</strong></p>
           <div className={styles.actions}><Link href="/login?mode=register" className={styles.primaryAction}>Essayer gratuitement <ArrowUpRight size={17} aria-hidden="true" /></Link><Link href="#pricing" className={styles.textAction}>Voir les tarifs <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
-          <p className={styles.priceNote}>15 jours · sans carte bancaire · les devis sont dans PRO</p>
+          <p className={styles.priceNote}>15 jours · sans carte bancaire · sans engagement</p>
         </div>
         <div className={styles.vat}>
           <h2>Facturation et gestion comptable dans le même espace</h2>
@@ -207,7 +207,7 @@ export function LandingEssentiel() {
         </div>
         <div className={styles.vat}>
           <h2>Déclaration de TVA et export XML SIMPL-TVA</h2>
-          <p>Vous préparez la déclaration dans Felexia et vous exportez le relevé XML. Vous le déposez vous-même sur SIMPL. Felexia n’envoie rien à la DGI.</p>
+          <p>Vous préparez la déclaration dans Felexia et vous exportez le relevé XML. Vous le déposez vous-même sur SIMPL, en gardant la main sur chaque dépôt.</p>
           <div className={styles.resourceLinks}>
             <Link href="/declaration-tva-maroc">Déclaration de TVA <ArrowUpRight size={14} aria-hidden="true" /></Link>
             <Link href="/logiciel-comptabilite-maroc">Comptabilité <ArrowUpRight size={14} aria-hidden="true" /></Link>

@@ -1,0 +1,18 @@
+.landing .fx-trust { padding: 72px 0; background: #f6f9fd; }
+.landing .fx-trust .marketing-section-title { max-width: 760px; }
+.landing .fx-trust__grid { display: grid; gap: 16px; margin: 32px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.landing .fx-trust__item { display: flex; gap: 14px; padding: 20px; border: 1px solid #dce3ef; border-radius: 16px; background: #fff; }
+.landing .fx-trust__item h3 { margin: 0; color: #0f2548; font-size: 16px; font-weight: 650; line-height: 1.35; }
+.landing .fx-trust__item p { margin: 6px 0 0; color: #475569; font-size: 14px; line-height: 1.55; }
+.landing .fx-trust__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #e8f0fd; color: #1456b8; }
+.landing .fx-trust__guarantee { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; margin-top: 24px; padding: 22px 24px; border: 1px solid #b7e4d3; border-radius: 16px; background: #effaf5; color: #087b58; }
+.landing .fx-trust__guarantee > div:first-of-type { flex: 1 1 320px; }
+.landing .fx-trust__guarantee h3 { margin: 0; color: #065f46; font-size: 18px; font-weight: 700; }
+.landing .fx-trust__guarantee p { margin: 4px 0 0; color: #1f3b33; font-size: 15px; line-height: 1.55; }
+.landing .fx-trust__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.landing .fx-trust__link { color: #1456b8; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.landing .fx-trust__quotes { display: grid; gap: 16px; margin: 28px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.landing .fx-trust__quotes li { padding: 20px; border-radius: 16px; background: #fff; border: 1px solid #dce3ef; }
+.landing .fx-trust__quotes blockquote { margin: 0; color: #0f2548; font-size: 16px; line-height: 1.55; }
+.landing .fx-trust__quotes p { margin: 10px 0 0; color: #475569; font-size: 14px; }
+@media (max-width: 640px) { .landing .fx-trust { padding: 48px 0; } .landing .fx-trust__guarantee { padding: 18px; } }

@@ -63,7 +63,7 @@ const content: ProductOfferContent = {
     },
     {
       title: "Déclaration de TVA et relevé XML pour SIMPL-TVA",
-      description: "Vous préparez la déclaration dans Felexia et vous exportez le XML du relevé de déductions. Vous le déposez vous-même sur SIMPL. Felexia n’envoie rien à la DGI.",
+      description: "Vous préparez la déclaration dans Felexia et vous exportez le XML du relevé de déductions. Vous le déposez vous-même sur SIMPL : vous gardez la main sur chaque dépôt.",
       points: ["Déclaration mensuelle ou trimestrielle", "Export XML SIMPL-TVA", "Contrôle avant le dépôt, qui reste le vôtre"],
     },
   ],
