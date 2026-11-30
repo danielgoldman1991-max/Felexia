@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { bestSellers, dailySales, formatCentimes, grossMargin, isLowShopStock, parseMad, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, dailySales, formatCentimes, grossMargin, isLowShopStock, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
-import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProducts, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, setShopProductImage, updateShopProduct } from "@/lib/shop/actions";
+import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -74,10 +74,39 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
   const [tone, setTone] = useState<"ok" | "err">("ok");
   const [pending, setPending] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [importing, setImporting] = useState<string | null>(null);
+  const [importErrors, setImportErrors] = useState<ShopImportIssue[]>([]);
   const [added, setAdded] = useState<DeskProduct[]>([]);
   const [edits, setEdits] = useState<Record<string, Partial<DeskProduct>>>({});
   const owner = isShopOwnerRole(data.role);
   const products = [...added.filter((item) => !data.products.some((product) => product.productId === item.productId)), ...data.products].map((product) => ({ ...product, ...edits[product.productId] }));
+  async function importCatalog(file: File) {
+    const parsed = parseProductCsv(await file.text());
+    if (parsed.rows.length === 0) {
+      setTone("err");
+      setMessage(parsed.errors[0] ?? "");
+      setImportErrors([]);
+      return;
+    }
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    const errors: ShopImportIssue[] = parsed.errors.map((text, index) => ({ line: index + 1, message: text }));
+    for (let index = 0; index < parsed.rows.length; index += 20) {
+      const done = Math.min(index + 20, parsed.rows.length);
+      setImporting(`${t(locale, "import.progress")} ${done} / ${parsed.rows.length}`);
+      const batch = await importShopProductBatch(parsed.rows.slice(index, index + 20), data.pricesIncludeTax, index + 2);
+      created += batch.created;
+      updated += batch.updated;
+      skipped += batch.skipped;
+      errors.push(...batch.errors);
+    }
+    setImporting(null);
+    setImportErrors(errors);
+    setTone(errors.length ? "err" : "ok");
+    setMessage(`${created} ${t(locale, "import.created")} · ${updated} ${t(locale, "import.updated")} · ${skipped} ${t(locale, "import.skipped")}`);
+    if (created + updated > 0) router.refresh();
+  }
   return (
     <div className="space-y-4">
       <MigrationBanner missing={data.missing} />
@@ -179,33 +208,41 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60 sm:col-span-2" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "product.save")}</button>
         </form>
       ) : null}
-      {owner ? <label className="block text-sm">{t(locale, "product.import")}<input type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={async (event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        const result = await importShopProducts(await file.text(), data.pricesIncludeTax);
-        setTone(result.ok ? "ok" : "err");
-        setMessage(result.ok ? `${result.count}` : (result.error ?? ""));
-        if (result.ok) router.refresh();
-      }} /></label> : null}
+      {owner ? <div className="space-y-2 text-sm">
+        <p>{t(locale, "import.example")}</p>
+        <a className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href={`data:text/csv;charset=utf-8,${encodeURIComponent(PRODUCT_CSV_TEMPLATE)}`} download="felexia-produits.csv">{t(locale, "import.template")}</a>
+        <label className="block">{t(locale, "product.import")}<input type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.currentTarget.value = "";
+          if (!file) return;
+          void importCatalog(file);
+        }} /></label>
+        {data.businessType === "grocery" || data.businessType === "cafe" || !data.businessType ? <button type="button" className="h-11 rounded border border-[var(--border)] px-3 font-semibold" onClick={() => void seedShopStarterCatalog(data.businessType === "cafe" ? "cafe" : "grocery").then((result) => { setTone(result.created + result.updated > 0 ? "ok" : "err"); setMessage(result.created + result.updated > 0 ? t(locale, "import.starterDone") : (result.errors[0]?.message ?? "")); setImportErrors(result.errors); if (result.created + result.updated > 0) router.refresh(); })}>{t(locale, "import.starter")}</button> : null}
+        {importing ? <p className="font-semibold" role="status">{importing}</p> : null}
+        {importErrors.length ? <ul className="space-y-1 text-[var(--danger)]">{importErrors.slice(0, 12).map((issue) => <li key={`${issue.line}-${issue.message}`}>Ligne {issue.line} : {issue.message}</li>)}</ul> : null}
+      </div> : null}
       <ProductTable products={products} categories={data.categories} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} editable={owner} onUpdated={(product) => setEdits((current) => ({ ...current, [product.productId]: product }))} />
     </div>
   );
 }
 
-export function ProductTable({ products, categories = [], organizationId, pricesIncludeTax = true, rates = [], editable = false, onUpdated }: { products: DeskProduct[]; categories?: { id: string; name: string }[]; organizationId?: string; pricesIncludeTax?: boolean; rates?: ShopRate[]; editable?: boolean; onUpdated?: (product: DeskProduct) => void }) {
+export function ProductTable({ products, categories = [], organizationId, pricesIncludeTax = true, rates = [], editable = false, showStock = false, onUpdated }: { products: DeskProduct[]; categories?: { id: string; name: string }[]; organizationId?: string; pricesIncludeTax?: boolean; rates?: ShopRate[]; editable?: boolean; showStock?: boolean; onUpdated?: (product: DeskProduct) => void }) {
   const locale = useShopLocale();
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<"ok" | "err">("ok");
   const [photo, setPhoto] = useState<File | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
+  const [stocks, setStocks] = useState<Record<string, number>>({});
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   return (
     <div className="space-y-2">
-      <Notice text={message} />
+      <Notice text={message} tone={tone} />
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {products.map((product) => (
           <li key={product.key} className="space-y-3 px-3 py-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-3"><ProductTileMedia name={product.name} imageUrl={product.imageUrl} compact /><span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span></span></span>
+              <span className="flex min-w-0 items-center gap-3"><ProductTileMedia name={product.name} imageUrl={photos[product.productId] ?? product.imageUrl} compact /><span><span className="block font-medium">{product.name}</span><span className="text-xs text-[var(--muted)]">{product.sku} {product.barcode}</span>{showStock ? <span className="block text-xs">{product.trackStock || (stocks[product.productId] ?? product.stockMilli) > 0 ? `${((stocks[product.productId] ?? product.stockMilli) / 1000).toLocaleString("fr-MA")} ${product.soldByWeight ? "kg" : product.unit ?? ""}`.trim() : "—"}</span> : null}</span></span>
               <span className="text-end text-sm">{formatCentimes(prices[product.productId] ?? product.priceCentimes, locale)}<span className="block text-xs text-[var(--muted)]">{product.taxRate === 0 ? t(locale, "doc.exempt") : `${product.taxRate} %`}</span>{product.low ? <span className="block text-xs text-[var(--danger)]">{t(locale, "product.low")}</span> : null}{editable ? <button type="button" className="mt-1 block min-h-11 text-xs font-semibold text-[var(--primary)]" onClick={() => { setEditing(editing === product.productId ? null : product.productId); setPhoto(null); }}>{t(locale, "product.edit")}</button> : null}</span>
             </div>
             {editable && editing === product.productId ? (
@@ -215,29 +252,41 @@ export function ProductTable({ products, categories = [], organizationId, prices
                 const formData = new FormData(form);
                 formData.set("pricesIncludeTax", pricesIncludeTax ? "1" : "0");
                 const result = await updateShopProduct(product.productId, formData);
-                if (!result.ok) { setMessage(result.error ?? ""); return; }
+                if (!result.ok) { setTone("err"); setMessage(result.error ?? ""); return; }
                 const price = parseMad(String(formData.get("price") ?? "")) ?? product.priceCentimes;
+                const stockTarget = String(formData.get("stockTarget") ?? "").trim();
+                const stockMilli = stockTarget ? Math.round(Number(stockTarget.replace(",", ".")) * 1000) : product.stockMilli;
                 setPrices((current) => ({ ...current, [product.productId]: price }));
+                if (stockTarget) setStocks((current) => ({ ...current, [product.productId]: stockMilli }));
                 const categoryName = String(formData.get("categoryName") ?? "").trim() || result.category || categories.find((item) => item.id === String(formData.get("categoryId") ?? ""))?.name || null;
-                onUpdated?.({ ...product, name: String(formData.get("name") ?? product.name), priceCentimes: price, sku: String(formData.get("sku") ?? "").trim() || null, barcode: String(formData.get("barcode") ?? "").trim() || null, category: categoryName, categoryId: result.categoryId ?? null });
+                let imageUrl = product.imageUrl;
+                let photoError: string | null = null;
                 if (photo && organizationId) {
                   try {
                     const blob = await compressProductPhoto(photo);
                     const path = `organizations/${organizationId}/${product.productId}.jpg`;
                     const uploaded = await createClient().storage.from("shop-product-images").upload(path, blob, { contentType: "image/jpeg", upsert: true });
-                    if (!uploaded.error) await setShopProductImage(product.productId, path);
-                    else setMessage("Le produit est modifié, mais la photo n'a pas été envoyée.");
+                    if (uploaded.error) photoError = "La photo n'a pas été envoyée. Réessayez avec un JPEG, PNG ou WebP.";
+                    else {
+                      const saved = await setShopProductImage(product.productId, path);
+                      if (!saved.ok || !saved.url) photoError = saved.error ?? "La photo n'a pas été enregistrée.";
+                      else imageUrl = `${saved.url}?v=${Date.now()}`;
+                    }
                   } catch {
-                    setMessage("Le produit est modifié, mais la photo n'a pas pu être préparée.");
+                    photoError = "La photo n'a pas pu être préparée.";
                   }
                 }
-                setMessage(t(locale, "product.saved"));
+                if (imageUrl) setPhotos((current) => ({ ...current, [product.productId]: imageUrl as string }));
+                onUpdated?.({ ...product, name: String(formData.get("name") ?? product.name), priceCentimes: price, stockMilli, sku: String(formData.get("sku") ?? "").trim() || null, barcode: String(formData.get("barcode") ?? "").trim() || null, category: categoryName, categoryId: result.categoryId ?? null, imageUrl, trackStock: stockTarget ? true : product.trackStock });
+                setTone(photoError ? "err" : "ok");
+                setMessage(photoError ?? t(locale, "product.saved"));
                 setEditing(null);
                 setPhoto(null);
               }}>
                 <Field label={t(locale, "product.name")} name="name" defaultValue={product.name} />
                 <CategoryFields categories={categories} categoryId={product.categoryId ?? ""} />
                 <Field label={t(locale, "product.price")} name="price" required defaultValue={((prices[product.productId] ?? product.priceCentimes) / 100).toFixed(2)} />
+                <Field label={t(locale, "product.stock")} name="stockTarget" defaultValue={((stocks[product.productId] ?? product.stockMilli) / 1000).toString()} />
                 <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
                 <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} />
                 <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue={product.soldByWeight ? "kg" : product.unit ?? "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
@@ -285,7 +334,7 @@ export function StockScreen({ data }: { data: ShopScreenData }) {
         </form>
       ) : null}
       <Notice text={message} />
-      <ProductTable products={data.products} />
+      <ProductTable products={data.products} showStock />
     </div>
   );
 }
@@ -304,6 +353,7 @@ export function CustomerScreen({ customers, missing }: { customers: DeskCustomer
         <Field label={t(locale, "customer.phone")} name="phone" />
         <Field label={t(locale, "customer.ice")} name="ice" />
         <Field label={t(locale, "customer.limit")} name="limit" defaultValue="0" />
+        <p className="text-xs text-[var(--muted)] sm:col-span-2">{t(locale, "customer.limitHint")}</p>
         <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "customer.save")}</button>
       </form>
       <Notice text={message} />
@@ -313,7 +363,7 @@ export function CustomerScreen({ customers, missing }: { customers: DeskCustomer
           return (
             <li key={customer.id} className="space-y-2 px-3 py-3">
               <div className="flex items-center justify-between gap-3"><span className="font-medium">{customer.name}</span><span>{formatCentimes(customer.balanceCentimes, locale)}</span></div>
-              <p className="text-xs text-[var(--muted)]">{customer.ice ? `ICE ${customer.ice}` : ""} {t(locale, "customer.limit")} {formatCentimes(customer.limitCentimes, locale)}</p>
+              <p className="text-xs text-[var(--muted)]">{customer.ice ? `ICE ${customer.ice}` : ""} {t(locale, "customer.limit")} {customer.limitCentimes <= 0 ? t(locale, "customer.noCredit") : formatCentimes(customer.limitCentimes, locale)}</p>
               <div className="flex flex-wrap gap-2">
                 {link ? <a className="rounded-full border border-[var(--border)] px-3 py-2 text-sm" href={link} target="_blank" rel="noreferrer">{t(locale, "customer.reminder")}</a> : null}
                 <form className="flex gap-2" action={async (formData) => {

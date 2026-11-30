@@ -9,6 +9,8 @@ export type ShopLineDraft = {
   barcode: string | null;
   unit: string | null;
   quantityMilli: number;
+  /** Units removed from stock when one sold line represents a pack. */
+  stockQuantityMilli?: number;
   unitPriceCentimes: number;
   discountRate: number;
   taxRate: number;

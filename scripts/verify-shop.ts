@@ -26,6 +26,8 @@ import {
   parseMad,
   tenderOrTotal,
   weightMilliFromInput,
+  creditExceedsLimit,
+  decodeScaleBarcode,
   filterShopTiles,
   kitchenLineLabel,
   kitchenLineQuantity,
@@ -123,6 +125,18 @@ assert.equal(csv.rows[0].name, "Savon");
 assert.equal(csv.rows[0].salePrice, "12,00");
 const categorized = parseProductCsv("nom;catégorie\nEau;Eau & boissons\n");
 assert.equal(categorized.rows[0].category, "Eau & boissons");
+const hanout = parseProductCsv("name,category,price_ttc,tva_rate,unit,barcode,pack_qty,pack_price\nŒuf,Épicerie,1.50,0,pièce,611,30,42\n");
+assert.equal(hanout.rows[0].salePrice, "1.50");
+assert.equal(hanout.rows[0].taxRate, "0");
+assert.equal(hanout.rows[0].category, "Épicerie");
+assert.equal(hanout.rows[0].unit, "pièce");
+assert.equal(hanout.rows[0].packQty, "30");
+assert.equal(hanout.rows[0].packPrice, "42");
+assert.equal(decodeScaleBarcode("2112345001256")?.plu, "12345");
+assert.equal(decodeScaleBarcode("2112345001256")?.grams, 125);
+assert.equal(decodeScaleBarcode("2212345001506")?.priceCentimes, 150);
+assert.equal(creditExceedsLimit(0, 0, 100), true);
+assert.equal(creditExceedsLimit(5000, 1000, 1000), false);
 const tiles = [
   { name: "Eau", sku: null, barcode: null, category: "Eau & boissons" },
   { name: "Café", sku: "CAF", barcode: null, category: "Boissons chaudes" },

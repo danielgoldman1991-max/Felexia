@@ -41,6 +41,18 @@
   overflow-x: hidden;
 }
 
+.shop-desk { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .shop-desk { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); }
+}
+.shop-cart-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+@media (min-width: 1366px) {
+  .shop-cart-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .shop-cart-pay {
   position: sticky;
   bottom: 0;

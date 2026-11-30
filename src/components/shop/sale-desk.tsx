@@ -10,8 +10,11 @@ import {
   normalizeScannerCode,
   parseMad,
   paymentLabel,
+  creditExceedsLimit,
+  decodeScaleBarcode,
   discountRejected,
   filterShopTiles,
+  productMatchesScalePlu,
   priceTicket,
   settlePayments,
   shopCategoryKey,
@@ -69,6 +72,7 @@ export function SaleDesk({
   onSend,
   guide = null,
   businessType = null,
+  hasManager = false,
 }: {
   organizationId: string;
   products: DeskProduct[];
@@ -86,6 +90,7 @@ export function SaleDesk({
   onSend?: (destination: "kitchen" | "bar", lines: ShopLineDraft[]) => Promise<{ ok: boolean; error?: string }>;
   guide?: { hasProduct: boolean; hasPreset: boolean; hasStaff: boolean; hasSale: boolean } | null;
   businessType?: string | null;
+  hasManager?: boolean;
 }) {
   const locale = useShopLocale();
   const [query, setQuery] = useState("");
@@ -115,6 +120,9 @@ export function SaleDesk({
   const sendingRef = useRef(false);
   const [catalog, setCatalog] = useState(products);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
+  const [weightPrompt, setWeightPrompt] = useState<DeskProduct | null>(null);
+  const [weightDraft, setWeightDraft] = useState("");
+  const [packPrompt, setPackPrompt] = useState<DeskProduct | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
   const [draftTax, setDraftTax] = useState(rates[0]?.rate ?? 20);
@@ -178,20 +186,21 @@ export function SaleDesk({
     return product.priceCentimes;
   }
 
-  function addProduct(product: DeskProduct, quantityMilli = 1000, unitPrice = priceOf(product)) {
-    const step = product.soldByWeight ? 1000 : quantityMilli;
+  function addProduct(product: DeskProduct, quantityMilli = 1000, unitPrice = priceOf(product), extra: Partial<CartLine> = {}) {
+    const step = extra.quantityMilli ?? (product.soldByWeight ? quantityMilli : quantityMilli);
     setLines((current) => {
-      const existing = current.find((line) => line.productId === product.productId && line.variantId === product.variantId && line.direction === "out" && line.unitPriceCentimes === unitPrice);
-      if (existing) return current.map((line) => line === existing ? { ...line, quantityMilli: line.quantityMilli + step } : line);
+      const existing = current.find((line) => line.productId === product.productId && line.variantId === product.variantId && line.direction === "out" && line.unitPriceCentimes === unitPrice && line.unit === (extra.unit ?? (product.soldByWeight ? "kg" : product.unit)));
+      if (existing) return current.map((line) => line === existing ? { ...line, quantityMilli: line.quantityMilli + step, stockQuantityMilli: (line.stockQuantityMilli ?? line.quantityMilli) + (extra.stockQuantityMilli ?? step) } : line);
       return [...current, {
         key: crypto.randomUUID(),
         productId: product.productId,
         variantId: product.variantId,
-        description: product.name,
+        description: extra.description ?? product.name,
         sku: product.sku,
         barcode: product.barcode,
-        unit: product.soldByWeight ? "kg" : product.unit,
+        unit: extra.unit ?? (product.soldByWeight ? "kg" : product.unit),
         quantityMilli: step,
+        stockQuantityMilli: extra.stockQuantityMilli,
         unitPriceCentimes: unitPrice,
         discountRate: 0,
         taxRate: product.taxRate,
@@ -202,18 +211,63 @@ export function SaleDesk({
     setQuery("");
   }
 
+  function chooseProduct(product: DeskProduct) {
+    if (product.soldByWeight || product.unit === "kg" || product.unit === "g") {
+      setWeightDraft("");
+      setWeightPrompt(product);
+      return;
+    }
+    if ((product.packQuantity ?? 0) > 1 && product.packPriceCentimes) {
+      setPackPrompt(product);
+      return;
+    }
+    addProduct(product);
+  }
+
+  function addPack(product: DeskProduct) {
+    const pieces = Math.max(1, product.packQuantity ?? 1);
+    addProduct(product, 1000, product.packPriceCentimes ?? priceOf(product), {
+      description: `${product.name} · ${t(locale, "sale.pack")} ${pieces}`,
+      unit: "pack",
+      stockQuantityMilli: Math.round(pieces * 1000),
+    });
+    setPackPrompt(null);
+    setMessage(`${t(locale, "sale.added")} · ${product.name}`);
+  }
+
+  function confirmWeight() {
+    if (!weightPrompt) return;
+    const milli = weightMilliFromInput(weightDraft);
+    if (milli == null) {
+      setMessage(t(locale, "sale.weightNeed"));
+      return;
+    }
+    addProduct(weightPrompt, milli, priceOf(weightPrompt), { unit: weightPrompt.unit === "g" ? "g" : "kg", quantityMilli: milli });
+    setWeightPrompt(null);
+    setWeightDraft("");
+  }
+
   function addCode(raw: string) {
     const code = normalizeScannerCode(raw);
+    const scale = decodeScaleBarcode(code);
+    if (scale) {
+      const weighed = catalog.find((item) => productMatchesScalePlu(item.barcode, scale.plu) || productMatchesScalePlu(item.sku, scale.plu));
+      if (weighed) {
+        if (scale.grams && scale.grams > 0) addProduct(weighed, scale.grams, priceOf(weighed), { unit: "kg", quantityMilli: scale.grams });
+        else if (scale.priceCentimes && scale.priceCentimes > 0) addProduct(weighed, 1000, scale.priceCentimes, { unit: weighed.soldByWeight ? "kg" : weighed.unit });
+        setMessage(`${t(locale, "sale.added")} · ${weighed.name}`);
+        return;
+      }
+    }
     const pack = catalog.find((item) => barcodesMatch(item.packBarcode, code));
     if (pack) {
-      addProduct(pack, Math.max(1, pack.packQuantity ?? 1) * 1000, pack.packPriceCentimes ?? priceOf(pack));
-      setMessage(`${t(locale, "sale.added")} · ${pack.name}`);
+      addPack(pack);
       return;
     }
     const product = catalog.find((item) => barcodesMatch(item.barcode, code) || barcodesMatch(item.sku, code));
     if (product) {
-      addProduct(product);
-      setMessage(`${t(locale, "sale.added")} · ${product.name}`);
+      chooseProduct(product);
+      if (!product.soldByWeight && product.unit !== "kg" && product.unit !== "g") setMessage(`${t(locale, "sale.added")} · ${product.name}`);
       return;
     }
     setUnknownCode(code);
@@ -266,6 +320,11 @@ export function SaleDesk({
     let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: payments.length === 1 ? tenderOrTotal(payment.amount, sale.totalCentimes) : (parseMad(payment.amount) ?? 0), reference: null }));
     if (status === "paid" && customerId) {
       const gap = Math.abs(sale.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
+      const buyer = customers.find((customer) => customer.id === customerId);
+      if (gap > 0 && buyer && creditExceedsLimit(buyer.limitCentimes, buyer.balanceCentimes, gap) && !managerPin.trim()) {
+        setMessage(hasManager ? t(locale, "sale.limit") : `${t(locale, "sale.limit")} ${t(locale, "customer.limitHint")}`);
+        return;
+      }
       if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
     if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in")) && !managerPin) {
@@ -310,7 +369,7 @@ export function SaleDesk({
         setCatalog((current) => current.map((product) => {
           const sold = sale.lines.filter((line) => line.direction === "out" && line.trackStock && line.productId === product.productId && line.variantId === product.variantId);
           if (sold.length === 0) return product;
-          const stockMilli = Math.max(0, product.stockMilli - sold.reduce((sum, line) => sum + line.quantityMilli, 0));
+          const stockMilli = Math.max(0, product.stockMilli - sold.reduce((sum, line) => sum + (line.stockQuantityMilli ?? line.quantityMilli), 0));
           return { ...product, stockMilli, low: isLowShopStock(stockMilli, product.minStockMilli, product.trackStock) };
         }));
       }
@@ -358,7 +417,7 @@ export function SaleDesk({
   const paid = payments.reduce((sum, payment) => sum + (payments.length === 1 ? tenderOrTotal(payment.amount, due) : (parseMad(payment.amount) ?? 0)), 0);
 
   return (
-    <div className="grid min-w-0 max-w-full gap-4 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="shop-desk grid min-w-0 max-w-full gap-4 overflow-x-hidden">
       <section className="min-w-0 space-y-3">
         <SessionLine session={session} />
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -402,7 +461,7 @@ export function SaleDesk({
         {businessType === "hotel" && !table ? <p className="text-sm text-[var(--muted)]">{t(locale, "sale.roomHint")}</p> : null}
         {visible.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "guide.empty")} <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href="/boutique/produits">{t(locale, "guide.product")}</Link></p> : <div className="shop-tiles">
           {visible.map((product) => (
-            <button key={product.key} type="button" onClick={() => addProduct(product)} className="shop-tile rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] text-start">
+            <button key={product.key} type="button" onClick={() => chooseProduct(product)} className="shop-tile rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] text-start">
               <span className="relative block">
                 <ProductTileMedia name={product.name} imageUrl={product.imageUrl} tile />
                 {product.trackStock && product.stockMilli <= 0 ? <span data-stock-badge="out" className="absolute start-2 top-2 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : isLowShopStock(product.stockMilli, product.minStockMilli, product.trackStock) ? <span data-stock-badge="low" className="absolute start-2 top-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
@@ -426,7 +485,7 @@ export function SaleDesk({
             <li key={line.key} className="space-y-1 border-b border-[var(--border)] pb-2">
               <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold">{line.description}</span></div>
               <div className="flex min-w-0 flex-wrap items-end gap-2">
-                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" || item.unit === "g" ? 1 : 1000, item.quantityMilli - (item.unit === "kg" || item.unit === "g" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-11 w-16 rounded border border-[var(--border)] px-2 text-center" value={weightText[line.key] ?? String(line.quantityMilli / 1000)} onChange={(event) => { const text = event.target.value; if (text !== "" && !/^\d*([.,]\d*)?$/.test(text)) return; setWeightText((current) => ({ ...current, [line.key]: text })); const next = weightMilliFromInput(text); if (next == null) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: next } : item)); }} onBlur={() => setWeightText((current) => { const next = { ...current }; delete next[line.key]; return next; })} /> : <span className="min-w-8 text-center text-lg">{line.quantityMilli / 1000}</span>}<button type="button" aria-label="+" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" || item.unit === "g" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" aria-label={t(locale, "sale.remove")} className="inline-flex h-11 w-11 items-center justify-center text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button></div>
+                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" || item.unit === "g" ? 1 : 1000, item.quantityMilli - (item.unit === "kg" || item.unit === "g" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <><input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-11 w-16 rounded border border-[var(--border)] px-2 text-center" value={weightText[line.key] ?? String(line.quantityMilli / 1000)} onChange={(event) => { const text = event.target.value; if (text !== "" && !/^\d*([.,]\d*)?$/.test(text)) return; setWeightText((current) => ({ ...current, [line.key]: text })); const next = weightMilliFromInput(text); if (next == null) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: next } : item)); }} onBlur={() => setWeightText((current) => { const next = { ...current }; delete next[line.key]; return next; })} /><span className="text-sm font-semibold">{line.unit}</span></> : <span className="min-w-8 text-center text-lg">{line.quantityMilli / 1000}{line.unit === "pack" ? "" : ""}</span>}<button type="button" aria-label="+" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" || item.unit === "g" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" aria-label={t(locale, "sale.remove")} className="inline-flex h-11 w-11 items-center justify-center text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button></div>
                 <label className="min-w-0 text-xs">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-11 w-16 max-w-full rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
                 <span className="ms-auto whitespace-nowrap text-sm font-semibold">{formatCentimes(bill.lines.find((item) => item.key === line.key)?.totalCentimes ?? 0, locale)}</span>
               </div>
@@ -441,7 +500,7 @@ export function SaleDesk({
           </select>
         </label>
         <label className="mt-3 block text-sm">{t(locale, "lock.pin")}<input inputMode="numeric" autoComplete="off" value={managerPin} onChange={(event) => setManagerPin(event.target.value)} className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" /></label>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="shop-cart-fields mt-3">
           <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
           <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
           <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
@@ -486,6 +545,34 @@ export function SaleDesk({
       </aside>
       <button type="button" className={`${cartOpen ? "hidden" : "fixed"} inset-x-4 bottom-4 z-20 inline-flex h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white lg:hidden`} onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
       <ShopToast text={message} />
+      {weightPrompt ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="weight-prompt">
+          <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); confirmWeight(); }}>
+            <h2 id="weight-prompt" className="text-lg font-semibold">{weightPrompt.name}</h2>
+            <p className="text-sm">{t(locale, "sale.weight")} ({weightPrompt.unit === "g" ? "g" : "kg"})</p>
+            <input inputMode="decimal" value={weightDraft} onChange={(event) => setWeightDraft(event.target.value)} className="h-14 w-full rounded border border-[var(--border)] px-3 text-2xl" autoFocus />
+            <div className="grid grid-cols-3 gap-2">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map((key) => (
+                <button key={key} type="button" className="h-12 rounded border border-[var(--border)] text-lg font-semibold" onClick={() => setWeightDraft((current) => key === "⌫" ? current.slice(0, -1) : `${current}${key}`)}>{key}</button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setWeightPrompt(null)}>{t(locale, "common.back")}</button>
+              <button type="submit" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]">{t(locale, "sale.confirm")}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+      {packPrompt ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="pack-prompt">
+          <div className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+            <h2 id="pack-prompt" className="text-lg font-semibold">{packPrompt.name}</h2>
+            <button type="button" className="h-12 w-full rounded border border-[var(--border)] font-semibold" onClick={() => { addProduct(packPrompt); setPackPrompt(null); }}>{t(locale, "sale.each")} · {formatCentimes(priceOf(packPrompt), locale)}</button>
+            <button type="button" className="h-12 w-full rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]" onClick={() => addPack(packPrompt)}>{t(locale, "sale.pack")} {packPrompt.packQuantity} · {formatCentimes(packPrompt.packPriceCentimes ?? 0, locale)}</button>
+            <button type="button" className="h-11 w-full rounded border border-[var(--border)]" onClick={() => setPackPrompt(null)}>{t(locale, "common.back")}</button>
+          </div>
+        </div>
+      ) : null}
       {unknownCode ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="unknown-code">
           <form className="w-full max-w-md space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); void saveUnknown(); }}>
