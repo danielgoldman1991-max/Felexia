@@ -12,6 +12,9 @@ export type ShopTicketPayload = {
   parentTicketId: string | null;
   quoteTicketId: string | null;
   issueInvoice: boolean;
+  cashierName?: string | null;
+  cashierPin?: string | null;
+  managerPin?: string | null;
   lines: ShopLineDraft[];
   payments: { method: PaymentMethod; amountCentimes: number; reference: string | null }[];
 };
@@ -43,6 +46,8 @@ export type ShopDocumentModel = {
   at: string;
   widthMm: 58 | 80;
   seller: ShopParty;
+  cashierName?: string | null;
+  pricesIncludeTax?: boolean;
   customer: { name: string; ice: string | null } | null;
   lines: Array<ShopLineDraft & { totalCentimes: number }>;
   subtotalCentimes: number;
@@ -51,3 +56,21 @@ export type ShopDocumentModel = {
   payments: { method: PaymentMethod; amountCentimes: number }[];
   changeCentimes: number;
 };
+
+export type VatSlice = { rate: number; htCentimes: number; taxCentimes: number };
+
+export function vatSlices(lines: { taxRate: number; totalCentimes: number; direction?: "out" | "in" }[], pricesIncludeTax: boolean): VatSlice[] {
+  const grouped = new Map<number, VatSlice>();
+  for (const line of lines) {
+    const sign = line.direction === "in" ? -1 : 1;
+    const total = sign * line.totalCentimes;
+    const basis = Math.round(line.taxRate * 100);
+    const ht = pricesIncludeTax ? Math.round((total * 10000) / (10000 + basis)) : total;
+    const tax = pricesIncludeTax ? total - ht : Math.round((total * basis) / 10000);
+    const current = grouped.get(line.taxRate) ?? { rate: line.taxRate, htCentimes: 0, taxCentimes: 0 };
+    current.htCentimes += ht;
+    current.taxCentimes += tax;
+    grouped.set(line.taxRate, current);
+  }
+  return [...grouped.values()].sort((left, right) => right.rate - left.rate);
+}

@@ -4,6 +4,8 @@ export * from "./amount-in-words";
 export * from "./credit";
 export * from "./reports";
 export * from "./catalog";
+export * from "./barcode";
+export * from "./time";
 export * from "./access";
 export * from "./escpos";
 export * from "./i18n";

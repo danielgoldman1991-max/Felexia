@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   amountInWords,
   barcodesMatch,
@@ -10,6 +11,8 @@ import {
   dropOfflineSale,
   encodeEscPosTicket,
   formatCentimes,
+  formatShopDateTime,
+  vatSlices,
   grossMargin,
   isCashierPathAllowed,
   isRtl,
@@ -25,6 +28,7 @@ import {
   roundDiv,
   shopErrorKey,
   shopProductImageUrl,
+  suggestEan13,
   settlePayments,
   shopDictionaries,
   stockValue,
@@ -138,6 +142,29 @@ const product = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 assert.equal(isShopProductImagePath(org, `organizations/${org}/${product}.jpg`), true);
 assert.equal(isShopProductImagePath(org, `organizations/cccccccc-cccc-cccc-cccc-cccccccccccc/${product}.jpg`), false);
 assert.equal(productInitials("Café grain"), "CG");
+assert.equal(suggestEan13("cafe").length, 13);
+assert.equal(/^\d{13}$/.test(suggestEan13("cafe")), true);
+const staffSql = readFileSync("supabase/migrations/161_shop_staff_floor.sql", "utf8");
+assert.equal(staffSql.includes("crypt(p_pin, gen_salt('bf', 10))"), true);
+assert.equal(staffSql.includes("revoke all on public.shop_staff from public, anon, authenticated"), true);
+assert.equal(staffSql.includes("shop_verify_pin"), true);
+assert.equal(staffSql.includes("p_manager_pin"), true);
+assert.equal(staffSql.includes("is_operator_org_member"), true);
+assert.equal(staffSql.includes("unique (id, organization_id)"), true);
+assert.equal(staffSql.includes("sha256"), false);
+assert.equal(readFileSync("supabase/migrations/162_shop_floor_catalog.sql", "utf8").includes("v_kind = 'return'"), true);
+assert.equal(shopErrorKey("SHOP_PIN_LOCKED"), "lock.locked");
+assert.equal(shopErrorKey("SHOP_MANAGER_PIN"), "lock.manager");
+const casablanca = new Intl.DateTimeFormat("fr-MA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date("2026-11-30T17:03:00.000Z"));
+assert.equal(formatShopDateTime("2026-11-30T17:03:00.000Z", "fr"), casablanca);
+assert.equal(formatShopDateTime("2026-11-30T17:03:00.000Z", "fr").includes("T"), false);
+assert.equal(vatSlices([{ taxRate: 20, totalCentimes: 12000 }, { taxRate: 10, totalCentimes: 1100 }], true).find((slice) => slice.rate === 10)?.taxCentimes, 100);
+const photoPolicy = readFileSync("supabase/migrations/160_shop_product_image_write.sql", "utf8");
+assert.equal(photoPolicy.includes("storage.foldername(objects.name)"), true);
+assert.equal(photoPolicy.includes("storage.foldername(name)"), false);
+assert.equal(photoPolicy.includes("storage.foldername(r.name)"), false);
+assert.equal(photoPolicy.includes("gérant"), true);
+assert.equal(photoPolicy.includes("'manager'"), true);
 const storage = "https://abcd.supabase.co";
 const photoPath = `organizations/${org}/${product}.jpg`;
 const photoUrl = `${storage}/storage/v1/object/public/shop-product-images/${photoPath}`;

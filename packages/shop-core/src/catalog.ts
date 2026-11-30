@@ -201,7 +201,10 @@ export function shopProductImageUrl(input: {
   return objectPath ? `${prefix}${objectPath}` : null;
 }
 
-export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | null {
+export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.manager" | "lock.invalid" | null {
+  if (message.includes("SHOP_PIN_LOCKED")) return "lock.locked";
+  if (message.includes("SHOP_MANAGER_PIN")) return "lock.manager";
+  if (message.includes("SHOP_PIN_INVALID")) return "lock.invalid";
   if (message.includes("SHOP_SESSION")) return "close.noSession";
   if (message.includes("SHOP_CREDIT_LIMIT")) return "sale.limit";
   if (message.includes("SHOP_STOCK_SHORT")) return "sale.stock";
