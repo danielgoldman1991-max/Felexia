@@ -7,6 +7,21 @@ export function parseMad(input: string): number | null {
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
 
+/** Positive weight in thousandths of the unit. A leading zero or a trailing separator stays unset. */
+export function weightMilliFromInput(raw: string): number | null {
+  const normalized = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  const value = Number(normalized);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Math.round(value * 1000);
+}
+
+/** An empty tender field means the customer handed over the exact total. */
+export function tenderOrTotal(amount: string, totalCentimes: number): number {
+  if (amount.trim() === "") return Math.abs(Math.round(totalCentimes));
+  return parseMad(amount) ?? 0;
+}
+
 export function madToCentimes(value: number | string | null | undefined): number {
   if (value == null || value === "") return 0;
   const text = typeof value === "number" ? value.toFixed(4) : String(value).trim().replace(",", ".");

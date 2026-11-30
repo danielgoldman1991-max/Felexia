@@ -27,7 +27,10 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
   async function checkout(payload: ShopTicketPayload) {
     "use server";
     const result = await checkoutShopTicket(payload);
-    if (result.ok && table && payload.status === "paid") await closeShopTab(table.id);
+    if (result.ok && table && payload.status === "paid") {
+      const closed = await closeShopTab(table.id);
+      if (!closed.ok) return { ...result, warning: closed.error ?? "La table n'a pas été libérée." };
+    }
     return result;
   }
   async function send(destination: "kitchen" | "bar", lines: ShopLineDraft[]) {

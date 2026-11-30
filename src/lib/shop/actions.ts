@@ -276,6 +276,8 @@ export type ShopCloseResult = {
   salesCount?: number;
   voidCount?: number;
   discountCentimes?: number;
+  tipCentimes?: number;
+  serviceCentimes?: number;
   openingCentimes?: number;
   expectedCentimes?: number;
   countedCentimes?: number;
@@ -347,7 +349,7 @@ export async function saveShopIdentity(input: { legalName: string; address: stri
 }
 
 async function loadCloseReport(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, sessionId?: string) {
-  const empty = { zNumber: "Z-1", salesCount: 0, voidCount: 0, discountCentimes: 0, payments: [] as { method: string; amountCentimes: number }[], taxes: [] as { rate: number; htCentimes: number; taxCentimes: number }[] };
+  const empty = { zNumber: "Z-1", salesCount: 0, voidCount: 0, discountCentimes: 0, tipCentimes: 0, serviceCentimes: 0, payments: [] as { method: string; amountCentimes: number }[], taxes: [] as { rate: number; htCentimes: number; taxCentimes: number }[] };
   if (!sessionId) return empty;
   const { count } = await supabase.from("shop_sessions").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "closed");
   const { data: tickets } = await supabase.from("shop_tickets").select("id, status, kind, discount_total").eq("session_id", sessionId);
@@ -358,7 +360,7 @@ async function loadCloseReport(supabase: Awaited<ReturnType<typeof createClient>
     ? [{ data: [] }, { data: [] }]
     : await Promise.all([
       supabase.from("shop_payments").select("method, amount").in("ticket_id", ids),
-      supabase.from("shop_ticket_lines").select("tax_rate, subtotal_ht, tax_amount").in("ticket_id", ids),
+      supabase.from("shop_ticket_lines").select("tax_rate, subtotal_ht, tax_amount, total_ttc, sku, description").in("ticket_id", ids),
     ]);
   const byMethod = new Map<string, number>();
   for (const payment of payments ?? []) byMethod.set(payment.method, (byMethod.get(payment.method) ?? 0) + madToCentimes(payment.amount));
@@ -375,6 +377,8 @@ async function loadCloseReport(supabase: Awaited<ReturnType<typeof createClient>
     salesCount: paid.length,
     voidCount: rows.filter((ticket) => ticket.status === "void").length,
     discountCentimes: rows.reduce((sum, ticket) => sum + madToCentimes(ticket.discount_total), 0),
+    tipCentimes: (lines ?? []).filter((line) => line.sku === "TIP").reduce((sum, line) => sum + madToCentimes(line.total_ttc), 0),
+    serviceCentimes: (lines ?? []).filter((line) => line.sku === "SERVICE").reduce((sum, line) => sum + madToCentimes(line.total_ttc), 0),
     payments: [...byMethod.entries()].map(([method, amountCentimes]) => ({ method, amountCentimes })),
     taxes: [...byRate.values()].sort((left, right) => right.rate - left.rate),
   };
@@ -382,8 +386,8 @@ async function loadCloseReport(supabase: Awaited<ReturnType<typeof createClient>
 
 async function ensureShopUnit(supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, symbol: string): Promise<string | null> {
   if (!["kg", "g", "L", "pièce"].includes(symbol)) return null;
-  const found = await supabase.from("units").select("id").eq("organization_id", organizationId).eq("symbol", symbol).maybeSingle();
-  if (found.data?.id) return found.data.id;
+  const found = await supabase.from("units").select("id").eq("organization_id", organizationId).eq("symbol", symbol).limit(1);
+  if (found.data?.[0]?.id) return found.data[0].id;
   const created = await supabase.from("units").insert({ organization_id: organizationId, name: symbol, symbol }).select("id").maybeSingle();
   return created.data?.id ?? null;
 }
@@ -405,7 +409,7 @@ async function saveCatalogExtras(supabase: Awaited<ReturnType<typeof createClien
     wholesale_price_ttc: wholesale == null ? null : wholesale / 100,
     semi_wholesale_price_ttc: semi == null ? null : semi / 100,
   }).eq("id", productId).eq("organization_id", organizationId);
-  if (error && /sold_by_weight|pack_barcode|pack_quantity|wholesale_price|semi_wholesale|column|schema cache/i.test(error.message)) return null;
+  if (error && (error.code === "PGRST204" || error.code === "42703" || /schema cache/i.test(error.message ?? ""))) return null;
   return error;
 }
 
@@ -448,7 +452,7 @@ export async function applyShopPreset(kind: string): Promise<{ ok: boolean; erro
   if (!names) return { ok: false, error: "Ce type de commerce n'existe pas." };
   const supabase = await createClient();
   const org = workspace.organization.id;
-  const { error: presetError } = await supabase.from("shop_settings").upsert({ organization_id: org, business_type: kind }, { onConflict: "organization_id" });
+  const { error: presetError } = await supabase.rpc("shop_save_business_type", { p_type: kind });
   if (presetError) return failure(presetError, "Le type de commerce n'a pas été enregistré.");
   for (const name of names) {
     const existing = await supabase.from("product_categories").select("id").eq("organization_id", org).eq("name", name).maybeSingle();
@@ -466,13 +470,23 @@ export async function applyShopPreset(kind: string): Promise<{ ok: boolean; erro
 }
 
 export async function saveShopStaff(name: string, role: "cashier" | "server" | "manager", pin: string): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await ownerWorkspace();
+  const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, error: "Indiquez un nom." };
   if (!/^\d{4,6}$/.test(pin)) return { ok: false, error: "Le code doit contenir 4 à 6 chiffres." };
   const supabase = await createClient();
-  const { error: rpcError } = await supabase.rpc("shop_save_staff", { p_name: name.trim(), p_role: role, p_pin: pin });
-  if (rpcError) return failure(rpcError, "Le code n'a pas été enregistré.");
+  const directory = await supabase.from("shop_staff_directory").select("name").eq("organization_id", workspace.organization.id);
+  if (!directory.error && (directory.data ?? []).some((person) => person.name.trim().toLocaleLowerCase("fr") === trimmed.toLocaleLowerCase("fr"))) {
+    return { ok: false, error: "Ce nom est déjà dans l'équipe." };
+  }
+  const { error: rpcError } = await supabase.rpc("shop_save_staff", { p_name: trimmed, p_role: role, p_pin: pin });
+  if (rpcError) {
+    if ((rpcError.message ?? "").includes("SHOP_STAFF_EXISTS")) return { ok: false, error: "Ce nom est déjà dans l'équipe." };
+    return failure(rpcError, "Le code n'a pas été enregistré.");
+  }
   revalidatePath("/boutique/parametres");
+  revalidatePath("/boutique");
   return { ok: true };
 }
 
@@ -527,8 +541,10 @@ export async function closeShopTab(tableId: string): Promise<{ ok: boolean; erro
   const { workspace, error } = await sellerWorkspace();
   if (error) return { ok: false, error };
   const supabase = await createClient();
-  await supabase.from("shop_tabs").update({ status: "paid" }).eq("organization_id", workspace.organization.id).eq("table_id", tableId).eq("status", "open");
-  await supabase.from("shop_tables").update({ status: "free" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
+  const closed = await supabase.from("shop_tabs").update({ status: "paid" }).eq("organization_id", workspace.organization.id).eq("table_id", tableId).eq("status", "open");
+  if (closed.error) return failure(closed.error, "L'addition n'a pas été fermée.");
+  const freed = await supabase.from("shop_tables").update({ status: "free" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
+  if (freed.error) return failure(freed.error, "La table n'a pas été libérée.");
   revalidatePath("/boutique/salle");
   return { ok: true };
 }
@@ -544,7 +560,8 @@ export async function saveOpenTab(tableId: string, note: string, lines?: unknown
     ? await supabase.from("shop_tabs").update(patch).eq("id", existing.data.id).eq("organization_id", workspace.organization.id)
     : await supabase.from("shop_tabs").insert({ organization_id: workspace.organization.id, table_id: tableId, status: "open", note, lines: lines ?? [] });
   if (write.error) return failure(write.error, "L'addition n'a pas été ouverte.");
-  await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
+  const occupied = await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
+  if (occupied.error) return failure(occupied.error, "La table n'a pas été marquée occupée.");
   revalidatePath("/boutique/salle");
   return { ok: true };
 }
@@ -556,12 +573,19 @@ export async function sendShopCourse(tableId: string, destination: "kitchen" | "
   if (items.length === 0 && !note.trim()) return { ok: false, error: "floor.empty" };
   const supabase = await createClient();
   const { data: table } = await supabase.from("shop_tables").select("name").eq("id", tableId).eq("organization_id", workspace.organization.id).maybeSingle();
+  const course = items.length ? items.map((line) => ({ description: line.description, quantityMilli: line.quantityMilli, table: table?.name ?? "" })) : [{ description: note, quantityMilli: 1000, table: table?.name ?? "" }];
+  const since = new Date(Date.now() - 120000).toISOString();
+  const recent = await supabase.from("shop_kitchen_orders").select("lines").eq("organization_id", workspace.organization.id).eq("table_id", tableId).eq("destination", destination).eq("status", "queued").gte("created_at", since).order("created_at", { ascending: false }).limit(5);
+  if (!recent.error && (recent.data ?? []).some((order) => JSON.stringify(order.lines) === JSON.stringify(course))) {
+    revalidatePath("/boutique/cuisine");
+    return { ok: true };
+  }
   const { error: insertError } = await supabase.from("shop_kitchen_orders").insert({
     organization_id: workspace.organization.id,
     table_id: tableId,
     destination,
     status: "queued",
-    lines: items.length ? items.map((line) => ({ ...line, table: table?.name ?? "" })) : [{ description: note, quantityMilli: 1000, table: table?.name ?? "" }],
+    lines: course,
   });
   if (insertError) return failure(insertError, "L'envoi cuisine n'a pas abouti.");
   revalidatePath("/boutique/cuisine");
@@ -582,13 +606,18 @@ export async function transferShopTable(fromId: string, toId: string): Promise<{
   if (to) {
     const update = await supabase.from("shop_tabs").update({ lines: merged, note: [to.note, from?.note].filter(Boolean).join(" · ") || null }).eq("id", to.id).eq("organization_id", org);
     if (update.error) return failure(update.error, "Le transfert n'a pas abouti.");
-    if (from) await supabase.from("shop_tabs").update({ status: "paid", lines: [] }).eq("id", from.id).eq("organization_id", org);
+    if (from) {
+      const closed = await supabase.from("shop_tabs").update({ status: "paid", lines: [] }).eq("id", from.id).eq("organization_id", org);
+      if (closed.error) return failure(closed.error, "Le transfert n'a pas abouti.");
+    }
   } else if (from) {
     const update = await supabase.from("shop_tabs").update({ table_id: toId }).eq("id", from.id).eq("organization_id", org);
     if (update.error) return failure(update.error, "Le transfert n'a pas abouti.");
   }
-  await supabase.from("shop_tables").update({ status: "free" }).eq("id", fromId).eq("organization_id", org);
-  await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", toId).eq("organization_id", org);
+  const freed = await supabase.from("shop_tables").update({ status: "free" }).eq("id", fromId).eq("organization_id", org);
+  if (freed.error) return failure(freed.error, "Le transfert n'a pas abouti.");
+  const occupied = await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", toId).eq("organization_id", org);
+  if (occupied.error) return failure(occupied.error, "Le transfert n'a pas abouti.");
   revalidatePath("/boutique/salle");
   return { ok: true };
 }

@@ -23,6 +23,8 @@ import {
   isShopProductImagePath,
   productInitials,
   parseMad,
+  tenderOrTotal,
+  weightMilliFromInput,
   parseProductCsv,
   priceTicket,
   roundDiv,
@@ -155,6 +157,32 @@ assert.equal(staffSql.includes("unique (id, organization_id)"), true);
 assert.equal(staffSql.includes("sha256"), false);
 assert.equal(readFileSync("supabase/migrations/162_shop_floor_catalog.sql", "utf8").includes("v_kind = 'return'"), true);
 assert.equal(readFileSync("supabase/migrations/163_shop_pin_lock_minutes.sql", "utf8").includes("SHOP_PIN_LOCKED:%"), true);
+const businessTypeSql = readFileSync("supabase/migrations/164_shop_business_type_and_tables.sql", "utf8");
+assert.equal(businessTypeSql.includes("shop_save_business_type"), true);
+assert.equal(businessTypeSql.includes("set search_path = public, app_private"), true);
+assert.equal(businessTypeSql.includes("units_organization_symbol_key"), false);
+assert.equal(businessTypeSql.includes("unit_dedupe"), false);
+const cascadeSql = readFileSync("supabase/migrations/165_shop_table_guard_cascade.sql", "utf8");
+assert.equal(cascadeSql.includes("create or replace function public.shop_guard_table_shape()"), true);
+assert.equal(cascadeSql.includes("set search_path = public, app_private"), true);
+assert.equal(cascadeSql.includes("pg_trigger_depth() > 1 or auth.uid() is null"), true);
+assert.equal(cascadeSql.includes("return coalesce(new, old);"), true);
+assert.equal(cascadeSql.includes("SHOP_STAFF_EXISTS"), true);
+assert.equal(weightMilliFromInput("0"), null);
+assert.equal(weightMilliFromInput("0."), null);
+assert.equal(weightMilliFromInput("0.5"), 500);
+assert.equal(weightMilliFromInput("0,5"), 500);
+assert.equal(tenderOrTotal("", 1700), 1700);
+assert.equal(tenderOrTotal("20", 1700), 2000);
+assert.equal(readFileSync("src/app/boutique/impression/[id]/ticket/page.tsx", "utf8").includes("@page { size: ${widthMm}mm auto; margin: 0; }"), true);
+const catalogActions = readFileSync("src/lib/shop/actions.ts", "utf8");
+const presetAction = catalogActions.slice(catalogActions.indexOf("export async function applyShopPreset"), catalogActions.indexOf("export async function saveShopStaff"));
+assert.equal(presetAction.includes('rpc("shop_save_business_type"'), true);
+assert.equal(presetAction.includes("shop_settings"), false);
+assert.equal(catalogActions.includes("shop_save_business_type"), true);
+assert.equal(catalogActions.includes(".limit(1)"), true);
+assert.equal(/sold_by_weight\|pack_barcode\|column/.test(catalogActions), false);
+assert.equal(catalogActions.includes('error.code === "PGRST204"'), true);
 const tender = settlePayments(1700, [{ method: "cash", amountCentimes: 2000 }], false);
 assert.equal(tender.ok, true);
 assert.equal(tender.changeCentimes, 300);
