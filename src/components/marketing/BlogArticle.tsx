@@ -43,7 +43,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
     <div id="top" className={"landing marketing-site " + styles.page}>
       <JsonLd id="felexia-article" data={getBlogPostingStructuredData(article)} />
       <JsonLd id="felexia-article-faq" data={getFaqPageStructuredData(article.questions, article.path)} />
-      <JsonLd id="felexia-article-breadcrumb" data={getBreadcrumbStructuredData([{ name: "Accueil", path: "/" }, { name: "Guides", path: "/blog" }, { name: article.h1, path: article.path }])} />
+      <JsonLd id="felexia-article-breadcrumb" data={getBreadcrumbStructuredData([{ name: "Accueil", path: "/" }, { name: "Articles", path: "/blog" }, { name: article.h1, path: article.path }])} />
       <LandingEffects />
       <a className="marketing-skip-link" href="#main-content">Aller au contenu</a>
       <LandingHeader />
@@ -54,7 +54,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
               <ol>
                 <li><Link href="/">Accueil</Link></li>
                 <li aria-hidden="true">/</li>
-                <li><Link href="/blog">Guides</Link></li>
+                <li><Link href="/blog">Articles</Link></li>
                 <li aria-hidden="true">/</li>
                 <li><span aria-current="page">{article.h1}</span></li>
               </ol>

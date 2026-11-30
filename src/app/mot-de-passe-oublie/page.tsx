@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PasswordRecoveryForm } from "@/components/auth/password-recovery-form";
+
+export const metadata: Metadata = { title: "Mot de passe oublié" };
 
 export default function ForgotPasswordPage() {
   return <main className="grid min-h-screen place-items-center bg-[var(--background)] px-5 py-12"><section className="w-full max-w-md space-y-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-sm">

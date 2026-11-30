@@ -31,7 +31,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Que change l’offre PRO ?",
     answer:
-      "PRO reprend ESSENTIEL, déclaration de TVA comprise, et ajoute les devis, les prospects, les commandes, les livraisons, les achats et réceptions, le stock, la comptabilité étendue, les prévisions de trésorerie, l’OCR interne et les RH, jusqu’à 25 utilisateurs.",
+      "PRO reprend ESSENTIEL, déclaration de TVA comprise, et ajoute les devis, les prospects, les commandes, les livraisons, les achats et réceptions, le stock, la comptabilité étendue, les prévisions de trésorerie, la pré-saisie des factures fournisseurs depuis un scan et les RH, jusqu’à 25 utilisateurs.",
   },
   {
     question: "Comment obtenir une proposition PRO ?",
@@ -46,7 +46,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Les factures sont-elles transmises à la DGI ?",
     answer:
-      "Le parcours PDF/XML, l’émission et l’archivage sont complets. Aucune facture n’est transmise automatiquement : la connexion et la signature attendront l’entrée en vigueur de la loi sur la facture électronique au Maroc.",
+      "Le parcours PDF/XML, l’émission et l’archivage sont complets. La transmission à la DGI, avec la connexion et la signature, sera activée à l’entrée en vigueur de la loi sur la facture électronique au Maroc ; elle n’est pas active aujourd’hui.",
   },
   {
     question: "La déclaration de TVA est-elle incluse dans ESSENTIEL ?",
@@ -56,7 +56,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Felexia dépose-t-il la déclaration auprès de la DGI ?",
     answer:
-      "Non. Aucune déclaration ni facture n’est transmise automatiquement à l’administration. Le dépôt sur SIMPL, comme les dépôts CNSS ou Damancom, reste à la charge de l’entreprise.",
+      "Non. Felexia prépare le fichier et l’entreprise le dépose elle-même sur SIMPL, comme pour la CNSS ou Damancom. Vous gardez la main sur chaque dépôt.",
   },
   {
     question: "Que se passe-t-il après les 15 jours ?",

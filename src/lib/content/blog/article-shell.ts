@@ -50,7 +50,7 @@ export function buildArticle(spec: ArticleSpec): BlogArticle {
   }
   blocks.push(h2("points-de-vigilance", "Points de vigilance"));
   for (const paragraph of spec.notes) blocks.push(p(paragraph));
-  blocks.push(h2("ordre-de-travail", "Ordre de travail, sans dépôt automatique"));
+  blocks.push(h2("ordre-de-travail", "Ordre de travail : vous gardez la main sur le dépôt"));
   for (const paragraph of spec.practice) blocks.push(p(paragraph));
   blocks.push(p(`Relisez les pièces avant le fichier. Un ICE, un IF ou un montant copié de travers se retrouve dans l’export. Felexia contrôle certains formats, par exemple un ICE qui n’a pas 15 chiffres, mais il ne connaît pas le dossier de votre client ni celui de votre fournisseur. La relecture reste nécessaire, surtout la première période. Gardez aussi le lien vers le tutoriel d’export SIMPL-TVA : le dépôt, lui, n’est jamais lancé depuis ces pages. Pour « ${spec.h1} », notez en une ligne ce que vous avez vérifié, qui a préparé le fichier et quelle période il concerne. Cette note reste dans votre dossier. Elle ne vaut ni accusé de la DGI, ni dépôt CNSS, ni signature électronique.`));
   blocks.push({

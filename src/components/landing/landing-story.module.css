@@ -2,7 +2,7 @@
 .localGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 110px; align-items: center; }
 .localIntro { max-width: 490px; }
 .description { max-width: 430px; margin: 24px 0 0; color: #556479; font-size: 16px; line-height: 1.8; }
-.textLink { display: inline-flex; gap: 18px; align-items: center; margin-top: 26px; padding: 5px 0; color: #14213d; font-size: 14px; font-weight: 550; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #c6d2e3; }
+.textLink { display: inline-flex; min-height: 44px; gap: 18px; align-items: center; margin-top: 26px; padding: 5px 0; color: #14213d; font-size: 14px; font-weight: 550; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #c6d2e3; }
 .textLink:hover { color: #2454d8; text-decoration-color: currentColor; }
 .localDetails { border-top: 1px solid #c6d2e3; }
 .localTopline { display: flex; align-items: center; gap: 10px; padding: 24px 0; color: #526079; font-size: 12px; font-weight: 600; letter-spacing: .08em; }

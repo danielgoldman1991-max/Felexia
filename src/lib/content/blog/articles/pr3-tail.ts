@@ -45,7 +45,7 @@ export const TAIL_SPECS: ArticleSpec[] = [
       { label: "Logiciel", value: "Série continue", annotation: "ICE contrôlé à la saisie." },
       { label: "Dépôt", value: "Toujours manuel", annotation: "SIMPL n’est pas dans le tableur." },
     ]},
-    checklist: ["Pas de slogan de premier du marché.", "Série et ICE testés.", "Prix lus sur la page Tarifs.", "Import clients seulement.", "Déclaration non automatique."],
+    checklist: ["Pas de slogan de premier du marché.", "Série et ICE testés.", "Prix lus sur la page Tarifs.", "Import clients seulement.", "Déclaration déposée par vos soins."],
     questions: [
       q("Felexia est-il le meilleur logiciel ?", "Ce guide ne le dit pas et ne publie pas de note. Il décrit la numérotation, l’ICE, la TVA et les offres."),
       q("Puis-je importer mes factures Excel ?", "L’import prévu ici est celui des clients et fournisseurs via CSV. Ce n’est pas un reprise universelle de toutes les factures."),
@@ -199,7 +199,7 @@ export const END_SPECS: ArticleSpec[] = [
     h1: "Journaux comptables d’une PME : ce que Felexia tient, et ce que le conseil valide",
     category: "tva-fiscalite",
     alt: "Fond bleu Felexia, sans photo, pour les journaux de vente, d’achat et de trésorerie d’une PME.",
-    essentials: ["ESSENTIEL écrit dans les journaux de vente, d’achat, de banque et de caisse à partir des pièces.", "PRO ajoute plan comptable, grand livre, balance et une liasse de gestion non certifiée.", "La déclaration TVA et l’export SIMPL sont dans ESSENTIEL.", "Rien n’est déposé automatiquement."],
+    essentials: ["ESSENTIEL écrit dans les journaux de vente, d’achat, de banque et de caisse à partir des pièces.", "PRO ajoute plan comptable, grand livre, balance et une liasse de gestion non certifiée.", "La déclaration TVA et l’export SIMPL sont dans ESSENTIEL.", "Le dépôt reste fait par vous ou votre comptable."],
     introduction: ["Un journal sert à retrouver une pièce et un montant. Il ne remplace pas l’expert-comptable. Felexia le tient pour que l’échange avec lui parte de faits saisis, pas de fichiers épars."],
     sections: [
       { id: "essentiel", title: "Dans ESSENTIEL", paragraphs: ["Une facture, un avoir ou un règlement laisse une écriture dans le journal correspondant. Vous ouvrez la pièce depuis l’écriture.", "Ces journaux aident le suivi. Ils ne sont pas une attestation."] },

@@ -15,7 +15,7 @@ import "@/components/landing/landing-conversion.css";
 
 export function GuidePage({ guide }: { guide: PublicGuide }) {
   const crumbs = guide.kind === "article"
-    ? [{ href: "/", label: "Accueil" }, { href: "/blog", label: "Guides" }, { href: guide.path, label: guide.h1 }]
+    ? [{ href: "/", label: "Accueil" }, { href: "/blog", label: "Articles" }, { href: guide.path, label: guide.h1 }]
     : [{ href: "/", label: "Accueil" }, { href: guide.path, label: guide.h1 }];
 
   return (

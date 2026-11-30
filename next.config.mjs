@@ -12,6 +12,11 @@ const nextConfig = {
       source: "/facture-electronique-maroc",
       destination: "/facturation-electronique-maroc",
       permanent: true,
+    }, {
+      // Ancienne adresse de contact : la section contact est sur l’accueil (308).
+      source: "/contact",
+      destination: "/#contact",
+      permanent: true,
     }];
   },
   async headers() {

@@ -59,7 +59,7 @@ const article: BlogArticle = {
     p("Côté ventes, le devis peut devenir une commande, puis une livraison ou un retour. La commande garde le lien avec la proposition retenue. La livraison indique les articles et les quantités qui quittent le stock. Le retour les fait revenir. La facture de vente et le règlement restent le socle ESSENTIEL, inclus dans PRO."),
     p("ESSENTIEL, lu seul, reste le logiciel de facturation et de trésorerie : clients, factures, avoirs et encaissements. Ses pages ne présentent pas le suivi des emplacements et des mouvements. Une PME qui ne fait que facturer des prestations n’a pas besoin de ce circuit pour commencer."),
     h3("un-circuit-simple", "Un circuit simple"),
-    p("Le circuit publié tient en trois temps. D’abord le devis, converti en commande si le client retient la proposition. Ensuite la livraison, avec les quantités à sortir. Enfin le pilotage : mouvements, factures, règlements et écritures au même endroit, pour échanger avec les conseils. Rien, dans ce circuit, ne crée un inventaire physique automatique."),
+    p("Le circuit publié tient en trois temps. D’abord le devis, converti en commande si le client retient la proposition. Ensuite la livraison, avec les quantités à sortir. Enfin le pilotage : mouvements, factures, règlements et écritures au même endroit, pour échanger avec les conseils. L’inventaire physique, lui, reste à compter sur place."),
     h2("exemple-fictif", "Exemple fictif : un distributeur à Casablanca"),
     p("Négoce des Oliviers est une société fictive. Elle range des ramettes de papier. Les quantités montrent une entrée, une sortie et un transfert, sans double compte et sans valorisation."),
     {

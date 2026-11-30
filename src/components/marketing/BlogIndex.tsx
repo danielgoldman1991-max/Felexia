@@ -55,10 +55,10 @@ export function BlogIndex({ category }: { category?: BlogPillarSlug }) {
               <ol>
                 <li><Link href="/">Accueil</Link></li>
                 <li aria-hidden="true">/</li>
-                <li><span aria-current="page">Guides</span></li>
+                <li><span aria-current="page">Articles</span></li>
               </ol>
             </nav>
-            <p className={styles.kicker}>Guides · PME au Maroc</p>
+            <p className={styles.kicker}>Articles · PME au Maroc</p>
             <h1 className={styles.title}>Articles pour facturer et gérer une PME au Maroc</h1>
             <p className={styles.lede}>Facturation, ICE, déclaration TVA SIMPL-TVA, stock et facture électronique : des articles sourcés, sans chiffres inventés.</p>
             <nav aria-label="Catégories des guides">
