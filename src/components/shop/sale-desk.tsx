@@ -10,12 +10,14 @@ import {
   normalizeScannerCode,
   parseMad,
   paymentLabel,
-  creditExceedsLimit,
+  creditToPostCentimes,
+  managerPromptForError,
   decodeScaleBarcode,
   discountRejected,
   filterShopTiles,
   productMatchesScalePlu,
   priceTicket,
+  saleNeedsManagerPin,
   settlePayments,
   shopCategoryKey,
   sortShopCategories,
@@ -311,13 +313,15 @@ export function SaleDesk({
     setMessage(`${t(locale, "sale.added")} · ${created.name}`);
   }
 
-  function managerFailure(code: string, sentPin: boolean): string | null {
-    if (code === "lock.locked" || code.startsWith("lock.locked")) return t(locale, "lock.locked");
-    if (code.startsWith("lock.invalid")) {
+  function managerPromptText(code: string, sentPin: boolean): string | null {
+    const kind = managerPromptForError(code, sentPin);
+    if (kind === "locked") return t(locale, "lock.locked");
+    if (kind === "confirm") return t(locale, "lock.manager");
+    if (kind === "limit") return t(locale, "sale.limit");
+    if (kind === "invalid") {
       const left = code.split(":")[1];
       return left ? `${t(locale, "lock.managerInvalid")} ${t(locale, "lock.remaining")} : ${left}.` : t(locale, "lock.managerInvalid");
     }
-    if (sentPin && code === "lock.manager") return t(locale, "lock.managerInvalid");
     return null;
   }
 
@@ -334,20 +338,24 @@ export function SaleDesk({
     }
     const pin = (pinOverride ?? managerPin).trim();
     let parsedPayments = payments.map((payment) => ({ method: payment.method, amountCentimes: payments.length === 1 ? tenderOrTotal(payment.amount, sale.totalCentimes) : (parseMad(payment.amount) ?? 0), reference: null }));
-    if (status === "paid" && customerId) {
-      const gap = Math.abs(sale.totalCentimes) - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
-      const buyer = customers.find((customer) => customer.id === customerId);
-      if (gap > 0 && buyer && creditExceedsLimit(buyer.limitCentimes, buyer.balanceCentimes, gap) && !pin) {
-        setManagerDraft("");
-        setManagerPrompt({ status, message: hasManager ? t(locale, "sale.limit") : `${t(locale, "sale.limit")} ${t(locale, "customer.limitHint")}` });
-        return;
-      }
-      if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
-    }
-    if ((sale.totalCentimes < 0 || sale.lines.some((line) => line.direction === "in")) && !pin) {
+    const buyer = customerId ? customers.find((customer) => customer.id === customerId) : undefined;
+    const creditCentimes = status === "paid" && buyer ? creditToPostCentimes(sale.totalCentimes, parsedPayments) : 0;
+    const managerReason = saleNeedsManagerPin({
+      totalCentimes: sale.totalCentimes,
+      lines: sale.lines,
+      ticketRate,
+      creditCentimes,
+      limitCentimes: buyer?.limitCentimes ?? 0,
+      balanceCentimes: buyer?.balanceCentimes ?? 0,
+    });
+    if (managerReason && !pin) {
       setManagerDraft("");
-      setManagerPrompt({ status, message: t(locale, "lock.manager") });
+      setManagerPrompt({ status, message: managerReason === "credit" && !hasManager ? `${t(locale, "sale.limit")} ${t(locale, "customer.limitHint")}` : t(locale, "lock.manager") });
       return;
+    }
+    if (status === "paid" && buyer && sale.totalCentimes > 0) {
+      const gap = sale.totalCentimes - parsedPayments.reduce((sum, payment) => sum + payment.amountCentimes, 0);
+      if (gap > 0) parsedPayments = [...parsedPayments, { method: "credit" as const, amountCentimes: gap, reference: null }];
     }
     if (status === "paid") {
       const settlement = settlePayments(sale.totalCentimes, parsedPayments.map(({ method, amountCentimes }) => ({ method, amountCentimes })), Boolean(customerId));
@@ -380,9 +388,9 @@ export function SaleDesk({
       const result = await onCheckout(payload);
       if (!result.ok) {
         const code = result.error ?? "";
-        const managerMessage = managerFailure(code, Boolean(pin));
-        if (managerMessage || code === "sale.limit") {
-          setManagerPrompt({ status, message: managerMessage ?? t(locale, "sale.limit") });
+        const managerMessage = managerPromptText(code, Boolean(pin));
+        if (managerMessage) {
+          setManagerPrompt({ status, message: managerMessage });
           return;
         }
         const known = ["sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration", "lock.invalid"].includes(code);

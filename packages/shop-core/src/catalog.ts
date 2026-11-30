@@ -163,6 +163,24 @@ export function creditExceedsLimit(limitCentimes: number, balanceCentimes: numbe
   return addedCentimes > 0 && balanceCentimes + addedCentimes > Math.max(0, limitCentimes);
 }
 
+/** Credit that a positive sale will post: an explicit credit payment plus any unpaid remainder. A return posts none. */
+export function creditToPostCentimes(totalCentimes: number, payments: { method: string; amountCentimes: number }[]): number {
+  if (!Number.isFinite(totalCentimes) || totalCentimes <= 0) return 0;
+  const amounts = payments.map((payment) => Math.max(0, Math.round(payment.amountCentimes)));
+  const explicit = payments.reduce((sum, payment, index) => sum + (payment.method === "credit" ? amounts[index] ?? 0 : 0), 0);
+  const paid = amounts.reduce((sum, amount) => sum + amount, 0);
+  return explicit + Math.max(0, Math.round(totalCentimes) - paid);
+}
+
+/** An empty code is a missing confirmation, including when the server answers SHOP_CREDIT_LIMIT or SHOP_PIN_INVALID. */
+export function managerPromptForError(code: string, sentPin: boolean): "confirm" | "invalid" | "locked" | "limit" | null {
+  if (code === "lock.locked" || code.startsWith("lock.locked")) return "locked";
+  if (!sentPin && (code === "sale.limit" || code === "lock.manager" || code.startsWith("lock.invalid"))) return "confirm";
+  if (code.startsWith("lock.invalid") || (sentPin && code === "lock.manager")) return "invalid";
+  if (code === "sale.limit") return "limit";
+  return null;
+}
+
 export type ImportTally = { created: number; updated: number; skipped: number; errors: { line: number; message: string }[] };
 
 /** Slices of a file, including a short last batch. 21 rows of 20 become 0–20 then 20–21. */

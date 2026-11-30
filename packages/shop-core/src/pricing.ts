@@ -1,3 +1,4 @@
+import { creditExceedsLimit } from "./catalog";
 import { roundDiv } from "./money";
 
 export type ShopLineDraft = {
@@ -137,6 +138,42 @@ export function discountRejected(ticketRate: number, lineRates: number[], totalC
   if (!Number.isFinite(ticketRate) || ticketRate < 0 || ticketRate > 100) return true;
   if (lineRates.some((rate) => !Number.isFinite(rate) || rate < 0 || rate > 100)) return true;
   return totalCentimes < 0;
+}
+
+/** Combined discount strictly above 10% of the gross. Same threshold as shop_save_ticket. */
+export function discountNeedsManager(lines: ShopLineDraft[], ticketRate: number, ticketCentimes = 0): boolean {
+  let grossSum = 0;
+  let lineDiscountSum = 0;
+  const bases: number[] = [];
+  for (const item of lines) {
+    if (item.quantityMilli <= 0 || item.description.trim().length === 0) continue;
+    const gross = roundDiv(Math.round(item.quantityMilli) * Math.max(0, Math.round(item.unitPriceCentimes)), 1000);
+    const lineDiscount = roundDiv(gross * rateBasisPoints(item.discountRate), 10000);
+    grossSum += gross;
+    lineDiscountSum += lineDiscount;
+    bases.push(Math.max(0, gross - lineDiscount));
+  }
+  const baseSum = bases.reduce((sum, value) => sum + value, 0);
+  const rateDiscount = bases.reduce((sum, base) => sum + roundDiv(base * rateBasisPoints(ticketRate), 10000), 0);
+  const requested = Math.min(Math.max(0, Math.round(ticketCentimes)), baseSum);
+  const effective = lineDiscountSum + rateDiscount + requested;
+  return grossSum > 0 && effective * 10000 > grossSum * 1000;
+}
+
+/** A return, a discount over 10%, or credit over the ceiling needs a manager before the request is sent. */
+export function saleNeedsManagerPin(input: {
+  totalCentimes: number;
+  lines: ShopLineDraft[];
+  ticketRate: number;
+  ticketCentimes?: number;
+  creditCentimes: number;
+  limitCentimes: number;
+  balanceCentimes: number;
+}): "return" | "discount" | "credit" | null {
+  if (input.totalCentimes < 0 || input.lines.some((line) => line.direction === "in")) return "return";
+  if (discountNeedsManager(input.lines, input.ticketRate, input.ticketCentimes ?? 0)) return "discount";
+  if (creditExceedsLimit(input.limitCentimes, input.balanceCentimes, input.creditCentimes)) return "credit";
+  return null;
 }
 
 export function settlePayments(totalCentimes: number, payments: PaymentDraft[], hasCustomer: boolean): Settlement {
