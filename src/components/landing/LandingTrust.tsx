@@ -12,7 +12,7 @@ const CONSEILS_GOOGLE_URL = "https://www.google.com/maps/place/FELEXIA+CONSEILS+
 const FACTS = [
   {
     icon: BadgeCheck,
-    title: "Conçu au Maroc, avec un ancien Inspecteur Divisionnaire des Impôts",
+    title: "Conçu au Maroc, pour les règles d’ici",
     copy: "Les mentions ICE, IF et RC, la TVA et l’export SIMPL-TVA sont pensés à partir de la pratique fiscale marocaine.",
   },
   {
