@@ -22,6 +22,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/logiciel-gestion-stock-maroc": "Logiciel de gestion de stock — FelexiaERP",
   "/logiciel-devis-facture-maroc": "Devis et factures au Maroc — FelexiaERP",
   "/guides": "Guides et ressources — FelexiaERP",
+  "/verifier-ice": "Vérifier un ICE — FelexiaERP",
   "/blog": "Guides gestion PME — FelexiaERP",
   "/blog/facturation-electronique-maroc-etat-des-lieux": "Facture électronique au Maroc — FelexiaERP",
   "/blog/mentions-obligatoires-facture-maroc": "Mentions obligatoires facture Maroc — FelexiaERP",

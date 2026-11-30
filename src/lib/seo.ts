@@ -13,6 +13,7 @@ export const PAGE_CONTENT_UPDATED_AT: Readonly<Record<string, string>> = {
   "/": "2026-11-30",
   "/logiciel-facturation-maroc": "2026-11-30",
   "/logiciel-devis-facture-maroc": "2026-11-30",
+  "/verifier-ice": "2026-11-30",
 };
 export const SEO_DEFAULT_TITLE = "Logiciel de facturation et gestion Maroc | Felexia";
 export const SEO_DEFAULT_DESCRIPTION =
