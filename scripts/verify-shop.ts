@@ -268,6 +268,8 @@ assert.equal(readFileSync("src/components/shop/preset-picker.tsx", "utf8").inclu
 const sampleSql = readFileSync("supabase/migrations/178_shop_gate_refund_samples.sql", "utf8");
 assert.equal(sampleSql.includes("description = 'Prix indicatif, à modifier.'"), true);
 assert.equal(sampleSql.includes("shop_image_url like '/shop/starters/%'"), true);
+assert.equal(sampleSql.includes("status = 'inactive'"), true);
+assert.equal(sampleSql.includes("status = 'archived'"), false);
 assert.equal(sampleSql.includes("app_private.is_org_admin(p_org) and v_pin is null"), true);
 assert.equal(sampleSql.includes("return 'SHOP_MANAGER_REQUIRED'"), true);
 assert.equal(sampleSql.includes("begin;"), false);

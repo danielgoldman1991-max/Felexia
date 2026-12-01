@@ -10,8 +10,10 @@
 -- A cashier or other member still receives SHOP_MANAGER_REQUIRED until a
 -- manager code is entered, even when no manager has been created yet.
 --
--- Replacing starter samples archives only rows created as samples
+-- Replacing starter samples hides only rows created as samples
 -- (the preset sentence and a /shop/starters image). Other products stay.
+-- products.status allows active or inactive, so a replaced sample is inactive
+-- and archived_at is set. The till already lists active rows only.
 
 create or replace function public.shop_get_access()
 returns jsonb
@@ -124,7 +126,7 @@ begin
   if coalesce(p_replace_samples, false) then
     update public.products
     set archived_at = now(),
-        status = 'archived',
+        status = 'inactive',
         is_sellable = false
     where organization_id = p_org
       and archived_at is null
