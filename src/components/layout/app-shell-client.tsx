@@ -9,6 +9,8 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import Link from "next/link";
 import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
+import { getTrialBanner } from "@/lib/subscriptions/trial-banner";
+import { GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
 import { Toaster } from "sonner";
 import { useDesktopNavigation } from "@/components/layout/navigation-viewport";
 
@@ -29,6 +31,7 @@ export function AppShellClient({
   const subscriptionReadOnly = !canWriteWorkspaceSubscription(workspace.subscription);
   const readOnly = roleReadOnly || subscriptionReadOnly;
   const operator = isOperatorRole(workspace.role);
+  const trialBanner = !readOnly && !operator ? getTrialBanner(workspace.subscription) : null;
 
   return (
     <div className="felexia-app min-h-screen max-w-full overflow-x-clip bg-[var(--background)] text-[var(--foreground)]">
@@ -52,7 +55,21 @@ export function AppShellClient({
                 {roleReadOnly
                   ? "Vous pouvez consulter les données de votre entreprise. Pour les modifier, contactez votre administrateur."
                   : "Votre essai ou abonnement doit être renouvelé pour enregistrer des opérations. Vos documents et exports restent accessibles."}
-                {subscriptionReadOnly && !roleReadOnly && !operator ? <> <Link className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Gérer mon abonnement</Link></> : null}
+                {subscriptionReadOnly && !roleReadOnly && !operator ? (
+                  <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link className="inline-flex items-center rounded-lg bg-[var(--primary)] px-4 py-2 font-semibold text-white no-underline hover:opacity-90" href="/parametres/abonnement">Activer mon abonnement</Link>
+                    <span>{GUARANTEE_SHORT}. Vos données sont conservées.</span>
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+            {trialBanner ? (
+              <p role="status" data-trial-banner={trialBanner.urgent ? "urgent" : "info"} className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm leading-6 ${trialBanner.urgent ? "border-[var(--primary)] bg-[var(--card)]" : "border-[var(--border)] bg-[var(--card)]"} text-[var(--muted)]`}>
+                <span suppressHydrationWarning>
+                  <strong className="font-semibold text-[var(--foreground)]">{trialBanner.label}</strong>{" "}
+                  Activez votre abonnement pour continuer sans interruption. {GUARANTEE_SHORT}.
+                </span>
+                <Link className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Choisir mon abonnement</Link>
               </p>
             ) : null}
             {children}
