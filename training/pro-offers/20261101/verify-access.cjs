@@ -132,7 +132,9 @@ function load(relative) {
       const real = new Set([
         '@/lib/launch-access', '@/lib/pro-access', '@/lib/launch-profile',
         '@/lib/auth/roles', '@/lib/auth/operator-access', '@/lib/subscriptions/subscription-access',
-        '@/lib/shop/visibility',
+        // Read-only product flag. Unknown imports are simulated business writes;
+        // this one must run, like the launch profile, and it imports no shop code.
+        '@/lib/feature-flags/shop',
       ]);
       if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name === '@/app/comptabilite/tva/access') return load('src/app/comptabilite/tva/access.ts');
