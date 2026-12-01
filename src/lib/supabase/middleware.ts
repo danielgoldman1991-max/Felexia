@@ -71,12 +71,16 @@ function shopEntry(pathname: string): boolean {
   return path === "/shop" || path.startsWith("/shop/");
 }
 
+function shopPrintFixture(): boolean {
+  return typeof process !== "undefined" && process.env.SHOP_PRINT_FIXTURE === "1";
+}
+
 /** Public previews, the print fixture and the open Shop marketing pages stay session-free. */
 function shopSkipsSession(pathname: string): boolean {
   if (shopAccessDecision({ pathname, organizationId: null }) !== "allow") return false;
   if (isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname) || isShopPlatformPublicPath(pathname)) return true;
   const path = pathname.replace(/\/+$/, "") || "/";
-  return process.env.SHOP_PRINT_FIXTURE === "1" && (path === "/shop/app" || path.startsWith("/shop/app/") || path === "/shop/onboarding");
+  return shopPrintFixture() && (path === "/shop/app" || path.startsWith("/shop/app/") || path === "/shop/onboarding");
 }
 
 /** Anonymous shop pages use the normal missing-page screen. APIs and mutations stop first. */
@@ -117,16 +121,17 @@ export async function updateSession(request: NextRequest) {
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
   request.headers.set("x-felexia-path", pathname);
+  let supabaseResponse = NextResponse.next({ request });
+  if (pathname === "/") return withShopDocumentCache(supabaseResponse, pathname);
   // The print fixture normally skips the session. This cookie makes /shop/app
   // take the same request-cookie rebuild a signed-in production session does.
-  if (process.env.SHOP_PRINT_FIXTURE === "1" && request.cookies.get("felexia-shop-test-session")?.value === "1") {
+  if (shopPrintFixture() && request.cookies.get("felexia-shop-test-session")?.value === "1") {
     request.cookies.set("sb-access-token", "refreshed-token");
     const refreshed = NextResponse.next({ request });
     refreshed.cookies.set("sb-access-token", "refreshed-token", { path: "/", httpOnly: true, sameSite: "lax" });
     return withShopDocumentCache(refreshed, pathname);
   }
-  let supabaseResponse = NextResponse.next({ request });
-  if (pathname === "/" || shopSkipsSession(pathname)) return withShopDocumentCache(supabaseResponse, pathname);
+  if (shopSkipsSession(pathname)) return withShopDocumentCache(supabaseResponse, pathname);
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
