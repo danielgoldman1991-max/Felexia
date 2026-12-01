@@ -115,6 +115,45 @@ test("aucune page shop ne propose un lien hors de la caisse", async ({ page }) =
   }
 });
 
+async function assertNamedFields(page: Page, path: string) {
+  const missing = await page.locator("input, select, textarea").evaluateAll((nodes) => nodes.flatMap((node) => {
+    const id = node.getAttribute("id") ?? "";
+    const name = node.getAttribute("name") ?? "";
+    if (name.startsWith("$ACTION")) return [];
+    return id && name ? [] : [`${node.tagName.toLowerCase()} id=${id || "∅"} name=${name || "∅"}`];
+  }));
+  expect(missing, `${path}\n${missing.join("\n")}`).toEqual([]);
+  const ids = await page.locator("input[id], select[id], textarea[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
+  const duplicated = ids.filter((id, index) => ids.indexOf(id) !== index);
+  expect(duplicated, path).toEqual([]);
+}
+
+test("chaque champ Shop a un identifiant", async ({ page }) => {
+  const pages = ["/shop/connexion", "/shop/inscription", "/shop/mot-de-passe-oublie", "/shop/onboarding", "/shop/app", "/shop/app/tickets", "/shop/app/produits", "/shop/app/stock", "/shop/app/clients", "/shop/app/rapports", "/shop/app/parametres", "/shop/app/abonnement", "/shop/app/salle", "/shop/app/cuisine", "/shop/app/devis", "/shop/app/cloture"];
+  for (const path of pages) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    await assertNamedFields(page, path);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/shop/app");
+  const cafe = page.locator("img[alt='Café grain']");
+  await expect(cafe).toBeVisible();
+  await expect(cafe).toHaveAttribute("loading", "eager");
+  await expect(cafe).toHaveAttribute("fetchpriority", "high");
+  await expect(page.locator("link[rel='preload'][as='image'][href='/shop/starters/grocery/cafe.svg']")).toHaveCount(1);
+  await page.getByRole("button", { name: "Nom, code ou code-barres" }).click();
+  await expect(page.locator("#shop-sale-search")).toBeVisible();
+  await page.getByRole("button", { name: /Eau minérale/ }).click();
+  await page.getByRole("button", { name: /^Encaisser/ }).click();
+  await page.getByRole("button", { name: "Montant exact" }).click();
+  await expect(page.locator("#shop-pay-amount-0")).toBeVisible();
+  await page.getByRole("button", { name: "Paiement fractionné" }).click();
+  await page.locator(".shop-sheet").getByRole("button", { name: "Carte" }).click();
+  await expect(page.locator("#shop-pay-amount-1")).toBeVisible();
+  await assertNamedFields(page, "/shop/app paiement");
+});
+
 test("un remboursement refusé ne s'affiche qu'une fois", async ({ page }) => {
   const bag = watch(page);
   await page.goto("/shop/app/tickets");

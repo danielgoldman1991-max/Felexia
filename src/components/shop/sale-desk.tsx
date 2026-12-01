@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { preload } from "react-dom";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   barcodesMatch,
@@ -50,9 +51,6 @@ import "@/styles/shop-till.css";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
 type CartLine = ShopLineDraft;
-function subscribeReady() {
-  return () => undefined;
-}
 const NO_FAVORITES: string[] = [];
 const NO_MODIFIERS: { name: string; cents: number }[] = [];
 const NO_PARKED: ReturnType<typeof readParked> = [];
@@ -113,6 +111,9 @@ export function SaleDesk({
   profile?: ShopPresetProfile | null;
   onSaveTab?: (name: string, lines: ShopLineDraft[]) => Promise<{ ok: boolean; error?: string }>;
 }) {
+  for (const item of products) {
+    if (item.imageUrl?.startsWith("/shop/starters/")) preload(item.imageUrl, { as: "image" });
+  }
   const locale = useShopLocale();
   const paths = useShopPaths();
   const till = features ?? shopTillFeatures(profile ?? null);
@@ -166,7 +167,6 @@ export function SaleDesk({
   const [undoLine, setUndoLine] = useState<CartLine | null>(null);
   const [qtyPad, setQtyPad] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
   const [swipe, setSwipe] = useState<{ key: string; x: number; start: number } | null>(null);
   const checkoutRef = useRef(onCheckout);
   useEffect(() => {
@@ -585,11 +585,11 @@ export function SaleDesk({
           <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "sale.search")} aria-pressed={searchOpen} onClick={() => setSearchOpen((value) => !value)}><Search className="h-5 w-5" aria-hidden="true" /></button>
           {till.barcode ? <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "sale.barcode")} aria-pressed={scanOpen} onClick={() => setScanOpen((value) => !value)}><ScanBarcode className="h-5 w-5" aria-hidden="true" /></button> : null}
         </div>
-        {searchOpen ? <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" /> : null}
+        {searchOpen ? <input id="shop-sale-search" name="search" ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} aria-label={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" /> : null}
         {scanOpen && till.barcode ? <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} /> : null}
         {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { const key = result.error ?? ""; const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : ""; setMessage(key.startsWith("lock.") ? `${t(locale, key.split(":")[0] as "lock.invalid")}${lockedMinutes ? ` ${lockedMinutes} min` : ""}` : key); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); setMessage(null); }}>
           <p className="font-semibold">{message || t(locale, "lock.title")}</p>
-          <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
+          <input id="shop-sale-pin" name="pin" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} aria-label={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
           <button type="submit" className="min-h-12 rounded bg-[#2454d8] px-4 text-sm font-semibold text-white">{t(locale, "lock.open")}</button>
         </form> : null}
         <div className="flex flex-wrap items-center gap-2">
@@ -605,8 +605,8 @@ export function SaleDesk({
           ))}
         </ol> : null}
         {(businessType === "hotel" || till.rooms) && !table ? <p className="text-sm text-[var(--muted)]">{t(locale, "sale.roomHint")}</p> : null}
-        {!ready ? <div className="shop-tiles" aria-hidden="true">{[0, 1, 2, 3].map((item) => <span key={item} className="shop-skel" />)}</div> : visible.length === 0 ? <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{catalog.length === 0 ? <p className="font-semibold">{t(locale, "guide.first")}</p> : <p>{t(locale, "guide.empty")}</p>}<Link className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-[#2454d8] px-4 font-semibold text-white" href={paths.produits}>{t(locale, "guide.product")}</Link></div> : <div className="shop-tiles">
-          {groups.map((group) => {
+        {visible.length === 0 ? <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{catalog.length === 0 ? <p className="font-semibold">{t(locale, "guide.first")}</p> : <p>{t(locale, "guide.empty")}</p>}<Link className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-[#2454d8] px-4 font-semibold text-white" href={paths.produits}>{t(locale, "guide.product")}</Link></div> : <div className="shop-tiles">
+          {groups.map((group, tileIndex) => {
             const product = group[0];
             if (!product) return null;
             const label = group.length > 1 ? product.name.split(" · ")[0] : product.name;
@@ -614,7 +614,7 @@ export function SaleDesk({
               <div key={product.key} className={`shop-tile relative rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] ${flashKey === product.key ? "shop-tile-hit" : ""}`}>
                 <button type="button" onClick={() => openGroup(group)} className="w-full text-start">
                   <span className="relative block">
-                    <ProductTileMedia name={label} imageUrl={product.imageUrl} tile />
+                    <ProductTileMedia name={label} imageUrl={product.imageUrl} tile eager={tileIndex < 8} />
                     {product.trackStock && product.stockMilli <= 0 ? <span data-stock-badge="out" className="absolute start-2 top-2 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : isLowShopStock(product.stockMilli, product.minStockMilli, product.trackStock) ? <span data-stock-badge="low" className="absolute start-2 top-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
                     {flashKey === product.key ? <span className="shop-plus">+1</span> : null}
                   </span>
@@ -633,8 +633,8 @@ export function SaleDesk({
             <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
             <button type="button" className="min-h-12 px-3 text-sm font-semibold md:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button>
           </div>
-          <label className="mb-3 block text-sm">{t(locale, "sale.customer")}
-            <select className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+          <label className="mb-3 block text-sm" htmlFor="shop-sale-customer">{t(locale, "sale.customer")}
+            <select id="shop-sale-customer" name="customer" className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
               <option value="">{t(locale, "sale.walkIn")}</option>
               {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
             </select>
@@ -666,14 +666,14 @@ export function SaleDesk({
           <details className="mt-3">
             <summary className="min-h-12 cursor-pointer text-sm font-semibold">{t(locale, "sale.options")}</summary>
             <div className="mt-2 grid gap-2">
-              {till.tips ? <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
-              {till.tips ? <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
-              <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+              {till.tips ? <label className="text-sm" htmlFor="shop-sale-tip">{t(locale, "sale.tip")}<input id="shop-sale-tip" name="tip" value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
+              {till.tips ? <label className="text-sm" htmlFor="shop-sale-service">{t(locale, "sale.service")}<input id="shop-sale-service" name="service" value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
+              <label className="text-sm" htmlFor="shop-sale-persons">{t(locale, "sale.persons")}<input id="shop-sale-persons" name="persons" value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
             </div>
           </details>
           {table ? <p className="mt-2 inline-flex min-h-12 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p> : null}
           <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(bill.taxCentimes, locale)}</p>
-          <label className="mt-2 flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" className="h-12 w-12" checked={invoice} onChange={(event) => setInvoice(event.target.checked)} />{t(locale, "sale.invoice")}</label>
+          <label className="mt-2 flex min-h-12 items-center gap-2 text-sm" htmlFor="shop-sale-invoice"><input id="shop-sale-invoice" name="invoice" type="checkbox" className="h-12 w-12" checked={invoice} onChange={(event) => setInvoice(event.target.checked)} />{t(locale, "sale.invoice")}</label>
           {pending > 0 ? <p className="text-sm">{pending} {t(locale, "sale.pending")}</p> : null}
         </div>
         <div className="shop-cart-pay border-t border-[var(--border)] p-3">
@@ -753,8 +753,8 @@ export function SaleDesk({
                 }}>{key}</button>
               ))}
             </div>
-            <label className="block text-sm">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" value={String(editing.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === editing.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
-            <label className="block text-sm">{t(locale, "sale.comment")}<input className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" onBlur={(event) => { const text = event.target.value.trim(); if (!text) return; setLines((current) => current.map((item) => item.key === editing.key ? { ...item, description: item.description.includes(text) ? item.description : `${item.description} · ${text}` } : item)); }} /></label>
+            <label className="block text-sm" htmlFor="shop-line-discount">{t(locale, "sale.lineDiscount")}<input id="shop-line-discount" name="discount" className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" value={String(editing.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === editing.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
+            <label className="block text-sm" htmlFor="shop-line-comment">{t(locale, "sale.comment")}<input id="shop-line-comment" name="comment" className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" onBlur={(event) => { const text = event.target.value.trim(); if (!text) return; setLines((current) => current.map((item) => item.key === editing.key ? { ...item, description: item.description.includes(text) ? item.description : `${item.description} · ${text}` } : item)); }} /></label>
             <div className="flex gap-2">
               <button type="button" className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded border border-[var(--border)] text-red-600" onClick={() => removeLine(editing.key)}><Trash2 className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.remove")}</button>
               <button type="button" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white" onClick={() => setEditKey(null)}>{t(locale, "sale.confirm")}</button>
@@ -766,7 +766,7 @@ export function SaleDesk({
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="save-ticket">
           <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); parkTicket(); }}>
             <h2 id="save-ticket" className="text-lg font-semibold">{t(locale, "sale.saveTicket")}</h2>
-            <input value={parkName} onChange={(event) => setParkName(event.target.value)} placeholder={t(locale, "sale.ticketName")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+            <input id="shop-park-name" name="ticketName" value={parkName} onChange={(event) => setParkName(event.target.value)} placeholder={t(locale, "sale.ticketName")} aria-label={t(locale, "sale.ticketName")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
             <div className="flex gap-2">
               <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => setSaveOpen(false)}>{t(locale, "common.back")}</button>
               <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white">{t(locale, "sale.saveTicket")}</button>
@@ -801,7 +801,7 @@ export function SaleDesk({
           <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); const next = managerDraft.trim(); setManagerPin(next); void submit(managerPrompt.status, next); }}>
             <h2 id="manager-pin" className="text-lg font-semibold">{t(locale, "lock.managerTitle")}</h2>
             <p className="text-sm" role="status">{managerPrompt.message}</p>
-            <input inputMode="numeric" autoComplete="off" value={managerDraft} onChange={(event) => setManagerDraft(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
+            <input id="shop-manager-pin" name="managerPin" inputMode="numeric" autoComplete="off" value={managerDraft} onChange={(event) => setManagerDraft(event.target.value)} aria-label={t(locale, "receipt.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
             <div className="flex gap-2">
               <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setManagerPrompt(null)}>{t(locale, "common.back")}</button>
               <button type="submit" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]">{t(locale, "sale.confirm")}</button>
@@ -814,7 +814,7 @@ export function SaleDesk({
           <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); confirmWeight(); }}>
             <h2 id="weight-prompt" className="text-lg font-semibold">{weightPrompt.name}</h2>
             <p className="text-sm">{t(locale, "sale.weight")} ({weightPrompt.unit === "g" ? "g" : "kg"})</p>
-            <input inputMode="decimal" value={weightDraft} onChange={(event) => setWeightDraft(event.target.value)} className="h-14 w-full rounded border border-[var(--border)] px-3 text-2xl" autoFocus />
+            <input id="shop-weight" name="weight" inputMode="decimal" value={weightDraft} onChange={(event) => setWeightDraft(event.target.value)} aria-label={t(locale, "product.byWeight")} className="h-14 w-full rounded border border-[var(--border)] px-3 text-2xl" autoFocus />
             <div className="grid grid-cols-3 gap-2">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map((key) => (
                 <button key={key} type="button" className="h-12 rounded border border-[var(--border)] text-lg font-semibold" onClick={() => setWeightDraft((current) => key === "⌫" ? current.slice(0, -1) : `${current}${key}`)}>{key}</button>
@@ -842,9 +842,9 @@ export function SaleDesk({
           <form className="w-full max-w-md space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); void saveUnknown(); }}>
             <h2 id="unknown-code" className="text-lg font-semibold">{t(locale, "sale.unknown")}</h2>
             <p className="font-mono text-sm">{unknownCode}</p>
-            <label className="block text-sm">{t(locale, "product.name")}<input required value={draftName} onChange={(event) => setDraftName(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
-            <label className="block text-sm">{t(locale, "product.price")}<input required inputMode="decimal" value={draftPrice} onChange={(event) => setDraftPrice(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3 text-base" /></label>
-            <label className="block text-sm">{t(locale, "product.tax")}<select value={draftTax} onChange={(event) => setDraftTax(Number(event.target.value))} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
+            <label className="block text-sm" htmlFor="shop-draft-name">{t(locale, "product.name")}<input id="shop-draft-name" name="name" required value={draftName} onChange={(event) => setDraftName(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
+            <label className="block text-sm" htmlFor="shop-draft-price">{t(locale, "product.price")}<input id="shop-draft-price" name="price" required inputMode="decimal" value={draftPrice} onChange={(event) => setDraftPrice(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3 text-base" /></label>
+            <label className="block text-sm" htmlFor="shop-draft-tax">{t(locale, "product.tax")}<select id="shop-draft-tax" name="tax" value={draftTax} onChange={(event) => setDraftTax(Number(event.target.value))} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
             <div className="flex gap-2">
               <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setUnknownCode(null)}>{t(locale, "common.back")}</button>
               <button type="submit" className="h-11 flex-1 rounded bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]">{t(locale, "sale.createNow")}</button>
