@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ShopLocaleFrame } from "@/components/shop/shop-chrome";
 import { getActiveWorkspace } from "@/lib/auth";
@@ -31,6 +32,7 @@ export default async function ShopPlatformLayout({ children }: { children: React
     publicEnabled: database.publicEnabled,
   });
   if (decision !== "allow") notFound();
+  await connection();
   const locale = await readShopLocale();
   return <ShopLocaleFrame initialLocale={locale}>{children}</ShopLocaleFrame>;
 }

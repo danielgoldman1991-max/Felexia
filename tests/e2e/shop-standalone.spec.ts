@@ -162,13 +162,20 @@ test("chaque champ Shop a un identifiant", async ({ page }) => {
 
 test("la langue choisie survit au rechargement", async ({ page }) => {
   const shell = "[data-shop-locale]";
+  await page.context().addCookies([{ name: "felexia-shop-test-session", value: "1", url: "http://127.0.0.1:3199/" }]);
   const first = await page.goto("/shop/app");
   expect(await first?.text()).toContain('data-shop-locale="fr"');
+  expect(first?.headers()["cache-control"] ?? "").toContain("no-store");
+  expect(first?.headers()["cache-control"] ?? "").not.toContain("public");
   await expect(page.locator(shell)).toHaveAttribute("dir", "ltr");
   await page.getByRole("button", { name: "ع", exact: true }).click();
   await expect(page.locator(shell)).toHaveAttribute("dir", "rtl");
-  await expect(page.locator(shell)).toHaveAttribute("lang", "ar");
+  const stored = await page.context().cookies();
+  const localeCookie = stored.find((cookie) => cookie.name === "felexia-shop-locale" && cookie.path === "/");
+  expect(localeCookie?.value).toBe("ar");
+  expect(stored.some((cookie) => cookie.name === "felexia-shop-locale" && cookie.path === "/shop")).toBeFalsy();
   const arabic = await page.reload();
+  expect((await arabic?.request().allHeaders())?.cookie ?? "").toContain("felexia-shop-locale=ar");
   expect(await arabic?.text()).toContain('data-shop-locale="ar"');
   expect(await arabic?.text()).toContain('dir="rtl"');
   await expect(page.locator(".shop-root")).toHaveAttribute("dir", "rtl");
@@ -176,12 +183,14 @@ test("la langue choisie survit au rechargement", async ({ page }) => {
   await expect(page.getByText("فيليكسيا شوب").first()).toBeVisible();
   for (const path of ["/shop/connexion", "/shop/inscription", "/shop/onboarding"]) {
     const response = await page.goto(path);
+    expect((await response?.request().allHeaders())?.cookie ?? "", path).toContain("felexia-shop-locale=ar");
     expect(await response?.text(), path).toContain('data-shop-locale="ar"');
     await expect(page.locator(shell)).toHaveAttribute("dir", "rtl");
   }
   await page.goto("/shop/app");
   await page.getByRole("button", { name: "FR", exact: true }).click();
   const french = await page.reload();
+  expect((await french?.request().allHeaders())?.cookie ?? "").toContain("felexia-shop-locale=fr");
   expect(await french?.text()).toContain('data-shop-locale="fr"');
   expect(await french?.text()).toContain('dir="ltr"');
   await expect(page.locator(".shop-root")).toHaveAttribute("dir", "ltr");
