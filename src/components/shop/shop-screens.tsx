@@ -9,7 +9,8 @@ import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCate
 import { createShopOrganizationAction } from "@/lib/actions/create-shop-organization";
 import { DEFAULT_DISCOUNTS, DEFAULT_MODIFIERS, readDiscounts, readModifiers, useShopLocalValue, writeDiscounts, writeModifiers, writeTileColor } from "@/components/shop/till-local";
 import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
-import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
+import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, staffSessionNeedsManagerPin, type ShopKey } from "@shop/core";
+import { useShopStaffSession } from "@/components/shop/staff-session";
 import { createClient } from "@/lib/supabase/client";
 import { compressProductPhoto } from "@/components/shop/compress-product-photo";
 
@@ -98,14 +99,15 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
     return (
       <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
+        const formElement = event.currentTarget;
+        const form = new FormData(formElement);
         const label = String(form.get("name") ?? "");
         const color = String(form.get("color") ?? "#2454d8");
         const result = await createShopCategory(label);
         if (!result.ok || !result.id) { setMessage(result.error ?? ""); return; }
         writeTileColor(organizationId, result.id, color);
         setMessage(t(locale, "product.saved"));
-        event.currentTarget.reset();
+        formElement.reset();
       }}>
         <h2 className="font-semibold">{t(locale, "product.categories")}</h2>
         {categories.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyCategories")}</p> : null}
@@ -678,7 +680,8 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
     {owner ? <ShopPresetPicker current={data.businessType} storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
-      const form = new FormData(event.currentTarget);
+      const formElement = event.currentTarget;
+      const form = new FormData(formElement);
       if (staffPending) return;
       const role = String(form.get("role") ?? "cashier");
       const name = String(form.get("name") ?? "");
@@ -689,7 +692,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
         setStaffMessage(result.ok ? t(locale, "staff.saved") : (result.error ?? ""));
         if (result.ok) {
           setCreatedStaff((current) => [...current, { id: crypto.randomUUID(), name: name.trim(), role }]);
-          event.currentTarget.reset();
+          formElement.reset();
           router.refresh();
         }
       } finally {
@@ -752,8 +755,10 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
   const [refundId, setRefundId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<number[]>([]);
   const [pin, setPin] = useState("");
+  const [askPin, setAskPin] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const { session: staffSession } = useShopStaffSession();
   const needle = query.trim().toLocaleLowerCase("fr");
   const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote").filter((ticket) => !needle || `${ticket.number ?? ""} ${ticket.status}`.toLocaleLowerCase("fr").includes(needle));
   const paths = useShopPaths();
@@ -780,7 +785,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
           return (
             <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
               <span>{ticket.number ?? ticket.status}<ShopWhen iso={ticket.at} /></span>
-              <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a>{done ? <span className="text-xs text-[var(--muted)]">{t(locale, "receipt.done")}</span> : <button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { const next = ticket.lines.map(refundLineSource).filter((line) => line.direction !== "in").map((line) => refundRemainingMilli(line.quantityMilli, refundReturnedMilli(ticket.id, line, history))); setRefundId(ticket.id); setQuantities(next); setPin(""); }}>{t(locale, "receipt.refund")}</button>}</span> : ticket.status === "paid" ? <a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
+              <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a>{done ? <span className="text-xs text-[var(--muted)]">{t(locale, "receipt.done")}</span> : <button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { const next = ticket.lines.map(refundLineSource).filter((line) => line.direction !== "in").map((line) => refundRemainingMilli(line.quantityMilli, refundReturnedMilli(ticket.id, line, history))); setRefundId(ticket.id); setQuantities(next); setPin(""); setAskPin(false); }}>{t(locale, "receipt.refund")}</button>}</span> : ticket.status === "paid" ? <a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
             </li>
           );
         })}
@@ -799,6 +804,11 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
             setMessage(t(locale, pin.trim() ? "lock.managerInvalid" : "lock.manager"));
             return;
           }
+          if (staffSessionNeedsManagerPin(staffSession?.role) && !pin.trim()) {
+            setAskPin(true);
+            setMessage(t(locale, "lock.manager"));
+            return;
+          }
           setPending(true);
           try {
             const result = await checkoutShopTicket({
@@ -810,7 +820,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
               ticketDiscountRate: planned.ticketDiscountRate,
               ticketDiscountCentimes: planned.ticketDiscountCentimes,
               note: null,
-              cashierName: null,
+              cashierName: staffSession?.name ?? null,
               managerPin: pin.trim() || null,
               parentTicketId: refund.id,
               quoteTicketId: null,
@@ -819,7 +829,9 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
               payments: planned.payments,
             });
             if (!result.ok) {
-              setMessage(refundMessage(locale, result.error ?? "", Boolean(pin.trim())));
+              const text = refundMessage(locale, result.error ?? "", Boolean(pin.trim()));
+              setMessage(text);
+              if (text === t(locale, "lock.manager")) setAskPin(true);
               return;
             }
             setMessage(t(locale, "sale.refunded"));
@@ -854,6 +866,19 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
           <label className="block text-sm font-semibold" htmlFor="shop-refund-pin">{t(locale, "receipt.pin")}
             <input id="shop-refund-pin" name="pin" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3 text-base font-normal" autoFocus />
           </label>
+          {askPin ? (
+            <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="refund-manager-pin">
+              <div className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+                <h2 id="refund-manager-pin" className="text-lg font-semibold">{t(locale, "lock.managerTitle")}</h2>
+                <p className="text-sm" role="status">{t(locale, "lock.manager")}</p>
+                <input id="shop-refund-manager-pin" name="managerPin" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} aria-label={t(locale, "receipt.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" autoFocus />
+                <div className="flex gap-2">
+                  <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setAskPin(false)}>{t(locale, "common.back")}</button>
+                  <button type="submit" className="h-11 flex-1 rounded bg-[#2454d8] font-semibold text-white">{t(locale, "sale.confirm")}</button>
+                </div>
+              </div>
+            </div>
+          ) : null}
           {message ? <p className="text-sm font-semibold text-red-700" role="alert">{message}</p> : null}
           <div className="flex gap-2">
             <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => { setRefundId(null); setMessage(null); }}>{t(locale, "common.back")}</button>

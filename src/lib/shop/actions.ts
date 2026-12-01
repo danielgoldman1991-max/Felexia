@@ -725,6 +725,18 @@ export async function verifyShopPin(pin: string): Promise<{ ok: boolean; error?:
   return { ok: true, name: row.name, role: row.role };
 }
 
+/** Records who is at the till. A missing migration leaves the screen session in place. */
+export async function setShopStaffSession(name: string | null, role: string | null): Promise<void> {
+  try {
+    const { error } = await sellerWorkspace();
+    if (error) return;
+    const supabase = await createClient();
+    await supabase.rpc("shop_set_staff_session", { p_name: name, p_role: role });
+  } catch {
+    // Migration 179 is applied separately. The till still shares the session in the browser.
+  }
+}
+
 export async function createShopTable(zone: string, name: string): Promise<{ ok: boolean; error?: string }> {
   const { workspace, error } = await sellerWorkspace();
   if (error) return { ok: false, error };
