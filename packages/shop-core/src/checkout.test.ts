@@ -188,6 +188,18 @@ same(supabase.includes("SecureStore"), true, "Short sessions use the secure stor
 const eas = readFileSync("apps/mobile/eas.json", "utf8");
 for (const profile of ["development", "preview", "production"]) same(eas.includes(`"${profile}"`), true, `EAS has a ${profile} profile`);
 same(eas.includes("\"apk\""), true, "The preview profile builds an APK");
+same(eas.includes("\"appVersionSource\": \"local\""), true, "EAS reads the app version from the project");
+const workflow = readFileSync(".github/workflows/shop-mobile.yml", "utf8");
+same(workflow.includes("assembleDebug"), true, "The debug APK job stays");
+same(workflow.includes("android-smoke.sh"), true, "The debug job still runs the Maestro script");
+const smoke = readFileSync("apps/mobile/scripts/android-smoke.sh", "utf8");
+same(smoke.includes("maestro test"), true, "The Maestro smoke test stays");
+same(workflow.includes("assembleRelease"), true, "A release-variant APK is built");
+same(workflow.includes("felexia-shop-preview-release.apk"), true, "The release artifact has the preview name");
+same(workflow.includes("https://ljpeidkggogwafyvqcrz.supabase.co"), true, "The release APK points at the Felexia Supabase project");
+same(workflow.includes("NODE_ENV: production"), true, "The release bundle is built with NODE_ENV=production");
+same(workflow.includes("service_role"), false, "The release job does not use the service role key");
+same(workflow.includes("sb_publishable_"), true, "The release job uses the public publishable key");
 const manifest = readFileSync("apps/mobile/app.json", "utf8");
 const requestedPermissions = manifest.slice(0, manifest.indexOf("blockedPermissions"));
 same(manifest.includes("RECORD_AUDIO"), true, "The microphone permission is named so it can be blocked");
