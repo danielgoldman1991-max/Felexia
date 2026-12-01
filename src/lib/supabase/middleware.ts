@@ -7,7 +7,7 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
-import { isShopEnabled, isShopFixturePath, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision, shopCompanyMustLeaveErp, shopOnlyDestination } from "@/lib/feature-flags/shop";
+import { isShopEnabled, isShopFixturePath, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopStaticAssetPath, isShopSurfacePath, readShopDatabaseAccess, shopAccessDecision, shopCompanyMustLeaveErp, shopOnlyDestination, type ShopDatabaseAccess } from "@/lib/feature-flags/shop";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
@@ -71,8 +71,9 @@ function shopEntry(pathname: string): boolean {
   return path === "/shop" || path.startsWith("/shop/");
 }
 
-/** Public previews, the print fixture and the open Shop marketing pages stay session-free. */
+/** Public previews, the print fixture, static shop files and the open marketing pages stay session-free. */
 function shopSkipsSession(pathname: string): boolean {
+  if (isShopStaticAssetPath(pathname)) return true;
   if (shopAccessDecision({ pathname, organizationId: null }) !== "allow") return false;
   if (isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname) || isShopPlatformPublicPath(pathname)) return true;
   const path = pathname.replace(/\/+$/, "") || "/";
@@ -80,11 +81,16 @@ function shopSkipsSession(pathname: string): boolean {
 }
 
 /** Anonymous shop pages use the normal missing-page screen. APIs and mutations stop first. */
-function hiddenAnonymousShop(request: NextRequest, sessionResponse: NextResponse): NextResponse | null {
+function hiddenAnonymousShop(
+  request: NextRequest,
+  sessionResponse: NextResponse,
+  access: Pick<ShopDatabaseAccess, "publicEnabled"> = { publicEnabled: false },
+): NextResponse | null {
   const hidden = shopAccessDecision({
     pathname: request.nextUrl.pathname,
     method: request.method,
     organizationId: null,
+    publicEnabled: access.publicEnabled,
   });
   if (hidden !== "not_found") return null;
   const method = request.method.toUpperCase();
@@ -144,9 +150,18 @@ export async function updateSession(request: NextRequest) {
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
+    const database = isShopSurfacePath(pathname) ? await readShopDatabaseAccess(supabase) : { enabled: false, publicEnabled: false };
+    if (!user && shopAccessDecision({
+      pathname,
+      method: request.method,
+      organizationId: null,
+      publicEnabled: database.publicEnabled,
+    }) === "allow" && (isShopPlatformPublicPath(pathname) || isShopStaticAssetPath(pathname))) {
+      return supabaseResponse;
+    }
 
     if (!user && pathname !== "/login") {
-      const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
+      const hiddenShop = hiddenAnonymousShop(request, supabaseResponse, database);
       if (hiddenShop) return hiddenShop;
       if (pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: "Non authentifié." }, { status: 401, headers: { "Cache-Control": "no-store" } });
@@ -167,6 +182,7 @@ export async function updateSession(request: NextRequest) {
     const shopEnabled = Boolean(user) && isShopEnabled({
       organizationId: activeMembership?.organization_id ?? null,
       userId: user?.id ?? null,
+      databaseEnabled: database.enabled,
     });
     if (user) {
       const hidden = shopAccessDecision({
@@ -174,6 +190,8 @@ export async function updateSession(request: NextRequest) {
         method: request.method,
         organizationId: activeMembership?.organization_id ?? null,
         userId: user.id,
+        databaseEnabled: database.enabled,
+        publicEnabled: database.publicEnabled,
       });
       if (hidden !== "allow") return hiddenShopResponse(request, supabaseResponse, hidden);
       const destination = await shopOnlyRedirect(supabase, activeMembership?.organization_id ?? null, pathname);

@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCT_CSV_TEMPLATE, bestSellers, buildShopRefund, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, refundLineSource, refundRemainingMilli, refundReturnedMilli, shopSampleLabel, shopVatRate, stockValue, suggestEan13, t, ticketFullyRefunded, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
 import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCategory, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { createShopOrganizationAction } from "@/lib/actions/create-shop-organization";
-import { readDiscounts, readModifiers, subscribeTillLocal, writeDiscounts, writeModifiers, writeTileColor, type ShopDiscountPreset, type ShopModifier } from "@/components/shop/till-local";
+import { DEFAULT_DISCOUNTS, DEFAULT_MODIFIERS, readDiscounts, readModifiers, useShopLocalValue, writeDiscounts, writeModifiers, writeTileColor } from "@/components/shop/till-local";
 import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -89,8 +89,8 @@ function CategoryFields({ categories, categoryId = "" }: { categories: { id: str
 
 function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId: string; tab: "categories" | "discounts" | "modifiers"; categories: { id: string; name: string }[] }) {
   const locale = useShopLocale();
-  const modifiers = useSyncExternalStore(subscribeTillLocal, () => readModifiers(organizationId), () => DEFAULT_EMPTY_MODIFIERS);
-  const discounts = useSyncExternalStore(subscribeTillLocal, () => readDiscounts(organizationId), () => DEFAULT_EMPTY_DISCOUNTS);
+  const modifiers = useShopLocalValue(() => readModifiers(organizationId), DEFAULT_MODIFIERS);
+  const discounts = useShopLocalValue(() => readDiscounts(organizationId), DEFAULT_DISCOUNTS);
   const [name, setName] = useState("");
   const [extra, setExtra] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -150,8 +150,6 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
   );
 }
 
-const DEFAULT_EMPTY_MODIFIERS: ShopModifier[] = [];
-const DEFAULT_EMPTY_DISCOUNTS: ShopDiscountPreset[] = [];
 
 export function ProductScreen({ data }: { data: ShopScreenData }) {
   const locale = useShopLocale();
@@ -744,9 +742,7 @@ function refundMessage(locale: ReturnType<typeof useShopLocale>, code: string, s
 
 function ShopWhen({ iso }: { iso: string }) {
   const locale = useShopLocale();
-  const subscribe = useCallback(() => () => undefined, []);
-  const text = useSyncExternalStore(subscribe, () => formatShopDateTime(iso, locale), () => iso.slice(0, 10));
-  return <span className="block text-xs text-[var(--muted)]">{text}</span>;
+  return <span className="block text-xs text-[var(--muted)]">{formatShopDateTime(iso, locale)}</span>;
 }
 
 export function TicketList({ tickets, missing, quotes = false, preview = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean; preview?: boolean }) {
@@ -826,7 +822,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
               setMessage(refundMessage(locale, result.error ?? "", Boolean(pin.trim())));
               return;
             }
-            setMessage(t(locale, "sale.paid"));
+            setMessage(t(locale, "sale.refunded"));
             setRefundId(null);
             setPin("");
             router.refresh();

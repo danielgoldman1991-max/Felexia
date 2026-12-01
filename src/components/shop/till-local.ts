@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
 import type { ShopLineDraft } from "@shop/core";
 
 export type ShopModifier = { name: string; cents: number };
@@ -21,6 +24,26 @@ export const DEFAULT_DISCOUNTS: ShopDiscountPreset[] = [
 ];
 
 const listeners = new Set<() => void>();
+let clientStoreReady = false;
+
+/** localStorage is read only after hydration, so the server text and the first client text match. */
+export function markShopLocalReady() {
+  if (clientStoreReady || typeof window === "undefined") return;
+  clientStoreReady = true;
+  emitTillLocal();
+}
+
+export function useShopLocalValue<T>(read: () => T, serverValue: T): T {
+  const value = useSyncExternalStore(
+    subscribeTillLocal,
+    () => (clientStoreReady ? read() : serverValue),
+    () => serverValue,
+  );
+  useEffect(() => {
+    markShopLocalReady();
+  }, []);
+  return value;
+}
 
 export function subscribeTillLocal(listener: () => void) {
   listeners.add(listener);

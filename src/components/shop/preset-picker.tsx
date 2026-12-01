@@ -23,7 +23,8 @@ export function ShopPresetPicker({
   const locale = useShopLocale();
   const router = useRouter();
   const [selected, setSelected] = useState<ShopPresetId | null>(shopPresetIdOf(current));
-  const [samples, setSamples] = useState(firstRun);
+  const replacing = !firstRun && Boolean(current);
+  const [samples, setSamples] = useState(true);
   const [widthTouched, setWidthTouched] = useState(false);
   const [width, setWidth] = useState<58 | 80>(storedWidth ?? (SHOP_PRESETS.find((item) => item.id === (shopPresetIdOf(current) ?? "grocery"))?.ticketWidth ?? 80));
   const [pending, setPending] = useState(false);
@@ -65,14 +66,14 @@ export function ShopPresetPicker({
       {storedWidth != null ? <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.widthHint")}</p> : null}
       <label className="flex min-h-11 items-center gap-2 text-sm" htmlFor="shop-preset-samples">
         <input id="shop-preset-samples" name="samples" type="checkbox" autoComplete="off" className="h-5 w-5" checked={samples} onChange={(event) => setSamples(event.target.checked)} />
-        {t(locale, "setup.samples")}
+        {t(locale, replacing ? "setup.replace" : "setup.samples")}
       </label>
-      <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.samplesHint")}</p>
+      <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, replacing ? "setup.replaceHint" : "setup.samplesHint")}</p>
       <button type="button" className="h-12 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={pending || !selected || !preset} aria-busy={pending} onClick={() => {
         if (pending || !selected || !preset) return;
         setPending(true);
         const override = presetWidthOverride(storedWidth, preset.ticketWidth, width);
-        void applyShopPreset(selected, samples).then(async (result) => {
+        void applyShopPreset(selected, samples, replacing && samples).then(async (result) => {
           if (!result.ok) {
             setTone("err");
             setMessage(result.error ?? "");

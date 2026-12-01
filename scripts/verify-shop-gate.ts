@@ -83,6 +83,19 @@ for (const pathname of ["/shop", "/shop/connexion", "/shop/inscription", "/shop/
   same(shopAccessDecision({ pathname, organizationId: ATLAS, env: closed }), "allow", `${pathname} is visible for the pilot`);
 }
 same(shopAccessDecision({ pathname: "/shopping", organizationId: null, env: closed }), "allow", "A different /shopping path is not Felexia Shop");
+same(isShopEnabled({ organizationId: OTHER, databaseEnabled: true }, closed), true, "shop_get_access is an extra allow");
+same(shopAccessDecision({ pathname: "/shop/app", organizationId: OTHER, env: closed, databaseEnabled: true }), "allow", "A shop company recorded in the database can open the register");
+same(shopAccessDecision({ pathname: "/boutique", organizationId: OTHER, env: closed, databaseEnabled: true }), "allow", "The database gate also opens the ERP boutique");
+same(shopAccessDecision({ pathname: "/shop", organizationId: null, env: closed, publicEnabled: false }), "not_found", "The landing stays hidden while public_enabled is off");
+same(shopAccessDecision({ pathname: "/shop/inscription", organizationId: null, env: closed, publicEnabled: false }), "not_found", "Signup stays hidden while public_enabled is off");
+same(shopAccessDecision({ pathname: "/shop/app", organizationId: null, env: closed, publicEnabled: false }), "not_found", "Anonymous visitors get a 404 on the register while public_enabled is off");
+same(shopAccessDecision({ pathname: "/shop/app", organizationId: null, env: closed, publicEnabled: true }), "not_found", "The public flag does not open an anonymous register");
+same(shopAccessDecision({ pathname: "/shop", organizationId: null, env: closed, publicEnabled: true }), "allow", "The landing follows public_enabled");
+same(shopAccessDecision({ pathname: "/shop/inscription", organizationId: null, env: closed, publicEnabled: true }), "allow", "Signup follows public_enabled");
+same(shopAccessDecision({ pathname: "/shop/connexion", organizationId: null, env: closed, publicEnabled: true }), "allow", "Sign-in follows public_enabled");
+for (const pathname of ["/shop/icons/icon-192.png", "/shop/favicon.ico", "/shop/starters/other/accessoire.svg"]) {
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "allow", `${pathname} is a public shop file`);
+}
 for (const pathname of ["/manifest.webmanifest", "/sw.js", "/boutique/manifest.webmanifest", "/boutique/sw.js", "/shop/manifest.webmanifest", "/shop/sw.js", "/shop/starters/grocery/cafe.svg"]) {
   same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "allow", `${pathname} is a public asset`);
   same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "allow", `${pathname} is not hidden from another company`);
@@ -195,5 +208,13 @@ same(proxy.includes("\"/api/shop\""), true, "Shop APIs pass through the middlewa
 same(layout.includes("notFound()"), true, "A hidden page renders not found");
 same(layout.includes("redirect(\"/dashboard\")"), true, "A signed-in company returns to the dashboard");
 same(readFileSync("src/components/layout/sidebar-data.ts", "utf8").includes("label: \"Felexia Shop\""), true, "The shop section remains defined for allowlisted companies");
+same(middleware.includes("if (isShopStaticAssetPath(pathname)) return true;"), true, "Starter drawings skip the sign-in redirect");
+same(middleware.includes("readShopDatabaseAccess"), true, "The session gate reads shop_get_access");
+same(middleware.includes("@/lib/shop/"), false, "The session middleware still does not import the shop module");
+same(readFileSync("src/app/shop/layout.tsx", "utf8").includes("readShopDatabaseAccess"), true, "The shop layout reads shop_get_access");
+same(readFileSync("src/lib/feature-flags/shop.ts", "utf8").includes('rpc("shop_get_access")'), true, "The database gate calls shop_get_access");
+const gateSql = readFileSync("supabase/migrations/178_shop_gate_refund_samples.sql", "utf8");
+same(gateSql.includes("'publicEnabled', coalesce(v_public, false)"), true, "shop_get_access reports public_enabled");
+same(gateSql.includes("grant execute on function public.shop_get_access() to anon, authenticated"), true, "Anonymous visitors can read the public flag");
 
 console.log(JSON.stringify({ passed: true, assertions }));
