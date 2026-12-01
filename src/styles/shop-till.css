@@ -7,7 +7,11 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 @media (max-width: 767px) {
-  .shop-loyverse { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .shop-loyverse { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 1023px) {
+  .felexia-app:has(.shop-root) .app-topbar { display: none; }
+  .felexia-app:has(.shop-root) .app-content { padding-top: 12px; }
 }
 .shop-loyverse input,
 .shop-loyverse select,
@@ -22,7 +26,7 @@
 .shop-loyverse button:active { transform: scale(0.98); }
 [dir="rtl"] .shop-mirror { transform: scaleX(-1); }
 .shop-money { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
-.shop-sheet { animation: shop-slide 180ms ease-out both; }
+.shop-sheet { z-index: 70; animation: shop-slide 180ms ease-out both; }
 @keyframes shop-slide { from { transform: translateY(12px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .shop-sheet, .shop-plus, .shop-tile-hit { animation: none; transform: none; }
@@ -193,4 +197,5 @@
 .shop-cats button {
   min-height: 48px;
   flex: 0 0 auto;
+  white-space: nowrap;
 }

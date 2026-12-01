@@ -567,8 +567,8 @@ export function SaleDesk({
     <div className="shop-desk min-w-0 max-w-full overflow-x-hidden">
       <section className="min-w-0 space-y-3">
         <SessionLine session={session} />
-        <div className="flex items-center gap-2">
-          <div className="shop-cats min-w-0 flex-1" role="toolbar" aria-label={t(locale, "product.category")}>
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+          <div className="shop-cats w-full min-w-0 xl:flex-1" role="toolbar" aria-label={t(locale, "product.category")}>
             <button type="button" data-category="" aria-pressed={category === ""} className={`inline-flex items-center rounded-full px-4 text-sm font-semibold ${category === "" ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory("")}>{t(locale, "sale.allItems")}</button>
             <button type="button" data-category="favoris" aria-pressed={category === "favoris"} className={`inline-flex items-center rounded-full px-4 text-sm font-semibold ${category === "favoris" ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory("favoris")}>{t(locale, "sale.favorites")}</button>
             {categories.map((name) => {
@@ -680,7 +680,7 @@ export function SaleDesk({
         <span>{formatCentimes(bill.totalCentimes, locale)}</span>
       </button>
       {phase === "pay" ? (
-        <div className="shop-sheet fixed inset-0 z-40 flex flex-col bg-[var(--background)] p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="shop-sheet fixed inset-0 z-[70] flex flex-col overflow-y-auto bg-[var(--background)] p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <button type="button" className="min-h-12 self-start px-2 text-sm font-semibold" onClick={() => setPhase("sell")}>{t(locale, "common.back")}</button>
           <p className="mt-4 text-center text-sm text-[var(--muted)]">{t(locale, "sale.total")}</p>
           <p className="text-center text-5xl font-semibold">{formatCentimes(due, locale)}</p>
@@ -710,7 +710,7 @@ export function SaleDesk({
         </div>
       ) : null}
       {phase === "change" ? (
-        <div className="shop-sheet fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 pb-[max(24px,env(safe-area-inset-bottom))] text-center">
+        <div className="shop-sheet fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[var(--background)] p-6 pb-[max(24px,env(safe-area-inset-bottom))] text-center">
           <p className="text-sm text-[var(--muted)]">{t(locale, "sale.changeDue")}</p>
           <p className="text-5xl font-semibold">{formatCentimes(changeDue, locale)}</p>
           <button type="button" className="shop-charge max-w-sm" onClick={() => { setPhase("sell"); setReceiptHref(null); setMessage(null); }}>{t(locale, "sale.newSale")}</button>

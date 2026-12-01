@@ -445,5 +445,11 @@ assert.equal(pinAt >= 0 && lockAt > pinAt && checkAt > lockAt, true);
 assert.equal(readFileSync("supabase/migrations/172_shop_sample_near_duplicates.sql", "utf8").includes("set search_path = ''"), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("taxRate: 0"), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("buildShopRefund"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('!imageUrl.startsWith("/shop/starters/")'), false);
+assert.equal(readFileSync("src/app/boutique/manifest.ts", "utf8").includes("#2454d8"), true);
+assert.equal(readFileSync("src/app/boutique/manifest.ts", "utf8").includes("felexiaerp-mark.png"), true);
+assert.equal(readFileSync("public/sw.js", "utf8").includes('addEventListener("fetch"'), false);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "receipt.pin")'), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "receipt.refund")'), true);
 
 console.log("Felexia Shop : prix, crédit, clôture, import, file hors ligne, ESC/POS et FR/AR vérifiés.");
