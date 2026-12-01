@@ -1,8 +1,10 @@
 /**
- * Felexia Shop stays hidden until it is finished.
- * SHOP_PUBLIC=1 opens it for every company. Otherwise only the organization
- * ids in SHOP_ALLOWED_ORG_IDS can see it. An unset or blank allowlist keeps
- * the ATLAS DISTRIBUTION pilot.
+ * Product flag for Felexia Shop. This file is not part of the shop module:
+ * the session middleware and the app shell read it without importing shop code.
+ *
+ * SHOP_PUBLIC=1 opens the shop to every company. Otherwise only the
+ * organization ids in SHOP_ALLOWED_ORG_IDS can see it. An unset or blank
+ * allowlist keeps the ATLAS DISTRIBUTION pilot.
  */
 
 export const DEFAULT_SHOP_ALLOWED_ORG_ID = "4b98f2cb-5277-4660-b661-e627e2d1ebb4";

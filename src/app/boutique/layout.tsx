@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getActiveWorkspace } from "@/lib/auth";
-import { isShopEnabled, isShopPublic } from "@/lib/shop/visibility";
+import { isShopEnabled, isShopPublic } from "@/lib/feature-flags/shop";
 
 export const dynamic = "force-dynamic";
 

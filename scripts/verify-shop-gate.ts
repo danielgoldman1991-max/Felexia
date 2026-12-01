@@ -9,7 +9,7 @@ import {
   shopAccessDecision,
   shopAllowedOrganizationIds,
   type ShopVisibilityEnv,
-} from "../src/lib/shop/visibility";
+} from "../src/lib/feature-flags/shop";
 
 const ATLAS = DEFAULT_SHOP_ALLOWED_ORG_ID;
 const OTHER = "11111111-1111-4111-8111-111111111111";
@@ -105,8 +105,12 @@ const middleware = readFileSync("src/lib/supabase/middleware.ts", "utf8");
 const proxy = readFileSync("src/proxy.ts", "utf8");
 const layout = readFileSync("src/app/boutique/layout.tsx", "utf8");
 same(shell.includes("isShopEnabled"), true, "The server shell decides the menu");
+same(shell.includes("@/lib/feature-flags/shop"), true, "The app shell reads the neutral shop flag");
+same(shell.includes("@/lib/shop/"), false, "The app shell does not import the shop module");
 same(sidebar.includes("isShopEnabled"), false, "The browser menu does not read the allowlist");
 same(middleware.includes("shopAccessDecision"), true, "The session middleware uses the gate");
+same(middleware.includes("@/lib/feature-flags/shop"), true, "The session middleware reads the neutral shop flag");
+same(middleware.includes("@/lib/shop/"), false, "The session middleware does not import the shop module");
 same(proxy.includes("\"/api/shop\""), true, "Shop APIs pass through the middleware matcher");
 same(layout.includes("notFound()"), true, "A hidden page renders not found");
 same(layout.includes("redirect(\"/dashboard\")"), true, "A signed-in company returns to the dashboard");

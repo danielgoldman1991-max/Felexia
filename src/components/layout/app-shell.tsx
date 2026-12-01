@@ -4,7 +4,7 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
-import { isShopEnabled } from "@/lib/shop/visibility";
+import { isShopEnabled } from "@/lib/feature-flags/shop";
 
 export async function AppShell({ children }: { children: ReactNode }) {
   await getUserOnboardingStatus();

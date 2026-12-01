@@ -7,7 +7,7 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
-import { isShopEnabled, isShopFixturePath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision } from "@/lib/shop/visibility";
+import { isShopEnabled, isShopFixturePath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision } from "@/lib/feature-flags/shop";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
