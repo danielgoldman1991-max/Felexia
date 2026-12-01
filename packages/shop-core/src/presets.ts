@@ -560,6 +560,12 @@ export function shopPresetById(value: string | null | undefined): ShopPreset | n
   return id ? BY_ID.get(id) ?? null : null;
 }
 
+/** The database keeps a stored ticket width. A different choice in the picker is the only override. */
+export function presetWidthOverride(stored: 58 | 80 | null, presetWidth: 58 | 80, chosen: 58 | 80): 58 | 80 | null {
+  const persisted = stored ?? presetWidth;
+  return chosen === persisted ? null : chosen;
+}
+
 export function shopPresetProfile(preset: ShopPreset): ShopPresetProfile {
   return {
     id: preset.id,

@@ -1,3 +1,5 @@
+// Migration 170 is applied in production. Do not rewrite that file.
+// Later preset fixes belong in a new migration.
 import { writeFileSync } from "node:fs";
 import { shopPresetCatalog } from "../packages/shop-core/src/presets";
 

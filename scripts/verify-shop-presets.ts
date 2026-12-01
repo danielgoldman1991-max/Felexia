@@ -11,6 +11,7 @@ import {
   shopPresetById,
   shopPresetCatalog,
   shopPresetIdOf,
+  presetWidthOverride,
   shopStarterImageUrl,
   shopTillFeatures,
   withShopDetail,
@@ -127,5 +128,27 @@ assert.equal(shopTillFeatures(planShopPreset("grocery", empty, false)?.profile ?
 assert.equal(parseShopPresetProfile({ id: "snack", modules: ["tables"], payments: ["cash"], ticketWidth: 58, tips: true })?.id, "restaurant");
 assert.equal(parseShopPresetProfile(null), null);
 assert.equal(parseShopPresetProfile({ id: "not-a-shop" }), null);
+
+const fixes = readFileSync("supabase/migrations/171_shop_presets_fixes.sql", "utf8");
+const applied = readFileSync("supabase/migrations/170_shop_presets.sql", "utf8");
+assert.equal(applied.includes("ticket_width_mm = excluded.ticket_width_mm"), true);
+assert.equal(fixes.includes("ticket_width_mm = excluded.ticket_width_mm"), false);
+assert.equal(fixes.includes("ticket_width_mm is written only on the first insert"), true);
+assert.equal(fixes.includes("business_type = excluded.business_type"), true);
+assert.equal(fixes.includes("category.archived_at is null"), true);
+assert.equal(fixes.includes("category.status = 'active'"), true);
+assert.equal(fixes.includes("category.is_active"), true);
+assert.equal(fixes.includes("unit.archived_at is null"), true);
+assert.equal(fixes.includes("unit.status = 'active'"), true);
+assert.equal(fixes.includes("unit.is_active"), true);
+const types = ["grocery", "superette", "cafe", "restaurant", "bar", "snack", "hotel", "bakery", "clothing", "cosmetics", "hardware", "phone", "parapharmacy", "other"];
+const saveType = fixes.slice(fixes.indexOf("function public.shop_save_business_type"));
+assert.equal(types.every((type) => saveType.includes(`'${type}'`)), true);
+assert.equal(fixes.includes('"vat":"VAT_0"'), true);
+assert.equal(readFileSync("src/lib/shop/actions.ts", "utf8").includes("shop_save_business_type"), false);
+assert.equal(presetWidthOverride(80, 58, 80), null);
+assert.equal(presetWidthOverride(80, 58, 58), 58);
+assert.equal(presetWidthOverride(null, 58, 58), null);
+assert.equal(presetWidthOverride(null, 58, 80), 80);
 
 console.log(`shop presets ok (${SHOP_PRESETS.reduce((sum, preset) => sum + preset.samples.length, 0)} samples)`);

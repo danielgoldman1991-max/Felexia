@@ -66,6 +66,7 @@ export type ShopScreenData = {
   role: string | null;
   pricesIncludeTax: boolean;
   width: 58 | 80;
+  storedTicketWidth: 58 | 80 | null;
   rates: ShopRate[];
   products: DeskProduct[];
   customers: DeskCustomer[];
@@ -279,6 +280,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
     role: workspace.role,
     pricesIncludeTax,
     width: settings?.ticket_width_mm === 58 ? 58 : 80,
+    storedTicketWidth: settings ? (settings.ticket_width_mm === 58 ? 58 : 80) : null,
     rates,
     products: deskProducts,
     customers,

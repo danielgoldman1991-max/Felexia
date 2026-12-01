@@ -44,7 +44,7 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
   return (
     <>
       <MigrationBanner missing={data.missing} />
-      {isShopOwnerRole(data.role) && !data.businessType ? <ShopPresetPicker current={null} firstRun /> : null}
+      {isShopOwnerRole(data.role) && !data.businessType ? <ShopPresetPicker current={null} firstRun storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
       <SaleDesk
         organizationId={data.organizationId}
         products={data.products}

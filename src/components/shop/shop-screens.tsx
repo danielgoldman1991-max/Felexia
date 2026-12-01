@@ -586,7 +586,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <label className="block text-sm">{t(locale, "settings.tp")}<input value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
       {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
     </form>
-    {owner ? <ShopPresetPicker current={data.businessType} /> : null}
+    {owner ? <ShopPresetPicker current={data.businessType} storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);

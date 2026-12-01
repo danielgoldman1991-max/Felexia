@@ -2,19 +2,40 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { SHOP_PRESETS, shopPresetIdOf, shopPresetLabel, shopVatRate, t, type ShopPresetFields } from "@shop/core";
-import { applyShopPreset } from "@/lib/shop/actions";
+import { SHOP_PRESETS, presetWidthOverride, shopPresetIdOf, shopPresetLabel, shopVatRate, t, type ShopPresetFields, type ShopPresetId } from "@shop/core";
+import { applyShopPreset, saveShopSettings } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 
-export function ShopPresetPicker({ current, firstRun = false }: { current: string | null; firstRun?: boolean }) {
+export function ShopPresetPicker({
+  current,
+  firstRun = false,
+  storedWidth = null,
+  pricesIncludeTax,
+  rates,
+}: {
+  current: string | null;
+  firstRun?: boolean;
+  storedWidth?: 58 | 80 | null;
+  pricesIncludeTax: boolean;
+  rates: { name: string; rate: number }[];
+}) {
   const locale = useShopLocale();
   const router = useRouter();
   const [selected, setSelected] = useState(shopPresetIdOf(current) ?? "grocery");
   const [samples, setSamples] = useState(firstRun);
+  const [widthTouched, setWidthTouched] = useState(false);
+  const [width, setWidth] = useState<58 | 80>(storedWidth ?? (SHOP_PRESETS.find((item) => item.id === (shopPresetIdOf(current) ?? "grocery"))?.ticketWidth ?? 80));
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
   const preset = SHOP_PRESETS.find((item) => item.id === selected) ?? SHOP_PRESETS[0];
+  function choose(id: ShopPresetId) {
+    setSelected(id);
+    if (!widthTouched && storedWidth == null) {
+      const next = SHOP_PRESETS.find((item) => item.id === id);
+      if (next) setWidth(next.ticketWidth);
+    }
+  }
   return (
     <section className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4">
       <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
@@ -24,7 +45,7 @@ export function ShopPresetPicker({ current, firstRun = false }: { current: strin
         {SHOP_PRESETS.map((item) => {
           const active = item.id === selected;
           return (
-            <button key={item.id} type="button" role="option" aria-selected={active} onClick={() => setSelected(item.id)} className={`min-h-28 overflow-hidden rounded-2xl border p-2 text-start ${active ? "border-[var(--primary)] ring-2 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]"}`}>
+            <button key={item.id} type="button" role="option" aria-selected={active} onClick={() => choose(item.id)} className={`min-h-28 overflow-hidden rounded-2xl border p-2 text-start ${active ? "border-[var(--primary)] ring-2 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.image} alt="" className="h-16 w-full rounded-xl object-cover" />
               <span className="mt-2 block text-sm font-semibold leading-5">{shopPresetLabel(item, locale)}</span>
@@ -32,7 +53,14 @@ export function ShopPresetPicker({ current, firstRun = false }: { current: strin
           );
         })}
       </div>
-      {preset ? <p className="text-sm text-[var(--muted)]">{preset.categories.map((category) => `${category.icon} ${category.name}`).join(" · ")} · {preset.ticketWidth} mm · TVA {shopVatRate(preset.defaultVat)} %</p> : null}
+      {preset ? <p className="text-sm text-[var(--muted)]">{preset.categories.map((category) => `${category.icon} ${category.name}`).join(" · ")} · TVA {shopVatRate(preset.defaultVat)} %</p> : null}
+      <label className="block text-sm">{t(locale, "settings.width")}
+        <select className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2" value={width} onChange={(event) => { setWidthTouched(true); setWidth(event.target.value === "58" ? 58 : 80); }}>
+          <option value={80}>80 mm</option>
+          <option value={58}>58 mm</option>
+        </select>
+      </label>
+      {storedWidth != null ? <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.widthHint")}</p> : null}
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" className="h-5 w-5" checked={samples} onChange={(event) => setSamples(event.target.checked)} />
         {t(locale, "setup.samples")}
@@ -41,10 +69,25 @@ export function ShopPresetPicker({ current, firstRun = false }: { current: strin
       <button type="button" className="h-12 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={pending} aria-busy={pending} onClick={() => {
         if (pending) return;
         setPending(true);
-        void applyShopPreset(selected, samples).then((result) => {
-          setTone(result.ok ? "ok" : "err");
-          setMessage(result.ok ? t(locale, "setup.saved") : (result.error ?? ""));
-          if (result.ok) router.refresh();
+        const override = preset ? presetWidthOverride(storedWidth, preset.ticketWidth, width) : null;
+        void applyShopPreset(selected, samples).then(async (result) => {
+          if (!result.ok) {
+            setTone("err");
+            setMessage(result.error ?? "");
+            return;
+          }
+          if (override != null) {
+            const saved = await saveShopSettings(override, pricesIncludeTax, rates);
+            if (!saved.ok) {
+              setTone("err");
+              setMessage(saved.error ?? "");
+              router.refresh();
+              return;
+            }
+          }
+          setTone("ok");
+          setMessage(t(locale, "setup.saved"));
+          router.refresh();
         }).finally(() => setPending(false));
       }}>{pending ? t(locale, "sale.saving") : t(locale, "setup.apply")}</button>
     </section>
