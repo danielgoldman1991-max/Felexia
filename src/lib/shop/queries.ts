@@ -318,11 +318,11 @@ export async function loadShopActivity(): Promise<{ screen: ShopScreenData; tick
   const screen = await loadShopScreen();
   if (screen.missing) return { screen, tickets: [] };
   const supabase = await createClient();
-  const { data: tickets, error } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, status, kind, total_ttc, tax_total, session_id").eq("organization_id", screen.organizationId).order("created_at", { ascending: false }).limit(200);
+  const { data: tickets, error } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, status, kind, total_ttc, tax_total, session_id, parent_ticket_id, third_party_id, prices_include_tax").eq("organization_id", screen.organizationId).order("created_at", { ascending: false }).limit(200);
   if (error || !tickets?.length) return { screen, tickets: [] };
   const ids = tickets.map((ticket) => ticket.id);
   const [{ data: lines }, { data: payments }] = await Promise.all([
-    supabase.from("shop_ticket_lines").select("ticket_id, description, quantity, total_ttc, direction, product_id").in("ticket_id", ids),
+    supabase.from("shop_ticket_lines").select("ticket_id, description, quantity, total_ttc, direction, product_id, variant_id, unit_name, unit_price, tax_rate, discount_rate, track_stock, sku, barcode").in("ticket_id", ids),
     supabase.from("shop_payments").select("ticket_id, method, amount").in("ticket_id", ids),
   ]);
   const costByProduct = new Map(screen.products.map((product) => [product.productId, product.costCentimes]));
@@ -338,13 +338,28 @@ export async function loadShopActivity(): Promise<{ screen: ShopScreenData; tick
       taxCentimes: madToCentimes(ticket.tax_total),
       sessionId: ticket.session_id,
       invoiceNumber: ticket.invoice_number,
-      lines: (lines ?? []).filter((line) => line.ticket_id === ticket.id).map((line) => ({
-        description: line.description,
-        quantityMilli: Math.round(Number(line.quantity) * 1000),
-        totalCentimes: madToCentimes(line.total_ttc),
-        costCentimes: costByProduct.get(line.product_id) ?? 0,
-        direction: line.direction,
-      })),
+      parentTicketId: ticket.parent_ticket_id,
+      customerId: ticket.third_party_id,
+      pricesIncludeTax: ticket.prices_include_tax ?? true,
+      lines: (lines ?? []).filter((line) => line.ticket_id === ticket.id).map((line) => {
+        const quantityMilli = Math.round(Number(line.quantity) * 1000);
+        return {
+          description: line.description,
+          quantityMilli,
+          totalCentimes: madToCentimes(line.total_ttc),
+          costCentimes: costByProduct.get(line.product_id) ?? 0,
+          direction: line.direction,
+          productId: line.product_id,
+          variantId: line.variant_id,
+          taxRate: Number(line.tax_rate) || 0,
+          discountRate: Number(line.discount_rate) || 0,
+          unit: line.unit_name,
+          trackStock: Boolean(line.track_stock),
+          unitPriceCentimes: line.unit_price == null ? (quantityMilli > 0 ? Math.round(madToCentimes(line.total_ttc) * 1000 / quantityMilli) : madToCentimes(line.total_ttc)) : madToCentimes(line.unit_price),
+          sku: line.sku,
+          barcode: line.barcode,
+        };
+      }),
       payments: (payments ?? []).filter((payment) => payment.ticket_id === ticket.id).map((payment) => ({
         method: payment.method,
         amountCentimes: madToCentimes(payment.amount),

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, shopVatRate, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, buildShopRefund, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, refundLineSource, refundRemainingMilli, refundReturnedMilli, shopVatRate, stockValue, suggestEan13, t, ticketFullyRefunded, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
 import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCategory, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
@@ -717,79 +717,114 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   );
 }
 
+function refundMessage(locale: ReturnType<typeof useShopLocale>, code: string, sentPin: boolean): string {
+  const kind = managerPromptForError(code, sentPin);
+  if (kind === "invalid") return t(locale, "lock.managerInvalid");
+  if (kind === "locked") return t(locale, "lock.locked");
+  if (kind) return t(locale, "lock.manager");
+  if (code === "receipt.done" || code === "receipt.over" || code.startsWith("sale.") || code.startsWith("lock.")) return t(locale, code as "receipt.done");
+  return code;
+}
+
 export function TicketList({ tickets, missing, quotes = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean }) {
   const locale = useShopLocale();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [refundId, setRefundId] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<number[]>([]);
   const [pin, setPin] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const needle = query.trim().toLocaleLowerCase("fr");
   const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote").filter((ticket) => !needle || `${ticket.number ?? ""} ${ticket.status}`.toLocaleLowerCase("fr").includes(needle));
   const refund = tickets.find((ticket) => ticket.id === refundId) ?? null;
+  const history = tickets.map((ticket) => ({
+    id: ticket.id,
+    parentTicketId: ticket.parentTicketId,
+    kind: ticket.kind,
+    status: ticket.status,
+    lines: ticket.lines.map(refundLineSource),
+  }));
+  const sources = refund ? refund.lines.map(refundLineSource).filter((line) => line.direction !== "in") : [];
+  const refunded = refund ? ticketFullyRefunded({ id: refund.id, lines: refund.lines.map(refundLineSource) }, history) : false;
   return (
     <div className="space-y-3">
       <MigrationBanner missing={missing} />
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
       {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
-        {rows.map((ticket) => (
-          <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
-            <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
-            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a><button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { setRefundId(ticket.id); setPin(""); }}>{t(locale, "receipt.refund")}</button></span> : ticket.status === "paid" ? <a className="block min-h-12 text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
-          </li>
-        ))}
+        {rows.map((ticket) => {
+          const done = ticket.kind !== "return" && ticketFullyRefunded({ id: ticket.id, lines: ticket.lines.map(refundLineSource) }, history);
+          return (
+            <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
+              <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
+              <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a>{done ? <span className="text-xs text-[var(--muted)]">{t(locale, "receipt.done")}</span> : <button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { const next = ticket.lines.map(refundLineSource).filter((line) => line.direction !== "in").map((line) => refundRemainingMilli(line.quantityMilli, refundReturnedMilli(ticket.id, line, history))); setRefundId(ticket.id); setQuantities(next); setPin(""); }}>{t(locale, "receipt.refund")}</button>}</span> : ticket.status === "paid" ? <a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
+            </li>
+          );
+        })}
       </ul>
-      {refund ? (
+      {refund && !refunded ? (
         <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
           event.preventDefault();
-          const lines = refund.lines.map((line) => ({
-            key: crypto.randomUUID(),
-            productId: null,
-            variantId: null,
-            description: line.description,
-            sku: null,
-            barcode: null,
-            unit: null,
-            quantityMilli: Math.max(1, line.quantityMilli),
-            unitPriceCentimes: line.quantityMilli > 0 ? Math.round(line.totalCentimes * 1000 / line.quantityMilli) : line.totalCentimes,
-            discountRate: 0,
-            taxRate: 0,
-            direction: "in" as const,
-            trackStock: false,
-          }));
-          const total = lines.reduce((sum, line) => sum + Math.round(line.unitPriceCentimes * line.quantityMilli / 1000), 0);
-          const result = await checkoutShopTicket({
-            clientKey: crypto.randomUUID(),
-            kind: "return",
-            status: "paid",
-            customerId: null,
-            pricesIncludeTax: true,
-            ticketDiscountRate: 0,
-            ticketDiscountCentimes: 0,
-            note: null,
-            cashierName: null,
-            managerPin: pin.trim() || null,
-            parentTicketId: refund.id,
-            quoteTicketId: null,
-            issueInvoice: false,
-            lines,
-            payments: [{ method: "cash", amountCentimes: total, reference: null }],
-          });
-          if (!result.ok) {
-            const kind = managerPromptForError(result.error ?? "", Boolean(pin.trim()));
-            setMessage(kind === "invalid" ? t(locale, "lock.managerInvalid") : kind ? t(locale, "lock.manager") : (result.error ?? ""));
+          if (pending) return;
+          const planned = buildShopRefund({ ticket: refund, returns: history, quantitiesMilli: quantities });
+          if (!planned.ok) {
+            setMessage(t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : "sale.empty"));
             return;
           }
-          setMessage(t(locale, "sale.paid"));
-          setRefundId(null);
-          setPin("");
+          setPending(true);
+          try {
+            const result = await checkoutShopTicket({
+              clientKey: crypto.randomUUID(),
+              kind: "return",
+              status: "paid",
+              customerId: planned.customerId,
+              pricesIncludeTax: refund.pricesIncludeTax ?? true,
+              ticketDiscountRate: 0,
+              ticketDiscountCentimes: 0,
+              note: null,
+              cashierName: null,
+              managerPin: pin.trim() || null,
+              parentTicketId: refund.id,
+              quoteTicketId: null,
+              issueInvoice: false,
+              lines: planned.lines,
+              payments: planned.payments,
+            });
+            if (!result.ok) {
+              setMessage(refundMessage(locale, result.error ?? "", Boolean(pin.trim())));
+              return;
+            }
+            setMessage(t(locale, "sale.paid"));
+            setRefundId(null);
+            setPin("");
+            router.refresh();
+          } finally {
+            setPending(false);
+          }
         }}>
           <h2 className="font-semibold">{t(locale, "receipt.refund")} {refund.number}</h2>
+          <ul className="space-y-3">
+            {sources.map((line, index) => {
+              const left = refundRemainingMilli(line.quantityMilli, refundReturnedMilli(refund.id, line, history));
+              const shown = (quantities[index] ?? 0) / 1000;
+              return (
+                <li key={`${line.description}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <span className="font-medium">{line.description}<span className="block text-xs text-[var(--muted)]">{t(locale, "receipt.left")} {left / 1000}{line.unit ? ` ${line.unit}` : ""} · {line.taxRate} %</span></span>
+                  <label className="text-sm">{t(locale, "receipt.qty")}<input inputMode="decimal" className="mt-1 h-12 w-28 rounded border border-[var(--border)] px-3" value={String(shown)} onChange={(event) => {
+                    const nextMilli = Math.round((Number(event.target.value.replace(",", ".")) || 0) * 1000);
+                    setQuantities((current) => current.map((quantity, item) => item === index ? Math.min(Math.max(0, nextMilli), left) : quantity));
+                  }} /></label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm">{refund.payments.map((payment) => paymentLabel(locale, payment.method)).join(" · ")}</p>
           <p className="text-sm">{t(locale, "lock.manager")}</p>
           <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
           <div className="flex gap-2">
             <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => setRefundId(null)}>{t(locale, "common.back")}</button>
-            <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white">{t(locale, "sale.confirm")}</button>
+            <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white disabled:opacity-60" disabled={pending}>{pending ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
           </div>
         </form>
       ) : null}

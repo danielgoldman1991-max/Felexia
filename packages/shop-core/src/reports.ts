@@ -8,7 +8,25 @@ export type ReportTicket = {
   taxCentimes: number;
   sessionId: string | null;
   invoiceNumber?: string | null;
-  lines: { description: string; quantityMilli: number; totalCentimes: number; costCentimes: number; direction: "out" | "in" }[];
+  parentTicketId?: string | null;
+  customerId?: string | null;
+  pricesIncludeTax?: boolean;
+  lines: {
+    description: string;
+    quantityMilli: number;
+    totalCentimes: number;
+    costCentimes: number;
+    direction: "out" | "in";
+    productId?: string | null;
+    variantId?: string | null;
+    taxRate?: number;
+    discountRate?: number;
+    unit?: string | null;
+    trackStock?: boolean;
+    unitPriceCentimes?: number;
+    sku?: string | null;
+    barcode?: string | null;
+  }[];
   payments: { method: "cash" | "card" | "transfer" | "cheque" | "credit"; amountCentimes: number }[];
 };
 
