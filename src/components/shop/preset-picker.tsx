@@ -56,15 +56,15 @@ export function ShopPresetPicker({
         })}
       </div>
       {preset ? <p className="text-sm text-[var(--muted)]">{preset.categories.map((category) => `${category.icon} ${category.name}`).join(" · ")} · TVA {shopVatRate(preset.defaultVat)} %</p> : null}
-      <label className="block text-sm">{t(locale, "settings.width")}
-        <select className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2" value={width} onChange={(event) => { setWidthTouched(true); setWidth(event.target.value === "58" ? 58 : 80); }}>
+      <label className="block text-sm" htmlFor="shop-preset-width">{t(locale, "settings.width")}
+        <select id="shop-preset-width" name="width" className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2" value={width} onChange={(event) => { setWidthTouched(true); setWidth(event.target.value === "58" ? 58 : 80); }}>
           <option value={80}>80 mm</option>
           <option value={58}>58 mm</option>
         </select>
       </label>
       {storedWidth != null ? <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.widthHint")}</p> : null}
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" className="h-5 w-5" checked={samples} onChange={(event) => setSamples(event.target.checked)} />
+      <label className="flex min-h-11 items-center gap-2 text-sm" htmlFor="shop-preset-samples">
+        <input id="shop-preset-samples" name="samples" type="checkbox" className="h-5 w-5" checked={samples} onChange={(event) => setSamples(event.target.checked)} />
         {t(locale, "setup.samples")}
       </label>
       <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.samplesHint")}</p>
