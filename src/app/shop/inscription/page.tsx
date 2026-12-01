@@ -1,11 +1,21 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import "@/styles/shop-till.css";
 import { RegisterAdminForm } from "@/components/auth/register-admin-form";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Inscription · Felexia Shop", robots: { index: false, follow: false } };
 
-export default function ShopSignupPage() {
+export default async function ShopSignupPage() {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) redirect("/shop/app");
+  } catch (error) {
+    const digest = typeof error === "object" && error !== null && "digest" in error ? String((error as { digest?: string }).digest) : "";
+    if (digest.includes("NEXT_REDIRECT")) throw error;
+  }
   return (
     <main className="shop-auth flex min-h-dvh items-center justify-center bg-[#f4f6fa] px-4 py-8 text-[#14213d]" style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom))" }}>
       <div className="w-full max-w-md rounded-2xl border border-[#d6dbe8] bg-white p-6">

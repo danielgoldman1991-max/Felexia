@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Chips</title>
-  <rect width="320" height="240" rx="28" fill="#D9EFE4"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#F3FBF7"/>
-  <path d="M118 92h84l10 78H108z" fill="#2F9E6B"/><path d="M138 92c0-18 44-18 44 0" fill="none" stroke="#1C4A38" stroke-width="6"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#1C4A38">Chips</text>
+  <rect width="320" height="240" rx="28" fill="hsl(210 46% 93%)"/>
+  <rect x="104" y="78" width="112" height="96" rx="18" fill="hsl(210 68% 46%)"/><path d="M104 102h112" stroke="hsl(210 42% 24%)" stroke-width="8"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(210 42% 24%)">Chips</text>
 </svg>

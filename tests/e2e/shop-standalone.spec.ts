@@ -102,6 +102,19 @@ test("une vente de caisse se confirme sans erreur", async ({ page }) => {
   assertClean(bag);
 });
 
+test("aucune page shop ne propose un lien hors de la caisse", async ({ page }) => {
+  const pages = ["/shop/app", "/shop/app/tickets", "/shop/app/produits", "/shop/app/stock", "/shop/app/clients", "/shop/app/rapports", "/shop/app/parametres", "/shop/app/abonnement", "/shop/app/salle", "/shop/app/cuisine", "/shop/app/devis", "/shop/app/cloture"];
+  for (const path of pages) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    const hrefs = await page.locator("a[href]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
+    for (const href of hrefs) {
+      if (/^(https?:|mailto:|tel:|data:|#)/.test(href)) continue;
+      expect(href.startsWith("/shop"), `${path} -> ${href}`).toBeTruthy();
+    }
+  }
+});
+
 test("un remboursement refusé ne s'affiche qu'une fois", async ({ page }) => {
   const bag = watch(page);
   await page.goto("/shop/app/tickets");

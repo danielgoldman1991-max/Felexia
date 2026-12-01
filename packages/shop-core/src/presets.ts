@@ -666,6 +666,15 @@ export function shopStarterImageUrl(value: string | null | undefined): string | 
   return STARTER_IMAGE.test(path) ? path : null;
 }
 
+/** Illustration shipped with the preset, matched by the sample name. */
+export function shopSampleImage(presetId: string | null | undefined, productName: string): string | null {
+  const id = shopPresetIdOf(presetId);
+  if (!id) return null;
+  const wanted = productName.trim().toLocaleLowerCase("fr");
+  const sample = SHOP_PRESETS.find((item) => item.id === id)?.samples.find((item) => item.name.toLocaleLowerCase("fr") === wanted);
+  return shopStarterImageUrl(sample?.image);
+}
+
 export type ShopTillFeatures = {
   barcode: boolean;
   tips: boolean;
