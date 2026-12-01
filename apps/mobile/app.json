@@ -67,6 +67,7 @@
       ]
     },
     "plugins": [
+      "./plugins/with-bundled-debug.js",
       [
         "expo-camera",
         {

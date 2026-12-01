@@ -2,7 +2,9 @@ appId: pro.felexia.shop
 ---
 - launchApp:
     clearState: true
-- assertVisible: "Felexia Shop"
+- extendedWaitUntil:
+    visible: "Felexia Shop"
+    timeout: 30000
 - assertVisible: "Se connecter"
 - assertVisible: "Mode démonstration"
 - tapOn: "Mode démonstration"
