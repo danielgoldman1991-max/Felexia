@@ -160,6 +160,35 @@ test("chaque champ Shop a un identifiant", async ({ page }) => {
   await assertNamedFields(page, "/shop/app paiement");
 });
 
+test("la langue choisie survit au rechargement", async ({ page }) => {
+  const shell = "[data-shop-locale]";
+  const first = await page.goto("/shop/app");
+  expect(await first?.text()).toContain('data-shop-locale="fr"');
+  await expect(page.locator(shell)).toHaveAttribute("dir", "ltr");
+  await page.getByRole("button", { name: "ع", exact: true }).click();
+  await expect(page.locator(shell)).toHaveAttribute("dir", "rtl");
+  await expect(page.locator(shell)).toHaveAttribute("lang", "ar");
+  const arabic = await page.reload();
+  expect(await arabic?.text()).toContain('data-shop-locale="ar"');
+  expect(await arabic?.text()).toContain('dir="rtl"');
+  await expect(page.locator(".shop-root")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("button", { name: "ع", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("فيليكسيا شوب").first()).toBeVisible();
+  for (const path of ["/shop/connexion", "/shop/inscription", "/shop/onboarding"]) {
+    const response = await page.goto(path);
+    expect(await response?.text(), path).toContain('data-shop-locale="ar"');
+    await expect(page.locator(shell)).toHaveAttribute("dir", "rtl");
+  }
+  await page.goto("/shop/app");
+  await page.getByRole("button", { name: "FR", exact: true }).click();
+  const french = await page.reload();
+  expect(await french?.text()).toContain('data-shop-locale="fr"');
+  expect(await french?.text()).toContain('dir="ltr"');
+  await expect(page.locator(".shop-root")).toHaveAttribute("dir", "ltr");
+  await expect(page.locator(".shop-root")).toHaveAttribute("lang", "fr");
+  await expect(page.getByRole("button", { name: "FR", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("les modificateurs d'exemple passent en arabe", async ({ page }) => {
   await page.goto("/shop/app");
   await page.getByRole("button", { name: "ع", exact: true }).click();

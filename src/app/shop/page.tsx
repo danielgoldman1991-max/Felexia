@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Camera, ScanBarcode, Smartphone, Store } from "lucide-react";
+import { useSetShopLocale, useShopLocale } from "@/components/shop/shop-chrome";
 
 const copy = {
   fr: {
@@ -42,7 +42,8 @@ const copy = {
 const icons = [Store, ScanBarcode, Smartphone, Camera];
 
 export default function ShopLandingPage() {
-  const [locale, setLocale] = useState<keyof typeof copy>("fr");
+  const locale = useShopLocale();
+  const setLocale = useSetShopLocale();
   const text = copy[locale];
   return (
     <main dir={text.dir} lang={text.lang} className="min-h-dvh bg-[#f4f6fa] px-4 py-6 text-[#14213d]" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
