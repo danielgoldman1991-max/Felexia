@@ -26,7 +26,7 @@ function Field({ icon: Icon, children, error, id, label }: { icon: React.Compone
   );
 }
 
-export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/login" }: { nextPath?: string; onboardingPath?: string; loginPath?: string }) {
+export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/login", forgotPath = "/mot-de-passe-oublie" }: { nextPath?: string; onboardingPath?: string; loginPath?: string; forgotPath?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,8 +163,8 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
           <p>{error}</p>
           {accountExists ? (
             <p className="mt-2 flex justify-center gap-4 font-semibold">
-              <Link href="/login" className="underline">{errorLocale === "ar" ? "تسجيل الدخول" : "Se connecter"}</Link>
-              <Link href="/mot-de-passe-oublie" className="underline">{errorLocale === "ar" ? "نسيت كلمة السر" : "Mot de passe oublié"}</Link>
+              <Link href={loginPath} className="underline">{errorLocale === "ar" ? "تسجيل الدخول" : "Se connecter"}</Link>
+              <Link href={forgotPath} className="underline">{errorLocale === "ar" ? "نسيت كلمة السر" : "Mot de passe oublié"}</Link>
             </p>
           ) : null}
         </div>

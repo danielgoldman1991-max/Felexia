@@ -525,7 +525,10 @@ export function SaleDesk({
       setPersons("1");
       setDiscount("0");
       setCartOpen(false);
-      setReceiptHref(status === "paid" && result.ticketId ? `/boutique/impression/${result.ticketId}/ticket?auto=1` : null);
+      const printHref = result.ticketId
+        ? (paths.home.startsWith("/shop") ? paths.print(result.ticketId) : `/boutique/impression/${result.ticketId}/ticket?auto=1`)
+        : null;
+      setReceiptHref(status === "paid" ? printHref : null);
       if (status === "paid") {
         setChangeDue(result.changeCentimes ?? 0);
         setPhase("change");
@@ -596,7 +599,7 @@ export function SaleDesk({
         </div>
         {guide && !(guide.hasProduct && guide.hasPreset && guide.hasStaff && guide.hasSale) ? <ol className="grid gap-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 sm:grid-cols-2 xl:grid-cols-4">
           <li className="text-sm font-semibold sm:col-span-2 xl:col-span-4">{t(locale, "guide.title")}</li>
-          {([["guide.product", guide.hasProduct, "/boutique/produits"], ["guide.preset", guide.hasPreset, "/boutique/parametres"], ["guide.pin", guide.hasStaff, "/boutique/parametres"], ["guide.sale", guide.hasSale, "/boutique"]] as const).map(([key, done, href]) => (
+          {([["guide.product", guide.hasProduct, paths.produits], ["guide.preset", guide.hasPreset, paths.parametres], ["guide.pin", guide.hasStaff, paths.parametres], ["guide.sale", guide.hasSale, paths.home]] as const).map(([key, done, href]) => (
             <li key={key}><Link href={href} className={`inline-flex min-h-12 items-center gap-2 ${done ? "text-[var(--muted)] line-through" : "font-semibold"}`}>{done ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="h-4 w-4 rounded-full border border-[var(--border)]" /> }{t(locale, key)}</Link></li>
           ))}
         </ol> : null}

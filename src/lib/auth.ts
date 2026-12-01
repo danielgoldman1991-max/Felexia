@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
@@ -151,6 +152,17 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
   };
 }
 
+async function shopRequest(): Promise<boolean> {
+  try {
+    const headerStore = await headers();
+    const raw = headerStore.get("x-felexia-path") ?? headerStore.get("next-url") ?? headerStore.get("referer") ?? "";
+    const path = raw.startsWith("http") ? new URL(raw).pathname : raw;
+    return path === "/shop" || path.startsWith("/shop/");
+  } catch {
+    return false;
+  }
+}
+
 export async function requireActiveWorkspace(options?: { module?: import("@/lib/auth/module-catalog").ModuleKey; modules?: import("@/lib/auth/module-catalog").ModuleKey[]; level?: "read" | "write" }) {
   const workspace = await getActiveWorkspace();
 
@@ -158,15 +170,17 @@ export async function requireActiveWorkspace(options?: { module?: import("@/lib/
     // Distingue « pas de session » de « session sans organisation » :
     // un utilisateur authentifié sans organisation (ex. nouveau compte
     // Google) doit être envoyé vers l'onboarding, jamais vers /login.
+    // A request that entered through /shop stays on the shop.
+    const shop = await shopRequest();
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (user) {
-      redirect("/onboarding/entreprise");
+      redirect(shop ? "/shop/onboarding" : "/onboarding/entreprise");
     }
-    redirect("/login");
+    redirect(shop ? "/shop/connexion" : "/login");
   }
 
   if (options?.module || options?.modules?.length) {

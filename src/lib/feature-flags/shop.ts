@@ -72,7 +72,7 @@ export function isShopPlatformPath(pathname: string): boolean {
 /** Landing, sign-in and the manifest. The register itself stays behind a session. */
 export function isShopPlatformPublicPath(pathname: string): boolean {
   const path = cleanPath(pathname);
-  return path === "/shop" || path === "/shop/connexion" || path === "/shop/inscription" || path === "/shop/manifest.webmanifest";
+  return path === "/shop" || path === "/shop/connexion" || path === "/shop/inscription" || path === "/shop/mot-de-passe-oublie" || path === "/shop/manifest.webmanifest";
 }
 
 export type OrganizationProduct = "erp" | "shop";

@@ -192,6 +192,8 @@ assert.equal(isShopCashierRole("caissier"), true);
 assert.equal(isCashierPathAllowed("/boutique/tickets", "POST"), true);
 assert.equal(isCashierPathAllowed("/boutique/parametres"), false);
 assert.equal(isCashierPathAllowed("/comptabilite"), false);
+assert.equal(isCashierPathAllowed("/shop/app/tickets", "POST"), true);
+assert.equal(isCashierPathAllowed("/shop/app/parametres"), false);
 assert.equal(barcodesMatch("012345678905", "12345678905"), true);
 assert.equal(barcodesMatch("6111234567890", "6111234567890"), true);
 assert.equal(barcodesMatch("6111234567890", "999"), false);

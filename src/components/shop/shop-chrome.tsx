@@ -7,9 +7,14 @@ import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVer
 import { useShopTillCart } from "@/components/shop/shop-deployment";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
-const ShopPathContext = createContext({ produits: "/boutique/produits" });
+const ShopPathContext = createContext({
+  produits: "/boutique/produits",
+  parametres: "/boutique/parametres",
+  home: "/boutique",
+  print: (id: string) => `/boutique/impression/${id}/ticket`,
+});
 
-export function useShopPaths(): { produits: string } {
+export function useShopPaths(): { produits: string; parametres: string; home: string; print: (id: string) => string } {
   return useContext(ShopPathContext);
 }
 
@@ -128,7 +133,7 @@ export function ShopChrome({
 
   return (
     <ShopLocaleContext.Provider value={locale}>
-    <ShopPathContext.Provider value={{ produits: standalone ? "/shop/app/produits" : "/boutique/produits" }}>
+    <ShopPathContext.Provider value={standalone ? { produits: "/shop/app/produits", parametres: "/shop/app/parametres", home: "/shop/app", print: (id: string) => `/shop/app/impression/${id}/ticket` } : { produits: "/boutique/produits", parametres: "/boutique/parametres", home: "/boutique", print: (id: string) => `/boutique/impression/${id}/ticket` }}>
       <div dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-root shop-loyverse">
         <header className="flex items-center gap-3">
           <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "app.name")} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
@@ -160,7 +165,7 @@ export function ShopChrome({
                 const label = standalone ? t(locale, link.key) : link.href === "/boutique" ? t(locale, "nav.sales") : link.href === "/boutique/tickets" ? t(locale, "nav.receipts") : link.href === "/boutique/cloture" ? t(locale, "nav.shift") : link.href === "/boutique/produits" ? t(locale, "nav.items") : t(locale, link.key);
                 const className = "inline-flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-semibold text-[var(--foreground)]";
                 const body = <><Icon className="h-5 w-5 text-[#2454d8]" aria-hidden="true" />{label}</>;
-                return preview ? <span key={link.key} className={className}>{body}</span> : <Link key={link.key} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
+                return preview && !standalone ? <span key={link.key} className={className}>{body}</span> : <Link key={link.key} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
               })}
               {standalone ? null : preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
             </nav>

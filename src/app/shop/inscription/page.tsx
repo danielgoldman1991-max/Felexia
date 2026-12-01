@@ -14,7 +14,7 @@ export default function ShopSignupPage() {
         <p className="mt-2 text-base text-[#3d4b66]">Un e-mail suffit. Le métier de la boutique se choisit juste après.</p>
         <div className="mt-6 space-y-4">
           <GoogleAuthButton mode="register" next="/shop/onboarding" />
-          <RegisterAdminForm nextPath="/shop/app" onboardingPath="/shop/onboarding" loginPath="/shop/connexion" />
+          <RegisterAdminForm nextPath="/shop/app" onboardingPath="/shop/onboarding" loginPath="/shop/connexion" forgotPath="/shop/mot-de-passe-oublie" />
         </div>
         <p className="mt-6 text-sm">Déjà un compte ? <Link className="font-semibold text-[#2454d8]" href="/shop/connexion">Connexion</Link></p>
       </div>

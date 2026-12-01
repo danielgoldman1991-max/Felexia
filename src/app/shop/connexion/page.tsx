@@ -14,7 +14,7 @@ export default function ShopLoginPage() {
         <p className="mt-2 text-base text-[#3d4b66]">Le même compte Felexia ouvre votre caisse.</p>
         <div className="mt-6 space-y-4">
           <GoogleAuthButton mode="login" next="/shop/app" />
-          <LoginForm nextPath="/shop/app" />
+          <LoginForm nextPath="/shop/app" forgotPath="/shop/mot-de-passe-oublie" />
         </div>
         <p className="mt-6 text-sm">Pas encore de boutique ? <Link className="font-semibold text-[#2454d8]" href="/shop/inscription">Créer une boutique</Link></p>
       </div>

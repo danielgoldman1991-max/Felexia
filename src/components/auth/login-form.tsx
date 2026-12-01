@@ -10,7 +10,7 @@ const initialState: LoginState = {
   error: null,
 };
 
-export function LoginForm({ nextPath }: { nextPath?: string }) {
+export function LoginForm({ nextPath, forgotPath = "/mot-de-passe-oublie" }: { nextPath?: string; forgotPath?: string }) {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
@@ -45,7 +45,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Connexion..." : "Se connecter"}
       </Button>
-      <Link href="/mot-de-passe-oublie" className="flex min-h-11 items-center justify-center text-sm font-medium text-[var(--primary)]">Mot de passe oublié ?</Link>
+      <Link href={forgotPath} className="flex min-h-11 items-center justify-center text-sm font-medium text-[var(--primary)]">Mot de passe oublié ?</Link>
     </form>
   );
 }

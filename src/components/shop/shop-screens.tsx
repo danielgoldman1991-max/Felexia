@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCT_CSV_TEMPLATE, bestSellers, buildShopRefund, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, refundLineSource, refundRemainingMilli, refundReturnedMilli, shopVatRate, stockValue, suggestEan13, t, ticketFullyRefunded, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
 import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCategory, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { readDiscounts, readModifiers, subscribeTillLocal, writeDiscounts, writeModifiers, writeTileColor, type ShopDiscountPreset, type ShopModifier } from "@/components/shop/till-local";
-import { useShopLocale } from "@/components/shop/shop-chrome";
+import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
 import { compressProductPhoto } from "@/components/shop/compress-product-photo";
@@ -102,6 +102,7 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
         event.currentTarget.reset();
       }}>
         <h2 className="font-semibold">{t(locale, "product.categories")}</h2>
+        {categories.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyCategories")}</p> : null}
         <ul className="space-y-2">{categories.map((category) => <li key={category.id} className="flex min-h-12 items-center justify-between gap-3"><span>{category.name}</span><input type="color" defaultValue="#2454d8" aria-label={t(locale, "product.color")} className="h-12 w-16" onChange={(event) => writeTileColor(organizationId, category.id, event.target.value)} /></li>)}</ul>
         <label className="block text-sm">{t(locale, "product.name")}<input name="name" required className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" /></label>
         <label className="block text-sm">{t(locale, "product.color")}<input name="color" type="color" defaultValue="#2454d8" className="mt-1 h-12 w-full" /></label>
@@ -126,6 +127,7 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
       setExtra("");
     }}>
       <h2 className="font-semibold">{t(locale, tab === "discounts" ? "product.discounts" : "product.modifiers")}</h2>
+      {rows.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, tab === "discounts" ? "list.emptyDiscounts" : "list.emptyModifiers")}</p> : null}
       <ul className="space-y-2">{rows.map((row) => <li key={row.name} className="flex min-h-12 items-center justify-between"><span>{row.name}</span><button type="button" className="min-h-12 px-3 text-sm text-red-600" onClick={() => {
         if (tab === "discounts") {
           const next = discounts.filter((item) => item.name !== row.name);
@@ -335,6 +337,7 @@ export function ProductTable({ products, categories = [], organizationId, prices
   return (
     <div className="space-y-2">
       <Notice text={message} tone={tone} />
+      {products.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyProducts")}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {products.map((product) => (
           <li key={product.key} className="space-y-3 px-3 py-3">
@@ -438,6 +441,11 @@ export function StockScreen({ data }: { data: ShopScreenData }) {
   );
 }
 
+export function ShopListEmpty({ label }: { label: "list.emptyProducts" | "list.emptyCustomers" | "list.emptyTickets" | "list.emptyReports" | "list.emptyStaff" }) {
+  const locale = useShopLocale();
+  return <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, label)}</p>;
+}
+
 export function CustomerScreen({ customers, missing }: { customers: DeskCustomer[]; missing: boolean }) {
   const locale = useShopLocale();
   const [message, setMessage] = useState<string | null>(null);
@@ -456,6 +464,7 @@ export function CustomerScreen({ customers, missing }: { customers: DeskCustomer
         <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "customer.save")}</button>
       </form>
       <Notice text={message} />
+      {customers.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyCustomers")}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {customers.map((customer) => {
           const link = customer.phone ? whatsAppReminderUrl(customer.phone, `${customer.name} : ${formatCentimes(customer.balanceCentimes, locale)}`) : null;
@@ -499,6 +508,7 @@ export function ReportScreen({ tickets, products, missing }: { tickets: ReportTi
       </section>
       <section>
         <h2 className="mb-2 font-semibold">{t(locale, "report.best")}</h2>
+        {best.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyReports")}</p> : null}
         <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
           {best.map((row) => <li key={row.description} className="flex justify-between px-3 py-2 text-sm"><span>{row.description}</span><span>{formatCentimes(row.totalCentimes, locale)}</span></li>)}
         </ul>
@@ -685,7 +695,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <h2 className="font-semibold">{t(locale, "lock.pin")}</h2>
       <Notice text={staffMessage} tone={staffTone} />
       <p className="text-sm font-semibold">{t(locale, "staff.list")}</p>
-      <ul className="text-sm">{staff.length === 0 ? <li className="text-[var(--muted)]">—</li> : staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>
+      {staff.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyStaff")}</p> : <ul className="text-sm">{staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>}
       <input name="name" required placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
       <select name="role" className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">Caissier</option><option value="server">Serveur</option><option value="manager">Gérant</option></select>
       <input name="pin" required inputMode="numeric" autoComplete="off" placeholder="0000" className="h-12 w-full rounded border border-[var(--border)] px-2" />
@@ -726,7 +736,14 @@ function refundMessage(locale: ReturnType<typeof useShopLocale>, code: string, s
   return t(locale, "sale.failed");
 }
 
-export function TicketList({ tickets, missing, quotes = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean }) {
+function ShopWhen({ iso }: { iso: string }) {
+  const locale = useShopLocale();
+  const subscribe = useCallback(() => () => undefined, []);
+  const text = useSyncExternalStore(subscribe, () => formatShopDateTime(iso, locale), () => iso.slice(0, 10));
+  return <span className="block text-xs text-[var(--muted)]">{text}</span>;
+}
+
+export function TicketList({ tickets, missing, quotes = false, preview = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean; preview?: boolean }) {
   const locale = useShopLocale();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -737,6 +754,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
   const [pending, setPending] = useState(false);
   const needle = query.trim().toLocaleLowerCase("fr");
   const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote").filter((ticket) => !needle || `${ticket.number ?? ""} ${ticket.status}`.toLocaleLowerCase("fr").includes(needle));
+  const paths = useShopPaths();
   const refund = tickets.find((ticket) => ticket.id === refundId) ?? null;
   const history = tickets.map((ticket) => ({
     id: ticket.id,
@@ -753,13 +771,14 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
       <MigrationBanner missing={missing} />
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
       {message && !refund ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
+      {rows.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyTickets")}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {rows.map((ticket) => {
           const done = ticket.kind !== "return" && ticketFullyRefunded({ id: ticket.id, lines: ticket.lines.map(refundLineSource) }, history);
           return (
             <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
-              <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
-              <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a>{done ? <span className="text-xs text-[var(--muted)]">{t(locale, "receipt.done")}</span> : <button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { const next = ticket.lines.map(refundLineSource).filter((line) => line.direction !== "in").map((line) => refundRemainingMilli(line.quantityMilli, refundReturnedMilli(ticket.id, line, history))); setRefundId(ticket.id); setQuantities(next); setPin(""); }}>{t(locale, "receipt.refund")}</button>}</span> : ticket.status === "paid" ? <a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
+              <span>{ticket.number ?? ticket.status}<ShopWhen iso={ticket.at} /></span>
+              <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a>{done ? <span className="text-xs text-[var(--muted)]">{t(locale, "receipt.done")}</span> : <button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { const next = ticket.lines.map(refundLineSource).filter((line) => line.direction !== "in").map((line) => refundRemainingMilli(line.quantityMilli, refundReturnedMilli(ticket.id, line, history))); setRefundId(ticket.id); setQuantities(next); setPin(""); }}>{t(locale, "receipt.refund")}</button>}</span> : ticket.status === "paid" ? <a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={paths.home.startsWith("/shop") ? paths.print(ticket.id) : `/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
             </li>
           );
         })}
@@ -772,6 +791,10 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
           const planned = buildShopRefund({ ticket: refund, returns: history, quantitiesMilli: quantities });
           if (!planned.ok) {
             setMessage(t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : planned.error === "tender" ? "receipt.tender" : "sale.empty"));
+            return;
+          }
+          if (preview) {
+            setMessage(t(locale, pin.trim() ? "lock.managerInvalid" : "lock.manager"));
             return;
           }
           setPending(true);

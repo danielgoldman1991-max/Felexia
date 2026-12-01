@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { getVisibleNavigationSections } from "../src/components/layout/navigation-model";
+import { isCashierPathAllowed, isOperatorShopPath } from "@shop/core";
+import { getLaunchDestination, isLaunchPathAvailable } from "../src/lib/launch-profile";
+import { isOperatorPathAllowed } from "../src/lib/auth/operator-access";
 import {
   DEFAULT_SHOP_ALLOWED_ORG_ID,
   isShopEnabled,
@@ -93,6 +96,14 @@ same(shopOnlyDestination("/dashboard"), "/shop/app", "Shop-only users leave the 
 same(shopOnlyDestination("/boutique/produits"), "/shop/app/produits", "Shop-only boutique links stay in the shop shell");
 same(shopOnlyDestination("/boutique/impression/abc/ticket"), null, "Printed tickets stay on their route");
 same(shopOnlyDestination("/shop/app"), null, "The shop shell is not redirected to itself");
+same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: closed }), "not_found", "Shop password recovery stays hidden while the gate is closed");
+same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: fixture }), "allow", "The fixture can open shop password recovery");
+same(getLaunchDestination("/shop/app"), null, "Shop is not sent to an Essentiel or Pro module page");
+same(isLaunchPathAvailable("/shop/connexion"), true, "Shop sign-in stays available without the ERP");
+same(isCashierPathAllowed("/shop/app"), true, "A cashier stays on the shop register");
+same(isOperatorShopPath("/shop/app/clients"), true, "Shop clients count as shop work");
+same(isOperatorPathAllowed("/shop/app/rapports"), true, "An operator is not bounced from shop reports");
+same(readFileSync("src/lib/supabase/middleware.ts", "utf8").includes('shopEntry(pathname) ? "/shop/connexion" : "/login"'), true, "An anonymous shop visit opens the shop sign-in");
 
 const previous = {
   SHOP_PUBLIC: process.env.SHOP_PUBLIC,

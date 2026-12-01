@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ShopChrome } from "@/components/shop/shop-chrome";
+import { ShopFailure } from "@/components/shop/shop-failure";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { shopDeploymentId } from "@/lib/shop/deployment-id";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,14 @@ export default async function StandaloneShopLayout({ children }: { children: Rea
       return <div className="bg-[var(--background)] px-4 py-4"><ShopChrome organization="Maison Atlas" role="owner" standalone preview>{children}</ShopChrome></div>;
     }
   }
-  const workspace = await requireActiveWorkspace();
+  let workspace: Awaited<ReturnType<typeof requireActiveWorkspace>>;
+  try {
+    workspace = await requireActiveWorkspace();
+  } catch (error) {
+    const digest = typeof error === "object" && error !== null && "digest" in error ? String((error as { digest?: string }).digest) : "";
+    if (digest.includes("NEXT_REDIRECT")) throw error;
+    return <ShopFailure />;
+  }
   const supabase = await createClient();
   const settings = await supabase.from("shop_settings").select("preset_profile").eq("organization_id", workspace.organization.id).maybeSingle();
   const profile = settings.error ? null : parseShopPresetProfile(settings.data?.preset_profile);
