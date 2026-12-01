@@ -124,7 +124,7 @@ export function ShopChrome({
         {preview ? <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)]">{t(locale, "common.preview")}</p> : null}
         <ShopDeploymentBanner initialId={deploymentId} />
         {menuOpen ? (
-          <div className="fixed inset-0 z-50 flex">
+          <div className="fixed inset-0 z-[70] flex">
             <nav className="flex h-full w-[min(100%,320px)] flex-col gap-1 overflow-y-auto bg-[var(--card)] p-4 shadow-xl" aria-label={t(locale, "app.name")}>
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-lg font-semibold">{t(locale, "app.name")}</p>

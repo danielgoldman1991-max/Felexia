@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import type { ActiveWorkspace } from "@/lib/auth";
@@ -13,6 +13,32 @@ import { getTrialBanner } from "@/lib/subscriptions/trial-banner";
 import { GUARANTEE_SHORT } from "@/lib/subscriptions/guarantee";
 import { Toaster } from "sonner";
 import { useDesktopNavigation } from "@/components/layout/navigation-viewport";
+
+function trialDismissed(): boolean {
+  return window.sessionStorage.getItem("felexia-trial-banner") === "1";
+}
+
+function subscribeTrialDismiss(onChange: () => void): () => void {
+  window.addEventListener("felexia-trial-dismiss", onChange);
+  return () => window.removeEventListener("felexia-trial-dismiss", onChange);
+}
+
+function TrialNotice({ banner }: { banner: { urgent: boolean; label: string } }) {
+  const dismissed = useSyncExternalStore(subscribeTrialDismiss, trialDismissed, () => false);
+  if (dismissed) return null;
+  return (
+    <p role="status" data-trial-banner={banner.urgent ? "urgent" : "info"} className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs leading-5 sm:mb-5 sm:gap-3 sm:px-4 sm:py-3 sm:text-sm sm:leading-6 ${banner.urgent ? "border-[var(--primary)] bg-[var(--card)]" : "border-[var(--border)] bg-[var(--card)]"} text-[var(--muted)]`}>
+      <span className="min-w-0" suppressHydrationWarning>
+        <strong className="font-semibold text-[var(--foreground)]">{banner.label}</strong>
+        <span className="hidden sm:inline"> Activez votre abonnement pour continuer sans interruption. {GUARANTEE_SHORT}.</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <Link className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Choisir</Link>
+        <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border)] text-base" aria-label="Masquer le message d'essai" onClick={() => { window.sessionStorage.setItem("felexia-trial-banner", "1"); window.dispatchEvent(new Event("felexia-trial-dismiss")); }}>×</button>
+      </span>
+    </p>
+  );
+}
 
 export function AppShellClient({
   children,
@@ -72,15 +98,7 @@ export function AppShellClient({
                 ) : null}
               </p>
             ) : null}
-            {trialBanner ? (
-              <p role="status" data-trial-banner={trialBanner.urgent ? "urgent" : "info"} className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm leading-6 ${trialBanner.urgent ? "border-[var(--primary)] bg-[var(--card)]" : "border-[var(--border)] bg-[var(--card)]"} text-[var(--muted)]`}>
-                <span suppressHydrationWarning>
-                  <strong className="font-semibold text-[var(--foreground)]">{trialBanner.label}</strong>{" "}
-                  Activez votre abonnement pour continuer sans interruption. {GUARANTEE_SHORT}.
-                </span>
-                <Link className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Choisir mon abonnement</Link>
-              </p>
-            ) : null}
+            {trialBanner ? <TrialNotice banner={trialBanner} /> : null}
             {children}
           </div>
         </main>

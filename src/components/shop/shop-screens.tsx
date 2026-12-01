@@ -27,7 +27,7 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
 
 export function ProductTileMedia({ name, imageUrl, compact = false, tile = false, color = null }: { name: string; imageUrl: string | null; compact?: boolean; tile?: boolean; color?: string | null }) {
   const height = tile ? "h-24 w-full sm:aspect-square sm:h-auto" : compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
-  const photo = imageUrl && !imageUrl.startsWith("/shop/starters/") ? imageUrl : null;
+  const photo = imageUrl && imageUrl.trim() ? imageUrl : null;
   if (photo) return (
     // The storage URL is already a finished photo. The image optimizer hides it when the host is refused.
     // eslint-disable-next-line @next/next/no-img-element
@@ -765,7 +765,8 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
         })}
       </ul>
       {refund && !refunded ? (
-        <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="refund-title">
+        <form className="shop-sheet max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-3 overflow-y-auto rounded-[var(--radius-lg)] bg-[var(--card)] p-4 shadow-xl" onSubmit={async (event) => {
           event.preventDefault();
           if (pending) return;
           const planned = buildShopRefund({ ticket: refund, returns: history, quantitiesMilli: quantities });
@@ -804,7 +805,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
             setPending(false);
           }
         }}>
-          <h2 className="font-semibold">{t(locale, "receipt.refund")} {refund.number}</h2>
+          <h2 id="refund-title" tabIndex={-1} className="text-lg font-semibold outline-none">{t(locale, "receipt.refund")} {refund.number}</h2>
           <ul className="space-y-3">
             {sources.map((line, index) => {
               const left = refundRemainingMilli(line.quantityMilli, refundReturnedMilli(refund.id, line, history));
@@ -820,14 +821,21 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
               );
             })}
           </ul>
-          <p className="text-sm">{refund.payments.map((payment) => paymentLabel(locale, payment.method)).join(" · ")}</p>
-          <p className="text-sm">{t(locale, "lock.manager")}</p>
-          <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+          <p className="text-sm"><span className="font-semibold">{t(locale, "receipt.tenderLabel")}</span> {(() => {
+            const planned = buildShopRefund({ ticket: refund, returns: history, quantitiesMilli: quantities });
+            const rows = planned.ok ? planned.payments : refund.payments;
+            return rows.map((payment) => `${paymentLabel(locale, payment.method)}${"amountCentimes" in payment ? ` ${formatCentimes(payment.amountCentimes, locale)}` : ""}`).join(" · ");
+          })()}</p>
+          <label className="block text-sm font-semibold">{t(locale, "receipt.pin")}
+            <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3 text-base font-normal" autoFocus />
+          </label>
+          {message ? <p className="text-sm font-semibold text-red-700" role="alert">{message}</p> : null}
           <div className="flex gap-2">
-            <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => setRefundId(null)}>{t(locale, "common.back")}</button>
-            <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white disabled:opacity-60" disabled={pending}>{pending ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
+            <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => { setRefundId(null); setMessage(null); }}>{t(locale, "common.back")}</button>
+            <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white disabled:opacity-60" disabled={pending}>{pending ? t(locale, "sale.saving") : t(locale, "receipt.refund")}</button>
           </div>
         </form>
+        </div>
       ) : null}
     </div>
   );
