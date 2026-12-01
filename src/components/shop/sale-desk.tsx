@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { preload } from "react-dom";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   barcodesMatch,
   dropOfflineSale,
@@ -45,7 +45,7 @@ import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { setShopTillCart } from "@/components/shop/shop-deployment";
 import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { shopSurfaceHref } from "@/lib/shop/surface-path";
-import { cashSuggestions, readFavorites, readModifiers, readParked, subscribeTillLocal, writeFavorites, writeParked } from "@/components/shop/till-local";
+import { cashSuggestions, DEFAULT_MODIFIERS, readFavorites, readModifiers, readParked, useShopLocalValue, writeFavorites, writeParked } from "@/components/shop/till-local";
 import { Check, ChefHat, Minus, Plus, ScanBarcode, Search, Star, Trash2, Users, Wine } from "lucide-react";
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
 import "@/styles/shop-till.css";
@@ -53,7 +53,6 @@ import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
 type CartLine = ShopLineDraft;
 const NO_FAVORITES: string[] = [];
-const NO_MODIFIERS: { name: string; cents: number }[] = [];
 const NO_PARKED: ReturnType<typeof readParked> = [];
 
 function queueKey(organizationId: string) {
@@ -157,9 +156,9 @@ export function SaleDesk({
   const [searchOpen, setSearchOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [editKey, setEditKey] = useState<string | null>(null);
-  const favorites = useSyncExternalStore(subscribeTillLocal, () => readFavorites(organizationId), () => NO_FAVORITES);
-  const modifiers = useSyncExternalStore(subscribeTillLocal, () => readModifiers(organizationId), () => NO_MODIFIERS);
-  const parked = useSyncExternalStore(subscribeTillLocal, () => readParked(organizationId), () => NO_PARKED);
+  const favorites = useShopLocalValue(() => readFavorites(organizationId), NO_FAVORITES);
+  const modifiers = useShopLocalValue(() => readModifiers(organizationId), DEFAULT_MODIFIERS);
+  const parked = useShopLocalValue(() => readParked(organizationId), NO_PARKED);
   const [saveOpen, setSaveOpen] = useState(false);
   const [openList, setOpenList] = useState(false);
   const [parkName, setParkName] = useState("");

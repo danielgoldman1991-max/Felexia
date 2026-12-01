@@ -2,14 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isShopPublic } from "@/lib/feature-flags/shop";
+import { isShopPublic, readShopDatabaseAccess } from "@/lib/feature-flags/shop";
 
 /** Creates a Felexia Shop company. Does not start an Essentiel trial. */
 export async function createShopOrganizationAction(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/shop/connexion");
-  if (!isShopPublic() && process.env.SHOP_PRINT_FIXTURE !== "1") redirect("/shop/onboarding?error=closed");
+  const database = await readShopDatabaseAccess(supabase);
+  if (!isShopPublic() && !database.publicEnabled && process.env.SHOP_PRINT_FIXTURE !== "1") redirect("/shop/onboarding?error=closed");
   const existing = await supabase.from("organization_members").select("organization_id").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
   if (existing.data?.organization_id) {
     const organization = await supabase.from("organizations").select("product").eq("id", existing.data.organization_id).maybeSingle();

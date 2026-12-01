@@ -656,17 +656,26 @@ export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean
   return { ok: true };
 }
 
-export async function applyShopPreset(kind: string, withSamples = false): Promise<{ ok: boolean; error?: string }> {
+export async function applyShopPreset(kind: string, withSamples = false, replaceSamples = false): Promise<{ ok: boolean; error?: string }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
   const preset = shopPresetById(kind);
   if (!preset) return { ok: false, error: "Ce type de commerce n'existe pas." };
   const supabase = await createClient();
-  const { error: presetError } = await supabase.rpc("shop_apply_preset", {
+  let presetError = (await supabase.rpc("shop_apply_preset", {
     p_org: workspace.organization.id,
     p_preset: preset.id,
     p_with_samples: withSamples,
-  });
+    p_replace_samples: replaceSamples,
+  })).error;
+  const missingReplace = Boolean(presetError && /schema cache|could not find the function|p_replace_samples/i.test(presetError.message ?? ""));
+  if (missingReplace && !replaceSamples) {
+    presetError = (await supabase.rpc("shop_apply_preset", {
+      p_org: workspace.organization.id,
+      p_preset: preset.id,
+      p_with_samples: withSamples,
+    })).error;
+  }
   if (presetError) {
     if (shopErrorKey(presetError.message ?? "") === "common.migration") {
       return { ok: false, error: "Appliquez la migration 170_shop_presets.sql, puis réessayez. Vos articles restent en place." };
