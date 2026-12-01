@@ -1,104 +1,190 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { I18nManager, Image, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, I18nManager, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import {
   barcodesMatch,
+  barcodeLookupFilter,
+  canSubmitSale,
+  createSaleClientKey,
   formatCentimes,
-  inferProductTaxRate,
   isRtl,
-  shopProductImageUrl,
-  paymentLabel,
+  isUuid,
+  mergeCatalog,
+  newQuickProduct,
+  parseMad,
   priceTicket,
   productInitials,
   productTileHue,
+  saleStateAfterAttempt,
   settlePayments,
+  shopErrorCode,
+  shopRuntimeMode,
+  SHOP_CATALOG_TARGET,
   t,
   type ShopLineDraft,
   type ShopLocale,
   type ShopTicketPayload,
 } from "../../packages/shop-core/src/index";
+import { fetchSellablePage, findSellableByCode, type Product } from "./src/catalog";
 import { printerStatus, ticketBytes } from "./src/printer";
-import { shopSupabase, shopSupabaseConfigured, shopSupabaseUrl } from "./src/supabase";
+import { shopApiBaseUrl, shopSupabase, shopSupabaseConfigured } from "./src/supabase";
 
-type Product = { id: string; name: string; barcode: string | null; priceCentimes: number; taxRate: number; imageUrl: string | null };
+type Notice = { tone: "error" | "info"; text: string };
 
-const DEMO: Product[] = [
-  { id: "cafe", name: "Café grain", barcode: "6111234567890", priceCentimes: 9000, taxRate: 20, imageUrl: null },
-  { id: "eau", name: "Eau minérale", barcode: "6111234567892", priceCentimes: 500, taxRate: 10, imageUrl: null },
-];
+function demoProducts(): Product[] {
+  if (!__DEV__) return [];
+  return [
+    { id: "11111111-1111-4111-8111-111111111111", name: "Café grain", barcode: "6111234567890", priceCentimes: 9000, taxRate: 20, imageUrl: null },
+    { id: "22222222-2222-4222-8222-222222222222", name: "Eau minérale", barcode: "6111234567892", priceCentimes: 500, taxRate: 10, imageUrl: null },
+  ];
+}
 
-export default function App() {
+function filterProducts(products: Product[], query: string): Product[] {
+  const cleaned = query.trim().toLowerCase();
+  if (!cleaned) return products;
+  return products.filter((product) => product.name.toLowerCase().includes(cleaned) || (product.barcode ?? "").includes(cleaned));
+}
+
+function noticeFor(locale: ShopLocale, message: string | null, fallback: "auth" | "sale"): string {
+  const code = shopErrorCode(message);
+  if (code === "disabled") return t(locale, "shop.disabled");
+  if (code === "auth" || fallback === "auth") return t(locale, "auth.failed");
+  return `${t(locale, "sale.failed")} ${t(locale, "sale.kept")}`;
+}
+
+function Banner({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
+  if (!notice) return null;
+  return (
+    <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={onClose} style={notice.tone === "error" ? styles.bannerError : styles.bannerInfo} testID="notice">
+      <Text style={styles.bannerText}>{notice.text}</Text>
+    </Pressable>
+  );
+}
+
+function Register() {
+  const insets = useSafeAreaInsets();
+  const mode = shopRuntimeMode({ dev: __DEV__, configured: shopSupabaseConfigured });
   const [locale, setLocale] = useState<ShopLocale>("fr");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [session, setSession] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [products, setProducts] = useState<Product[]>(DEMO);
+  const [demoEntered, setDemoEntered] = useState(false);
+  const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [lines, setLines] = useState<ShopLineDraft[]>([]);
-  const [method, setMethod] = useState<"cash" | "card" | "cheque" | "transfer" | "credit">("cash");
+  const [clientKey, setClientKey] = useState(createSaleClientKey);
+  const [method, setMethod] = useState<"cash" | "card" | "credit">("cash");
   const [tender, setTender] = useState("");
   const [managerPin, setManagerPin] = useState("");
-  const [scanning, setScanning] = useState(true);
+  const [scanning, setScanning] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
+  const [busy, setBusy] = useState(false);
   const lastScan = useRef({ code: "", at: 0 });
+  const selling = useRef(false);
+  const searchToken = useRef(0);
   const [permission, requestPermission] = useCameraPermissions();
+  const direction = isRtl(locale) ? "rtl" : "ltr";
   const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax: true }), [lines]);
+  const visibleProducts = mode === "demo" ? filterProducts(products, search) : products;
+
+  const notify = useCallback((tone: Notice["tone"], text: string) => {
+    setNotice({ tone, text });
+  }, []);
 
   useEffect(() => {
     I18nManager.allowRTL(true);
-    if (I18nManager.isRTL !== isRtl(locale)) I18nManager.forceRTL(isRtl(locale));
-  }, [locale]);
+  }, []);
+
+  const bootCatalog = useCallback(async (orgId: string | null, query: string) => {
+    const token = searchToken.current + 1;
+    searchToken.current = token;
+    setLoading(true);
+    let collected: Product[] = [];
+    let nextPage = 0;
+    let more = true;
+    while (more && collected.length < SHOP_CATALOG_TARGET) {
+      const batch = await fetchSellablePage(query, nextPage, orgId);
+      if (searchToken.current !== token) return;
+      if (batch.error) {
+        notify("error", noticeFor(locale, batch.error, "sale"));
+        break;
+      }
+      collected = mergeCatalog(collected, batch.rows);
+      more = batch.hasMore;
+      nextPage += 1;
+      if (batch.rows.length === 0) break;
+    }
+    if (searchToken.current !== token) return;
+    setProducts(collected);
+    setPage(nextPage);
+    setHasMore(more && collected.length >= SHOP_CATALOG_TARGET);
+    setLoading(false);
+  }, [locale, notify]);
+
+  const enterLive = useCallback(async () => {
+    if (!shopSupabase) return;
+    setSession(true);
+    const access = await shopSupabase.rpc("shop_get_access");
+    const payload = access.data as { enabled?: boolean; organizationId?: string } | null;
+    if (access.error && shopErrorCode(access.error.message) === "disabled") {
+      setShopEnabled(false);
+      notify("error", t(locale, "shop.disabled"));
+      return;
+    }
+    if (!access.error && payload && payload.enabled === false) {
+      setShopEnabled(false);
+      setOrganizationId(payload.organizationId ?? null);
+      return;
+    }
+    if (access.error && !/schema cache|PGRST202|Could not find the function|shop_get_access/i.test(access.error.message)) {
+      notify("error", noticeFor(locale, access.error.message, "sale"));
+    }
+    const orgId = payload?.organizationId ?? null;
+    setOrganizationId(orgId);
+    setShopEnabled(true);
+  }, [locale, notify]);
 
   useEffect(() => {
-    if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
-  }, [permission, requestPermission]);
+    if (mode !== "live" || !shopSupabase) return;
+    let active = true;
+    void shopSupabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) void enterLive();
+    });
+    const { data } = shopSupabase.auth.onAuthStateChange((event, next) => {
+      if (event === "SIGNED_OUT" || !next) {
+        setSession(false);
+        setShopEnabled(null);
+      }
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, [enterLive, mode]);
 
-  async function login() {
-    if (!shopSupabase) {
-      setMessage(t(locale, "auth.missing"));
-      return;
-    }
-    const { error } = await shopSupabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setMessage(error.message);
-      return;
-    }
-    setSession(true);
-    const withPhoto = await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, shop_image_path, shop_image_url, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40);
-    const data = withPhoto.error && /shop_image_(path|url)|column/i.test(withPhoto.error.message)
-      ? (await shopSupabase.from("products").select("id, name, barcode, sale_price_ht, sale_price_ttc, tax_rate:tax_rate_id(rate)").eq("status", "active").order("name").limit(40)).data
-      : withPhoto.data;
-    if (data?.length) {
-      setProducts(data.map((row) => {
-        const tax = Array.isArray(row.tax_rate) ? row.tax_rate[0] : row.tax_rate;
-        const linked = tax?.rate == null ? null : Number(tax.rate);
-        return {
-          id: row.id,
-          name: row.name,
-          barcode: row.barcode,
-          priceCentimes: Math.round(Number(row.sale_price_ttc) * 100),
-          taxRate: linked != null && Number.isFinite(linked) ? linked : inferProductTaxRate(Number(row.sale_price_ht), Number(row.sale_price_ttc), [20, 10, 0]),
-          imageUrl: shopProductImageUrl({
-            supabaseUrl: shopSupabaseUrl,
-            productId: row.id,
-            path: "shop_image_path" in row && typeof row.shop_image_path === "string" ? row.shop_image_path : null,
-            storedUrl: "shop_image_url" in row && typeof row.shop_image_url === "string" ? row.shop_image_url : null,
-          }),
-        };
-      }));
-    }
-  }
+  useEffect(() => {
+    if (mode !== "live" || !session || shopEnabled !== true) return;
+    const handle = setTimeout(() => { void bootCatalog(organizationId, search); }, 300);
+    return () => clearTimeout(handle);
+  }, [bootCatalog, mode, organizationId, search, session, shopEnabled]);
 
   function add(product: Product) {
     Vibration.vibrate(70);
     setLines((current) => {
-      const existing = current.find((line) => line.productId === product.id && line.direction === "out");
-      if (existing) return current.map((line) => line === existing ? { ...line, quantityMilli: line.quantityMilli + 1000 } : line);
+      const existing = current.find((item) => item.productId === product.id && item.direction === "out");
+      if (existing) return current.map((item) => item === existing ? { ...item, quantityMilli: item.quantityMilli + 1000 } : item);
       return [...current, {
         key: product.id,
         productId: product.id,
@@ -115,28 +201,135 @@ export default function App() {
         trackStock: true,
       }];
     });
-    setMessage(`${t(locale, "sale.added")} · ${product.name}`);
+    notify("info", `${t(locale, "sale.added")} · ${product.name}`);
   }
 
-  function onBarcode(data: string) {
+  async function onBarcode(data: string) {
     const now = Date.now();
     if (data === lastScan.current.code && now - lastScan.current.at < 1200) return;
     lastScan.current = { code: data, at: now };
     const match = products.find((product) => barcodesMatch(product.barcode, data) || barcodesMatch(product.id, data));
-    if (match) add(match);
-    else {
-      setUnknownCode(data);
-      setDraftName("");
-      setDraftPrice("");
+    if (match) {
+      add(match);
+      return;
     }
+    if (mode === "live" && barcodeLookupFilter(data)) {
+      const found = await findSellableByCode(data, organizationId);
+      if (found.error) notify("error", noticeFor(locale, found.error, "sale"));
+      if (found.product) {
+        setProducts((current) => mergeCatalog(current, [found.product!]));
+        add(found.product);
+        return;
+      }
+    }
+    setUnknownCode(data);
+    setDraftName("");
+    setDraftPrice("");
+  }
+
+  async function login() {
+    if (!shopSupabase) {
+      notify("error", t(locale, "auth.config"));
+      return;
+    }
+    setBusy(true);
+    const { error } = await shopSupabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) {
+      notify("error", noticeFor(locale, error.message, "auth"));
+      return;
+    }
+    setNotice(null);
+    await enterLive();
+  }
+
+  async function logout() {
+    await shopSupabase?.auth.signOut();
+    setSession(false);
+    setDemoEntered(false);
+    setShopEnabled(null);
+    setOrganizationId(null);
+    setProducts([]);
+    const reset = saleStateAfterAttempt({ lines, clientKey }, { ok: true }, createSaleClientKey());
+    setLines(reset.lines);
+    setClientKey(reset.clientKey);
+    setTicketOpen(false);
+    setPaying(false);
+    notify("info", t(locale, "auth.logout"));
+  }
+
+  function openDemo() {
+    if (!__DEV__ || mode !== "demo") return;
+    setDemoEntered(true);
+    setProducts(demoProducts());
+    setNotice({ tone: "info", text: t(locale, "auth.demo") });
+  }
+
+  async function loadMore() {
+    if (mode !== "live" || !hasMore || loading) return;
+    setLoading(true);
+    const batch = await fetchSellablePage(search, page, organizationId);
+    setLoading(false);
+    if (batch.error) {
+      notify("error", noticeFor(locale, batch.error, "sale"));
+      return;
+    }
+    setProducts((current) => mergeCatalog(current, batch.rows));
+    setPage((current) => current + 1);
+    setHasMore(batch.hasMore);
+  }
+
+  async function createUnknown() {
+    const cents = parseMad(draftPrice);
+    if (!draftName.trim() || cents == null || !unknownCode) {
+      notify("error", t(locale, "sale.failed"));
+      return;
+    }
+    if (mode === "demo") {
+      const draft = newQuickProduct({ name: draftName, barcode: unknownCode, priceCentimes: cents });
+      const created = { ...draft, imageUrl: null };
+      setProducts((current) => mergeCatalog(current, [created]));
+      add(created);
+      setUnknownCode(null);
+      return;
+    }
+    if (!shopSupabase) {
+      notify("error", t(locale, "auth.config"));
+      return;
+    }
+    setBusy(true);
+    const { data, error } = await shopSupabase.rpc("shop_quick_create_product", {
+      p_name: draftName.trim(),
+      p_barcode: unknownCode,
+      p_price_ttc: cents / 100,
+      p_tax_rate: 20,
+    });
+    setBusy(false);
+    if (error || typeof data !== "string" || !isUuid(data)) {
+      if (error && shopErrorCode(error.message) === "disabled") setShopEnabled(false);
+      notify("error", noticeFor(locale, error?.message ?? null, "sale"));
+      return;
+    }
+    const created: Product = { id: data, name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20, imageUrl: null };
+    setProducts((current) => mergeCatalog(current, [created]));
+    add(created);
+    setUnknownCode(null);
   }
 
   async function sell() {
+    if (selling.current) return;
+    if (!canSubmitSale(lines)) {
+      notify("error", t(locale, "sale.empty"));
+      return;
+    }
     const cash = method === "cash" && tender ? Math.round(Number(tender.replace(",", ".")) * 100) : priced.totalCentimes;
     const settlement = settlePayments(priced.totalCentimes, [{ method, amountCentimes: method === "cash" ? Math.max(cash, priced.totalCentimes) : priced.totalCentimes }], method === "credit");
-    if (!settlement.ok) return;
+    if (!settlement.ok) {
+      notify("error", t(locale, settlement.error === "short" ? "sale.short" : "sale.failed"));
+      return;
+    }
     const payload: ShopTicketPayload = {
-      clientKey: `${Date.now()}`,
+      clientKey,
       kind: "sale",
       status: "paid",
       customerId: null,
@@ -152,119 +345,243 @@ export default function App() {
       lines: priced.lines,
       payments: settlement.payments.map((payment) => ({ ...payment, reference: null })),
     };
-    if (shopSupabase && session) {
+    selling.current = true;
+    let ok = false;
+    let failure: string | null = null;
+    if (mode === "demo") ok = true;
+    else if (shopSupabase && session) {
       const { error } = await shopSupabase.rpc("shop_save_ticket", { p_payload: payload });
-      setMessage(error ? error.message : t(locale, "sale.paid"));
-    } else setMessage(t(locale, "sale.paid"));
+      if (error) failure = error.message;
+      else ok = true;
+    } else failure = t(locale, "auth.config");
+    const next = saleStateAfterAttempt({ lines, clientKey }, { ok }, createSaleClientKey());
+    setLines(next.lines);
+    setClientKey(next.clientKey);
+    selling.current = false;
+    if (!ok) {
+      if (failure && shopErrorCode(failure) === "disabled") setShopEnabled(false);
+      notify("error", noticeFor(locale, failure, "sale"));
+      return;
+    }
     ticketBytes(t(locale, "doc.ticket"), priced.lines.map((row) => row.description), 80);
-    setMessage((current) => `${current ?? ""} ${printerStatus() === "native-build" ? t(locale, "printer.native") : ""}`);
-    setLines([]);
+    const printed = printerStatus() === "native-build" ? ` ${t(locale, "printer.native")}` : "";
+    notify("info", `${t(locale, "sale.paid")}${printed}`);
+    setPaying(false);
+    setTicketOpen(false);
   }
 
+  const showTill = (mode === "live" && session && shopEnabled === true) || (mode === "demo" && demoEntered);
+  const showLogin = mode === "live" ? !session : mode === "demo" && !demoEntered;
+
   return (
-    <SafeAreaView style={[styles.page, { direction: isRtl(locale) ? "rtl" : "ltr" }]}>
+    <SafeAreaView edges={["top", "left", "right"]} style={[styles.page, { direction }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
         <Text style={styles.title}>{t(locale, "app.name")}</Text>
-        <Pressable onPress={() => setLocale(locale === "fr" ? "ar" : "fr")}><Text>{locale === "fr" ? "ع" : "FR"}</Text></Pressable>
+        <View style={styles.headerActions}>
+          <Pressable accessibilityRole="button" onPress={() => setLocale(locale === "fr" ? "ar" : "fr")} style={styles.locale} testID="locale">
+            <Text style={styles.localeText}>{locale === "fr" ? "ع" : "FR"}</Text>
+          </Pressable>
+          {session || demoEntered ? (
+            <Pressable accessibilityRole="button" onPress={() => void logout()} testID="logout">
+              <Text style={styles.link}>{t(locale, "auth.logout")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-      {!session && shopSupabaseConfigured ? (
-        <View style={styles.card}>
-          <TextInput style={styles.input} autoCapitalize="none" placeholder={t(locale, "auth.email")} value={email} onChangeText={setEmail} />
-          <TextInput style={styles.input} secureTextEntry placeholder={t(locale, "auth.password")} value={password} onChangeText={setPassword} />
-          <Pressable style={styles.button} onPress={() => void login()}><Text style={styles.buttonText}>{t(locale, "auth.login")}</Text></Pressable>
+      <Banner notice={notice} onClose={() => setNotice(null)} />
+      {mode === "config-error" ? (
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.productName}>{t(locale, "auth.config")}</Text>
+          <Text style={styles.note}>{shopApiBaseUrl}</Text>
+        </ScrollView>
+      ) : null}
+      {mode === "live" && session && shopEnabled === null ? <Text style={[styles.note, styles.waiting]}>{t(locale, "catalog.searching")}</Text> : null}
+      {shopEnabled === false ? (
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <Text style={styles.productName}>{t(locale, "shop.disabled")}</Text>
+          <Text style={styles.note}>{t(locale, "shop.disabledHint")}</Text>
+        </ScrollView>
+      ) : null}
+      {showLogin ? (
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.card}>
+            <TextInput autoCapitalize="none" autoComplete="email" autoCorrect={false} keyboardType="email-address" onChangeText={setEmail} placeholder={t(locale, "auth.email")} style={styles.input} testID="login-email" value={email} />
+            <TextInput autoCapitalize="none" onChangeText={setPassword} placeholder={t(locale, "auth.password")} secureTextEntry style={styles.input} testID="login-password" value={password} />
+            <Pressable accessibilityRole="button" disabled={busy} onPress={() => void login()} style={styles.button} testID="login-submit">
+              <Text style={styles.buttonText}>{t(locale, "auth.login")}</Text>
+            </Pressable>
+            {mode === "demo" ? (
+              <Pressable accessibilityRole="button" onPress={openDemo} style={styles.secondary} testID="demo-entry">
+                <Text style={styles.link}>{t(locale, "auth.demo")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </ScrollView>
+      ) : null}
+      {showTill ? (
+        <View style={styles.till}>
+          <TextInput autoCapitalize="none" autoCorrect={false} onChangeText={setSearch} placeholder={t(locale, "sale.search")} style={styles.input} testID="search" value={search} />
+          {scanning && permission?.granted ? (
+            <CameraView
+              barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "qr"] }}
+              facing="back"
+              onBarcodeScanned={({ data }) => { void onBarcode(data); }}
+              style={styles.camera}
+            />
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => { void requestPermission(); setScanning(true); }} style={styles.secondary}>
+              <Text style={styles.link}>{t(locale, "sale.scan")}</Text>
+            </Pressable>
+          )}
+          <FlatList
+            columnWrapperStyle={styles.row}
+            contentContainerStyle={styles.grid}
+            data={visibleProducts}
+            keyboardShouldPersistTaps="handled"
+            keyExtractor={(item) => item.id}
+            ListEmptyComponent={<Text style={styles.note}>{loading ? t(locale, "catalog.searching") : t(locale, "catalog.empty")}</Text>}
+            ListFooterComponent={hasMore ? (
+              <Pressable accessibilityRole="button" onPress={() => void loadMore()} style={styles.secondary}>
+                <Text style={styles.link}>{t(locale, "catalog.more")}</Text>
+              </Pressable>
+            ) : null}
+            numColumns={2}
+            onEndReached={() => { void loadMore(); }}
+            onEndReachedThreshold={0.4}
+            renderItem={({ item }) => (
+              <Pressable accessibilityRole="button" onPress={() => add(item)} style={styles.product} testID={`product-${item.id}`}>
+                {item.imageUrl && !item.imageUrl.startsWith("/shop/starters/") ? <Image accessibilityLabel={item.name} source={{ uri: item.imageUrl }} style={styles.photo} /> : (
+                  <View style={[styles.photo, styles.square, { backgroundColor: `hsl(${productTileHue(item.name)} 42% 38%)` }]}>
+                    <Text style={styles.initials}>{productInitials(item.name)}</Text>
+                  </View>
+                )}
+                <Text style={styles.productName}>{item.name}</Text>
+                <Text style={styles.price}>{formatCentimes(item.priceCentimes, locale)}</Text>
+              </Pressable>
+            )}
+            style={styles.list}
+          />
+          <Pressable accessibilityRole="button" onPress={() => setTicketOpen(true)} style={[styles.charge, { marginBottom: Math.max(insets.bottom, 8) }]} testID="open-cart">
+            <Text style={styles.buttonText}>{priced.lines.length} · {formatCentimes(priced.totalCentimes, locale)}</Text>
+          </Pressable>
         </View>
       ) : null}
-      {!shopSupabaseConfigured ? <Text style={styles.note}>{t(locale, "auth.missing")}</Text> : null}
-      {scanning && permission?.granted ? (
-        <CameraView
-          style={styles.camera}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128", "qr"] }}
-          onBarcodeScanned={({ data }) => onBarcode(data)}
-        />
-      ) : (
-        <Pressable style={styles.button} onPress={() => { void requestPermission(); setScanning(true); }}><Text style={styles.buttonText}>{t(locale, "sale.scan")}</Text></Pressable>
-      )}
-      <Text style={styles.note}>{t(locale, "sale.scanning")}</Text>
-      <View style={styles.grid}>
-        {products.map((product) => (
-          <Pressable key={product.id} style={styles.product} onPress={() => add(product)}>
-            {product.imageUrl && !product.imageUrl.startsWith("/shop/starters/") ? <Image source={{ uri: product.imageUrl }} style={styles.photo} accessibilityLabel={product.name} /> : (
-              <View style={[styles.photo, styles.square, { backgroundColor: `hsl(${productTileHue(product.name)} 42% 38%)` }]}><Text style={styles.initials}>{productInitials(product.name)}</Text></View>
-            )}
-            <Text style={styles.productName}>{product.name}</Text>
-            <Text>{formatCentimes(product.priceCentimes, locale)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable style={styles.charge} onPress={() => setTicketOpen(true)}>
-        <Text style={styles.buttonText}>{priced.lines.length} · {formatCentimes(priced.totalCentimes, locale)}</Text>
-      </Pressable>
-      <Modal visible={ticketOpen} animationType="slide">
-        <SafeAreaView style={[styles.page, { direction: isRtl(locale) ? "rtl" : "ltr" }]}>
-          <Text style={styles.title}>{t(locale, "sale.cart")}</Text>
-          {priced.lines.map((line) => (
-            <Pressable key={line.key} style={styles.line} onPress={() => setLines((current) => current.flatMap((item) => item.key === line.key ? (item.quantityMilli <= 1000 ? [] : [{ ...item, quantityMilli: item.quantityMilli - 1000 }]) : [item]))}>
-              <Text style={styles.productName}>{line.quantityMilli / 1000} × {line.description}</Text>
-              <Text>{formatCentimes(line.unitPriceCentimes * line.quantityMilli / 1000, locale)}</Text>
+      <Modal animationType="slide" visible={ticketOpen}>
+        <SafeAreaView edges={["top", "bottom"]} style={[styles.page, { direction }]}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <Text style={styles.title}>{t(locale, "sale.cart")}</Text>
+            <Banner notice={notice} onClose={() => setNotice(null)} />
+            {priced.lines.map((line) => (
+              <Pressable key={line.key} onPress={() => setLines((current) => current.flatMap((item) => item.key === line.key ? (item.quantityMilli <= 1000 ? [] : [{ ...item, quantityMilli: item.quantityMilli - 1000 }]) : [item]))} style={styles.line}>
+                <Text style={styles.productName}>{line.quantityMilli / 1000} × {line.description}</Text>
+                <Text style={styles.price}>{formatCentimes(line.unitPriceCentimes * line.quantityMilli / 1000, locale)}</Text>
+              </Pressable>
+            ))}
+            {priced.lines.length === 0 ? <Text style={styles.note}>{t(locale, "sale.empty")}</Text> : null}
+            <Pressable accessibilityRole="button" onPress={() => { setTicketOpen(false); setPaying(true); }} style={styles.charge} testID="pay">
+              <Text style={styles.buttonText}>{t(locale, "sale.pay")} {formatCentimes(priced.totalCentimes, locale)}</Text>
             </Pressable>
-          ))}
-          <Pressable style={styles.charge} onPress={() => { setTicketOpen(false); setPaying(true); }}><Text style={styles.buttonText}>{t(locale, "sale.pay")} {formatCentimes(priced.totalCentimes, locale)}</Text></Pressable>
-          <Pressable style={styles.step} onPress={() => setTicketOpen(false)}><Text>{t(locale, "common.back")}</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setTicketOpen(false)} style={styles.secondary}>
+              <Text style={styles.link}>{t(locale, "common.back")}</Text>
+            </Pressable>
+          </ScrollView>
         </SafeAreaView>
       </Modal>
-      <Modal visible={paying} animationType="slide">
-        <SafeAreaView style={styles.page}>
-          <Text style={styles.total}>{formatCentimes(priced.totalCentimes, locale)}</Text>
-          <View style={styles.line}>{[priced.totalCentimes, 1000, 2000, 5000, 10000, 20000].filter((amount, index, all) => amount >= priced.totalCentimes && all.indexOf(amount) === index).map((note) => <Pressable key={note} style={styles.step} onPress={() => { setMethod("cash"); setTender((note / 100).toFixed(2)); }}><Text>{note === priced.totalCentimes ? t(locale, "sale.exact") : note / 100}</Text></Pressable>)}</View>
-          <View style={styles.line}>{(["cash", "card", "credit"] as const).map((item) => <Pressable key={item} style={styles.step} onPress={() => setMethod(item)}><Text>{item === "credit" ? "Kridi" : paymentLabel(locale, item)}</Text></Pressable>)}</View>
-          <TextInput style={styles.input} keyboardType="number-pad" value={managerPin} onChangeText={setManagerPin} placeholder={t(locale, "lock.pin")} />
-          <Pressable style={styles.button} onPress={() => { setPaying(false); void sell(); }}><Text style={styles.buttonText}>{t(locale, "sale.confirm")}</Text></Pressable>
-          {message ? <Text>{message}</Text> : null}
-          <Pressable style={styles.step} onPress={() => setPaying(false)}><Text>{t(locale, "common.back")}</Text></Pressable>
+      <Modal animationType="slide" visible={paying}>
+        <SafeAreaView edges={["top", "bottom"]} style={[styles.page, { direction }]}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <Text style={styles.total}>{formatCentimes(priced.totalCentimes, locale)}</Text>
+            <Banner notice={notice} onClose={() => setNotice(null)} />
+            <View style={styles.wrap}>
+              {[priced.totalCentimes, 1000, 2000, 5000, 10000, 20000].filter((amount, index, all) => amount >= priced.totalCentimes && all.indexOf(amount) === index).map((note) => (
+                <Pressable key={note} onPress={() => { setMethod("cash"); setTender((note / 100).toFixed(2)); }} style={styles.step}>
+                  <Text style={styles.price}>{note === priced.totalCentimes ? t(locale, "sale.exact") : formatCentimes(note, locale)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.wrap}>
+              {(["cash", "card", "credit"] as const).map((item) => (
+                <Pressable key={item} onPress={() => setMethod(item)} style={[styles.step, method === item ? styles.stepOn : null]}>
+                  <Text>{item === "credit" ? "Kridi" : t(locale, item === "cash" ? "sale.cash" : "sale.card")}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput keyboardType="number-pad" onChangeText={setManagerPin} placeholder={t(locale, "lock.pin")} style={styles.input} value={managerPin} />
+            <Pressable accessibilityRole="button" onPress={() => void sell()} style={styles.button} testID="confirm-sale">
+              <Text style={styles.buttonText}>{t(locale, "sale.confirm")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setPaying(false)} style={styles.secondary}>
+              <Text style={styles.link}>{t(locale, "common.back")}</Text>
+            </Pressable>
+          </ScrollView>
         </SafeAreaView>
       </Modal>
-      <Modal visible={unknownCode != null} animationType="slide" transparent>
-        <View style={styles.sheet}>
-          <Text style={styles.productName}>{t(locale, "sale.unknown")}</Text>
-          <Text>{unknownCode}</Text>
-          <TextInput style={styles.input} placeholder={t(locale, "product.name")} value={draftName} onChangeText={setDraftName} />
-          <TextInput style={styles.input} keyboardType="decimal-pad" placeholder={t(locale, "product.price")} value={draftPrice} onChangeText={setDraftPrice} />
-          <Pressable style={styles.button} onPress={() => {
-            const cents = Math.round(Number(draftPrice.replace(",", ".")) * 100);
-            if (!draftName.trim() || !Number.isFinite(cents)) return;
-            const created = { id: unknownCode ?? "", name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20, imageUrl: null };
-            setProducts((current) => [...current, created]);
-            add(created);
-            setUnknownCode(null);
-          }}><Text style={styles.buttonText}>{t(locale, "sale.createNow")}</Text></Pressable>
+      <Modal animationType="slide" transparent visible={unknownCode != null}>
+        <View style={styles.sheetBackdrop}>
+          <ScrollView contentContainerStyle={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]} keyboardShouldPersistTaps="handled">
+            <Text style={styles.productName}>{t(locale, "sale.notFound")}</Text>
+            <Text style={styles.note}>{unknownCode}</Text>
+            <Banner notice={notice} onClose={() => setNotice(null)} />
+            <TextInput onChangeText={setDraftName} placeholder={t(locale, "product.name")} style={styles.input} value={draftName} />
+            <TextInput keyboardType="decimal-pad" onChangeText={setDraftPrice} placeholder={t(locale, "product.price")} style={styles.input} value={draftPrice} />
+            <Pressable accessibilityRole="button" disabled={busy} onPress={() => void createUnknown()} style={styles.button}>
+              <Text style={styles.buttonText}>{t(locale, "sale.createNow")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setUnknownCode(null)} style={styles.secondary}>
+              <Text style={styles.link}>{t(locale, "common.back")}</Text>
+            </Pressable>
+          </ScrollView>
         </View>
       </Modal>
     </SafeAreaView>
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Register />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16, paddingBottom: 28 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  page: { flex: 1, backgroundColor: "#f4f6fa" },
+  till: { flex: 1, paddingHorizontal: 16 },
+  scroll: { padding: 16, gap: 8 },
+  header: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 24, fontWeight: "700", color: "#14213d" },
-  card: { backgroundColor: "white", borderRadius: 16, padding: 12, gap: 8, marginVertical: 8 },
-  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12, fontSize: 16 },
-  button: { backgroundColor: "#2454d8", borderRadius: 10, padding: 12, alignItems: "center" },
-  buttonText: { color: "white", fontWeight: "700" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  product: { width: "48%", backgroundColor: "white", borderRadius: 16, padding: 12, minHeight: 88 },
-  photo: { height: 96, borderRadius: 12, marginBottom: 8, alignItems: "center", justifyContent: "center" },
+  locale: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  localeText: { fontSize: 16, fontWeight: "700", color: "#2454d8" },
+  card: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 8 },
+  input: { minHeight: 48, borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 8, paddingHorizontal: 16, fontSize: 16, backgroundColor: "white", color: "#14213d" },
+  button: { minHeight: 48, backgroundColor: "#2454d8", borderRadius: 8, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  buttonText: { color: "white", fontWeight: "700", fontSize: 16, fontVariant: ["tabular-nums"] },
+  secondary: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  link: { color: "#2454d8", fontWeight: "700", fontSize: 16 },
+  list: { flex: 1 },
+  grid: { gap: 8, paddingBottom: 8 },
+  row: { gap: 8 },
+  product: { flex: 1, backgroundColor: "white", borderRadius: 16, padding: 8, minHeight: 88 },
+  photo: { height: 96, borderRadius: 8, marginBottom: 8, alignItems: "center", justifyContent: "center" },
   square: { aspectRatio: 1, height: undefined, width: "100%" },
-  charge: { minHeight: 64, borderRadius: 16, backgroundColor: "#128a3e", alignItems: "center", justifyContent: "center", marginTop: 12, marginBottom: 12 },
-  initials: { color: "white", fontWeight: "700", fontSize: 18 },
-  productName: { fontWeight: "700", color: "#14213d" },
-  total: { fontSize: 18, fontWeight: "700" },
-  link: { color: "#2454d8", fontWeight: "700" },
-  note: { color: "#52607a" },
-  line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
-  step: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center", backgroundColor: "white", borderRadius: 10 },
-  camera: { height: 280, borderRadius: 16, overflow: "hidden" },
-  sheet: { marginTop: "auto", backgroundColor: "white", padding: 16, gap: 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  charge: { minHeight: 64, borderRadius: 16, backgroundColor: "#128a3e", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  initials: { color: "white", fontWeight: "700", fontSize: 16 },
+  productName: { fontWeight: "700", color: "#14213d", fontSize: 16 },
+  price: { fontSize: 16, color: "#14213d", fontVariant: ["tabular-nums"] },
+  total: { fontSize: 24, fontWeight: "700", color: "#14213d", fontVariant: ["tabular-nums"] },
+  note: { color: "#52607a", fontSize: 16 },
+  waiting: { paddingHorizontal: 16 },
+  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 48 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  step: { minWidth: 48, minHeight: 48, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: "white", borderRadius: 8 },
+  stepOn: { borderWidth: 2, borderColor: "#2454d8" },
+  camera: { height: 160, borderRadius: 16, overflow: "hidden", marginTop: 8 },
+  bannerError: { marginHorizontal: 16, marginBottom: 8, backgroundColor: "#fde8e8", borderRadius: 8, padding: 16 },
+  bannerInfo: { marginHorizontal: 16, marginBottom: 8, backgroundColor: "#e7f6ec", borderRadius: 8, padding: 16 },
+  bannerText: { color: "#14213d", fontSize: 16 },
+  sheetBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20, 33, 61, 0.32)" },
+  sheet: { backgroundColor: "white", padding: 16, gap: 8, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
 });
