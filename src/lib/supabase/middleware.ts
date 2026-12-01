@@ -13,9 +13,14 @@ const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
 async function shopOnlyRedirect(supabase: ReturnType<typeof createServerClient>, organizationId: string | null, pathname: string): Promise<string | null> {
   if (!organizationId) return null;
-  const { data, error } = await supabase.from("organizations").select("product").eq("id", organizationId).maybeSingle();
-  if (error || !isShopOnlyProduct(data?.product)) return null;
-  return shopOnlyDestination(pathname);
+  try {
+    const { data, error } = await supabase.from("organizations").select("product").eq("id", organizationId).maybeSingle();
+    if (error || !isShopOnlyProduct(data?.product)) return null;
+    return shopOnlyDestination(pathname);
+  } catch {
+    // A missing product column or an unreadable company row must not send ERP users away.
+    return null;
+  }
 }
 
 function redirectWithSession(

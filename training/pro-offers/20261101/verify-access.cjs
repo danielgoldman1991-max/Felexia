@@ -66,6 +66,18 @@ function database({ supplied = false, membership = false } = {}) {
         };
         return query;
       }
+      if (table === 'organizations') {
+        const query = {
+          select() { return query; }, eq() { return query; },
+          async maybeSingle() {
+            return {
+              data: scenario.productError ? null : { product: scenario.product ?? 'erp' },
+              error: scenario.productError ? { code: 'fixture_product_column' } : null,
+            };
+          },
+        };
+        return query;
+      }
       if (table !== 'organization_subscriptions' && !(membership && table === 'organization_members')) {
         return effect('db:' + table);
       }
@@ -284,6 +296,8 @@ async function middlewareCase(label, options, expected) {
 }
 async function middlewareCases() {
   await middlewareCase('Active PRO advanced GET', {}, { status: 200, passthrough: true });
+  await middlewareCase('Shop-only company leaves stock for the shop register', { product: 'shop' }, { status: 307, destination: '/shop/app' });
+  await middlewareCase('Missing product column keeps the ERP register', { productError: true }, { status: 200, passthrough: true });
   await middlewareCase('PRO alias advanced GET', { planCode: 'pro' }, { status: 200, passthrough: true });
   await middlewareCase('Expired PRO advanced consultation', { expired: true }, { status: 200, passthrough: true });
   await middlewareCase('Expired PRO advanced POST', { expired: true, method: 'POST' }, { status: 403, code: 'SUBSCRIPTION_WRITE_REQUIRED' });
