@@ -2,10 +2,11 @@
 
 import { useCallback, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { PRODUCT_CSV_TEMPLATE, bestSellers, buildShopRefund, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, refundLineSource, refundRemainingMilli, refundReturnedMilli, shopVatRate, stockValue, suggestEan13, t, ticketFullyRefunded, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, buildShopRefund, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, refundLineSource, refundRemainingMilli, refundReturnedMilli, shopSampleLabel, shopVatRate, stockValue, suggestEan13, t, ticketFullyRefunded, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
 import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCategory, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
+import { createShopOrganizationAction } from "@/lib/actions/create-shop-organization";
 import { readDiscounts, readModifiers, subscribeTillLocal, writeDiscounts, writeModifiers, writeTileColor, type ShopDiscountPreset, type ShopModifier } from "@/components/shop/till-local";
 import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
@@ -56,10 +57,10 @@ function ProductAttributeFields({ fields, variant = "", serial = "", lot = "" }:
   );
 }
 
-function Field({ label, name, defaultValue = "", required = false }: { label: string; name: string; defaultValue?: string; required?: boolean }) {
+function Field({ label, name, defaultValue = "", required = false, autoComplete = "off" }: { label: string; name: string; defaultValue?: string; required?: boolean; autoComplete?: string }) {
   const uid = useId();
   const id = `shop-${name}-${uid}`;
-  return <label className="block text-sm" htmlFor={id}>{label}{required ? " *" : ""}<input id={id} name={name} required={required} defaultValue={defaultValue} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3" /></label>;
+  return <label className="block text-sm" htmlFor={id}>{label}{required ? " *" : ""}<input id={id} name={name} autoComplete={autoComplete} required={required} defaultValue={defaultValue} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3" /></label>;
 }
 
 export function MigrationBanner({ missing }: { missing: boolean }) {
@@ -76,12 +77,12 @@ function CategoryFields({ categories, categoryId = "" }: { categories: { id: str
   return (
     <>
       <label className="text-sm" htmlFor={selectId}>{t(locale, "product.category")}
-        <select id={selectId} name="categoryId" defaultValue={categoryId} className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2">
+        <select id={selectId} name="categoryId" autoComplete="off" defaultValue={categoryId} className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2">
           <option value="">{t(locale, "product.categoryNone")}</option>
           {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
-      <label className="text-sm" htmlFor={nameId}>{t(locale, "product.categoryNew")}<input id={nameId} name="categoryName" className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3" /></label>
+      <label className="text-sm" htmlFor={nameId}>{t(locale, "product.categoryNew")}<input id={nameId} name="categoryName" autoComplete="off" className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3" /></label>
     </>
   );
 }
@@ -108,9 +109,9 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
       }}>
         <h2 className="font-semibold">{t(locale, "product.categories")}</h2>
         {categories.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyCategories")}</p> : null}
-        <ul className="space-y-2">{categories.map((category) => <li key={category.id} className="flex min-h-12 items-center justify-between gap-3"><span>{category.name}</span><input id={`shop-category-color-${category.id}`} name="color" type="color" defaultValue="#2454d8" aria-label={t(locale, "product.color")} className="h-12 w-16" onChange={(event) => writeTileColor(organizationId, category.id, event.target.value)} /></li>)}</ul>
-        <label className="block text-sm" htmlFor="shop-category-name">{t(locale, "product.name")}<input id="shop-category-name" name="name" required className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" /></label>
-        <label className="block text-sm" htmlFor="shop-category-color">{t(locale, "product.color")}<input id="shop-category-color" name="color" type="color" defaultValue="#2454d8" className="mt-1 h-12 w-full" /></label>
+        <ul className="space-y-2">{categories.map((category) => <li key={category.id} className="flex min-h-12 items-center justify-between gap-3"><span>{category.name}</span><input id={`shop-category-color-${category.id}`} name="color" type="color" autoComplete="off" defaultValue="#2454d8" aria-label={t(locale, "product.color")} className="h-12 w-16" onChange={(event) => writeTileColor(organizationId, category.id, event.target.value)} /></li>)}</ul>
+        <label className="block text-sm" htmlFor="shop-category-name">{t(locale, "product.name")}<input id="shop-category-name" name="name" autoComplete="off" required className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" /></label>
+        <label className="block text-sm" htmlFor="shop-category-color">{t(locale, "product.color")}<input id="shop-category-color" name="color" type="color" autoComplete="off" defaultValue="#2454d8" className="mt-1 h-12 w-full" /></label>
         <button className="h-12 rounded bg-[#2454d8] px-4 font-semibold text-white" type="submit">{t(locale, "product.save")}</button>
         {message ? <p role="status">{message}</p> : null}
       </form>
@@ -133,7 +134,7 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
     }}>
       <h2 className="font-semibold">{t(locale, tab === "discounts" ? "product.discounts" : "product.modifiers")}</h2>
       {rows.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, tab === "discounts" ? "list.emptyDiscounts" : "list.emptyModifiers")}</p> : null}
-      <ul className="space-y-2">{rows.map((row) => <li key={row.name} className="flex min-h-12 items-center justify-between"><span>{row.name}</span><button type="button" className="min-h-12 px-3 text-sm text-red-600" onClick={() => {
+      <ul className="space-y-2">{rows.map((row) => <li key={row.name} className="flex min-h-12 items-center justify-between"><span>{shopSampleLabel(locale, row.name)}</span><button type="button" className="min-h-12 px-3 text-sm text-red-600" onClick={() => {
         if (tab === "discounts") {
           const next = discounts.filter((item) => item.name !== row.name);
           writeDiscounts(organizationId, next);
@@ -142,8 +143,8 @@ function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId
           writeModifiers(organizationId, next);
         }
       }}>{t(locale, "sale.remove")}</button></li>)}</ul>
-      <input id="shop-extra-name" name="name" value={name} onChange={(event) => setName(event.target.value)} placeholder={t(locale, "product.name")} aria-label={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
-      <input id="shop-extra-value" name="value" value={extra} onChange={(event) => setExtra(event.target.value)} placeholder={tab === "discounts" ? "%" : "DH"} aria-label={tab === "discounts" ? "%" : "DH"} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+      <input id="shop-extra-name" name="name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} placeholder={t(locale, "product.name")} aria-label={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+      <input id="shop-extra-value" name="value" autoComplete="off" value={extra} onChange={(event) => setExtra(event.target.value)} placeholder={tab === "discounts" ? "%" : "DH"} aria-label={tab === "discounts" ? "%" : "DH"} className="h-12 w-full rounded border border-[var(--border)] px-3" />
       <button className="h-12 rounded bg-[#2454d8] px-4 font-semibold text-white" type="submit">{t(locale, "product.save")}</button>
     </form>
   );
@@ -289,10 +290,10 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.cost")} name="cost" />
           <Field label={t(locale, "product.barcode")} name="barcode" />
           <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />
-          <label className="text-sm" htmlFor="shop-product-unit">{t(locale, "product.soldBy")}<select id="shop-product-unit" name="unit" defaultValue={defaultUnit === "kg" || defaultUnit === "g" ? "kg" : "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">{t(locale, "product.byUnit")}</option><option value="kg">{t(locale, "product.byWeight")}</option></select></label>
-          <label className="text-sm" htmlFor="shop-product-color">{t(locale, "product.color")}<input id="shop-product-color" type="color" name="tileColor" defaultValue="#2454d8" className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)]" /></label>
-          <label className="text-sm" htmlFor="shop-product-tax">{t(locale, "product.tax")}<select id="shop-product-tax" name="tax" defaultValue={defaultTax} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
-          <label className="text-sm sm:col-span-2" htmlFor="shop-product-photo">{t(locale, "product.photo")}<input id="shop-product-photo" name="photo" type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /><span className="text-xs text-[var(--muted)]">{t(locale, "product.photoHint")}</span></label>
+          <label className="text-sm" htmlFor="shop-product-unit">{t(locale, "product.soldBy")}<select autoComplete="off" id="shop-product-unit" name="unit" defaultValue={defaultUnit === "kg" || defaultUnit === "g" ? "kg" : "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">{t(locale, "product.byUnit")}</option><option value="kg">{t(locale, "product.byWeight")}</option></select></label>
+          <label className="text-sm" htmlFor="shop-product-color">{t(locale, "product.color")}<input autoComplete="off" id="shop-product-color" type="color" name="tileColor" defaultValue="#2454d8" className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)]" /></label>
+          <label className="text-sm" htmlFor="shop-product-tax">{t(locale, "product.tax")}<select autoComplete="off" id="shop-product-tax" name="tax" defaultValue={defaultTax} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{shopSampleLabel(locale, rate.name)}</option>)}</select></label>
+          <label className="text-sm sm:col-span-2" htmlFor="shop-product-photo">{t(locale, "product.photo")}<input autoComplete="off" id="shop-product-photo" name="photo" type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /><span className="text-xs text-[var(--muted)]">{t(locale, "product.photoHint")}</span></label>
           <details className="sm:col-span-2">
             <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t(locale, "product.more")}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -314,7 +315,7 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
       {owner ? <div className="space-y-2 text-sm">
         <p>{t(locale, "import.example")}</p>
         <a className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href={`data:text/csv;charset=utf-8,${encodeURIComponent(PRODUCT_CSV_TEMPLATE)}`} download="felexia-produits.csv">{t(locale, "import.template")}</a>
-        <label className="block" htmlFor="shop-product-import">{t(locale, "product.import")}<input id="shop-product-import" name="import" type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={(event) => {
+        <label className="block" htmlFor="shop-product-import">{t(locale, "product.import")}<input autoComplete="off" id="shop-product-import" name="import" type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={(event) => {
           const file = event.target.files?.[0];
           event.currentTarget.value = "";
           if (!file) return;
@@ -388,14 +389,14 @@ export function ProductTable({ products, categories = [], organizationId, prices
                 setEditing(null);
                 setPhoto(null);
               }}>
-                <input id={`shop-edit-variant-${product.productId}`} type="hidden" name="variantId" value={product.variantId ?? ""} />
+                <input autoComplete="off" id={`shop-edit-variant-${product.productId}`} type="hidden" name="variantId" value={product.variantId ?? ""} />
                 <Field label={t(locale, "product.name")} name="name" defaultValue={product.name} />
                 <CategoryFields categories={categories} categoryId={product.categoryId ?? ""} />
                 <Field label={t(locale, "product.price")} name="price" required defaultValue={((prices[product.productId] ?? product.priceCentimes) / 100).toFixed(2)} />
                 <Field label={t(locale, "product.stock")} name="stockTarget" defaultValue={((stocks[product.productId] ?? product.stockMilli) / 1000).toString()} />
                 <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
-                <label className="text-sm" htmlFor={`shop-edit-unit-${product.productId}`}>{t(locale, "product.unit")}<select id={`shop-edit-unit-${product.productId}`} name="unit" defaultValue={product.soldByWeight ? "kg" : product.unit ?? "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
-                {showPresetField(fields, "barcode") ? <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} /> : <input id={`shop-edit-barcode-${product.productId}`} type="hidden" name="barcode" value={product.barcode ?? ""} />}
+                <label className="text-sm" htmlFor={`shop-edit-unit-${product.productId}`}>{t(locale, "product.unit")}<select autoComplete="off" id={`shop-edit-unit-${product.productId}`} name="unit" defaultValue={product.soldByWeight ? "kg" : product.unit ?? "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">{t(locale, "product.byUnit")}</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
+                {showPresetField(fields, "barcode") ? <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} /> : <input autoComplete="off" id={`shop-edit-barcode-${product.productId}`} type="hidden" name="barcode" value={product.barcode ?? ""} />}
                 {showPresetField(fields, "pack") ? <Field label={t(locale, "product.pack")} name="packBarcode" defaultValue={product.packBarcode ?? ""} /> : null}
                 {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packQty")} name="packQty" defaultValue={product.packQuantity ? String(product.packQuantity) : ""} /> : null}
                 {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packPrice")} name="packPrice" defaultValue={product.packPriceCentimes ? (product.packPriceCentimes / 100).toFixed(2) : ""} /> : null}
@@ -403,8 +404,8 @@ export function ProductTable({ products, categories = [], organizationId, prices
                 {showPresetField(fields, "wholesale") ? <Field label={t(locale, "product.semi")} name="semi" defaultValue={product.semiWholesaleCentimes ? (product.semiWholesaleCentimes / 100).toFixed(2) : ""} /> : null}
                 <ProductAttributeFields fields={fields} variant={product.shopVariant ?? ""} serial={product.shopSerial ?? ""} lot={product.shopLot ?? ""} />
                 {showPresetField(fields, "barcode") ? <button type="button" className="h-11 self-end rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement && !input.value) input.value = suggestEan13(product.productId); }}>{t(locale, "product.ean")}</button> : null}
-                <label className="text-sm" htmlFor={`shop-edit-tax-${product.productId}`}>{t(locale, "product.tax")}<select id={`shop-edit-tax-${product.productId}`} name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
-                <label className="text-sm" htmlFor={`shop-edit-photo-${product.productId}`}>{t(locale, "product.photo")}<input id={`shop-edit-photo-${product.productId}`} name="photo" type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
+                <label className="text-sm" htmlFor={`shop-edit-tax-${product.productId}`}>{t(locale, "product.tax")}<select autoComplete="off" id={`shop-edit-tax-${product.productId}`} name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{shopSampleLabel(locale, rate.name)}</option>)}</select></label>
+                <label className="text-sm" htmlFor={`shop-edit-photo-${product.productId}`}>{t(locale, "product.photo")}<input autoComplete="off" id={`shop-edit-photo-${product.productId}`} name="photo" type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
                 <button className="h-11 rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "product.save")}</button>
               </form>
             ) : null}
@@ -433,7 +434,7 @@ export function StockScreen({ data }: { data: ShopScreenData }) {
           setMessage(result.ok ? t(locale, "stock.receive") : (result.error ?? ""));
         }}>
           <h2 className="font-semibold">{t(locale, "stock.receive")}</h2>
-          <select id="shop-stock-product" name="product" aria-label={t(locale, "stock.receive")} className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={productId} onChange={(event) => setProductId(event.target.value)}>
+          <select autoComplete="off" id="shop-stock-product" name="product" aria-label={t(locale, "stock.receive")} className="h-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={productId} onChange={(event) => setProductId(event.target.value)}>
             {data.products.map((product) => <option key={product.key} value={product.productId}>{product.name}</option>)}
           </select>
           <Field label={t(locale, "sale.qty")} name="qty" />
@@ -461,10 +462,10 @@ export function CustomerScreen({ customers, missing }: { customers: DeskCustomer
         const result = await createShopCustomer(formData);
         setMessage(result.ok ? t(locale, "customer.save") : (result.error ?? ""));
       }}>
-        <Field label={t(locale, "customer.name")} name="name" />
-        <Field label={t(locale, "customer.phone")} name="phone" />
-        <Field label={t(locale, "customer.ice")} name="ice" />
-        <Field label={t(locale, "customer.limit")} name="limit" defaultValue="0" />
+        <Field label={t(locale, "customer.name")} name="name" autoComplete="name" />
+        <Field label={t(locale, "customer.phone")} name="phone" autoComplete="tel" />
+        <Field label={t(locale, "customer.ice")} name="ice" autoComplete="off" />
+        <Field label={t(locale, "customer.limit")} name="limit" autoComplete="off" />
         <p className="text-xs text-[var(--muted)] sm:col-span-2">{t(locale, "customer.limitHint")}</p>
         <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "customer.save")}</button>
       </form>
@@ -483,8 +484,8 @@ export function CustomerScreen({ customers, missing }: { customers: DeskCustomer
                   const result = await collectShopCredit(customer.id, String(formData.get("amount") ?? ""), String(formData.get("method") ?? "cash"));
                   setMessage(result.ok ? t(locale, "customer.collect") : (result.error ?? ""));
                 }}>
-                  <input id={`shop-credit-amount-${customer.id}`} name="amount" placeholder="0,00" aria-label={t(locale, "customer.collect")} className="h-10 w-24 rounded border border-[var(--border)] px-2" />
-                  <select id={`shop-credit-method-${customer.id}`} name="method" aria-label={t(locale, "sale.cash")} className="h-10 rounded border border-[var(--border)] px-2"><option value="cash">{t(locale, "sale.cash")}</option><option value="card">{t(locale, "sale.card")}</option><option value="transfer">{t(locale, "sale.transfer")}</option></select>
+                  <input autoComplete="off" id={`shop-credit-amount-${customer.id}`} name="amount" placeholder="0,00" aria-label={t(locale, "customer.collect")} className="h-10 w-24 rounded border border-[var(--border)] px-2" />
+                  <select autoComplete="off" id={`shop-credit-method-${customer.id}`} name="method" aria-label={t(locale, "sale.cash")} className="h-10 rounded border border-[var(--border)] px-2"><option value="cash">{t(locale, "sale.cash")}</option><option value="card">{t(locale, "sale.card")}</option><option value="transfer">{t(locale, "sale.transfer")}</option></select>
                   <button className="h-10 rounded bg-[var(--primary)] px-3 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "customer.collect")}</button>
                 </form>
               </div>
@@ -609,7 +610,7 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
       {summary ? null : (
         <>
           <Field label={t(locale, "close.counted")} name="counted" />
-          <Field label={locale === "ar" ? "ملاحظة" : "Note"} name="notes" />
+          <Field label={t(locale, "close.note")} name="notes" />
           <Field label={t(locale, "lock.pin")} name="managerPin" />
           <button className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "close.submit")}</button>
         </>
@@ -667,13 +668,13 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
     }}>
       <h2 className="font-semibold">{t(locale, "settings.identity")}</h2>
       <p className="text-sm text-[var(--muted)]">{t(locale, "settings.identityHint")}</p>
-      <label className="block text-sm" htmlFor="shop-identity-name">{t(locale, "settings.name")}<input id="shop-identity-name" name="legalName" required value={identity.legalName} onChange={(event) => setIdentity({ ...identity, legalName: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-address">{t(locale, "settings.address")}<input id="shop-identity-address" name="address" value={identity.address} onChange={(event) => setIdentity({ ...identity, address: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-city">{t(locale, "settings.city")}<input id="shop-identity-city" name="city" value={identity.city} onChange={(event) => setIdentity({ ...identity, city: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-ice">ICE<input id="shop-identity-ice" name="ice" inputMode="numeric" value={identity.ice} onChange={(event) => setIdentity({ ...identity, ice: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-if">{t(locale, "settings.if")}<input id="shop-identity-if" name="ifNumber" value={identity.ifNumber} onChange={(event) => setIdentity({ ...identity, ifNumber: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-rc">{t(locale, "settings.rc")}<input id="shop-identity-rc" name="rc" value={identity.rc} onChange={(event) => setIdentity({ ...identity, rc: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
-      <label className="block text-sm" htmlFor="shop-identity-tp">{t(locale, "settings.tp")}<input id="shop-identity-tp" name="tp" value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-name">{t(locale, "settings.name")}<input autoComplete="organization" id="shop-identity-name" name="legalName" required value={identity.legalName} onChange={(event) => setIdentity({ ...identity, legalName: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-address">{t(locale, "settings.address")}<input autoComplete="street-address" id="shop-identity-address" name="address" value={identity.address} onChange={(event) => setIdentity({ ...identity, address: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-city">{t(locale, "settings.city")}<input autoComplete="address-level2" id="shop-identity-city" name="city" value={identity.city} onChange={(event) => setIdentity({ ...identity, city: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-ice">ICE<input autoComplete="off" id="shop-identity-ice" name="ice" inputMode="numeric" value={identity.ice} onChange={(event) => setIdentity({ ...identity, ice: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-if">{t(locale, "settings.if")}<input autoComplete="off" id="shop-identity-if" name="ifNumber" value={identity.ifNumber} onChange={(event) => setIdentity({ ...identity, ifNumber: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-rc">{t(locale, "settings.rc")}<input autoComplete="off" id="shop-identity-rc" name="rc" value={identity.rc} onChange={(event) => setIdentity({ ...identity, rc: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
+      <label className="block text-sm" htmlFor="shop-identity-tp">{t(locale, "settings.tp")}<input autoComplete="off" id="shop-identity-tp" name="tp" value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
       {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
     </form>
     {owner ? <ShopPresetPicker current={data.businessType} storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
@@ -701,8 +702,8 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <Notice text={staffMessage} tone={staffTone} />
       <p className="text-sm font-semibold">{t(locale, "staff.list")}</p>
       {staff.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyStaff")}</p> : <ul className="text-sm">{staff.map((person) => <li key={person.id}>{person.name} · {person.role}</li>)}</ul>}
-      <input id="shop-staff-name" name="name" required placeholder={t(locale, "product.name")} aria-label={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
-      <select id="shop-staff-role" name="role" aria-label={t(locale, "staff.list")} className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">Caissier</option><option value="server">Serveur</option><option value="manager">Gérant</option></select>
+      <input autoComplete="name" id="shop-staff-name" name="name" required placeholder={t(locale, "product.name")} aria-label={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
+      <select autoComplete="off" id="shop-staff-role" name="role" aria-label={t(locale, "staff.list")} className="h-12 w-full rounded border border-[var(--border)] px-2"><option value="cashier">{t(locale, "staff.cashier")}</option><option value="server">{t(locale, "staff.server")}</option><option value="manager">{t(locale, "staff.manager")}</option></select>
       <input id="shop-staff-pin" name="pin" required inputMode="numeric" autoComplete="off" placeholder="0000" aria-label={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-2" />
       <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={staffPending}>{staffPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button>
     </form> : null}
@@ -713,13 +714,13 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       setMessage(result.ok ? t(locale, "settings.saved") : (result.error ?? ""));
     }}>
       <MigrationBanner missing={data.missing} />
-      <label className="block text-sm" htmlFor="shop-ticket-width">{t(locale, "settings.width")}<select id="shop-ticket-width" name="width" className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--card)] px-2" value={width} onChange={(event) => setWidth(event.target.value === "58" ? 58 : 80)}><option value={80}>80 mm</option><option value={58}>58 mm</option></select></label>
-      <label className="flex items-center gap-2 text-sm" htmlFor="shop-prices-include"><input id="shop-prices-include" name="pricesIncludeTax" type="checkbox" checked={include} onChange={(event) => setInclude(event.target.checked)} />{t(locale, "settings.include")}</label>
+      <label className="block text-sm" htmlFor="shop-ticket-width">{t(locale, "settings.width")}<select autoComplete="off" id="shop-ticket-width" name="width" className="mt-1 h-11 w-full rounded border border-[var(--border)] bg-[var(--card)] px-2" value={width} onChange={(event) => setWidth(event.target.value === "58" ? 58 : 80)}><option value={80}>80 mm</option><option value={58}>58 mm</option></select></label>
+      <label className="flex items-center gap-2 text-sm" htmlFor="shop-prices-include"><input autoComplete="off" id="shop-prices-include" name="pricesIncludeTax" type="checkbox" checked={include} onChange={(event) => setInclude(event.target.checked)} />{t(locale, "settings.include")}</label>
       <h2 className="font-semibold">{t(locale, "settings.tax")}</h2>
       {rates.map((rate, index) => (
         <div key={`${rate.name}-${index}`} className="flex gap-2">
-          <input id={`shop-rate-name-${index}`} name="rateName" aria-label={t(locale, "settings.tax")} className="h-11 flex-1 rounded border border-[var(--border)] px-2" value={rate.name} onChange={(event) => setRates((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item))} />
-          <input id={`shop-rate-value-${index}`} name="rate" aria-label={t(locale, "product.tax")} className="h-11 w-24 rounded border border-[var(--border)] px-2" value={String(rate.rate)} onChange={(event) => setRates((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, rate: Number(event.target.value.replace(",", ".")) || 0 } : item))} />
+          <input autoComplete="off" id={`shop-rate-name-${index}`} name="rateName" aria-label={t(locale, "settings.tax")} className="h-11 flex-1 rounded border border-[var(--border)] px-2" value={rate.name} onChange={(event) => setRates((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item))} />
+          <input autoComplete="off" id={`shop-rate-value-${index}`} name="rate" aria-label={t(locale, "product.tax")} className="h-11 w-24 rounded border border-[var(--border)] px-2" value={String(rate.rate)} onChange={(event) => setRates((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, rate: Number(event.target.value.replace(",", ".")) || 0 } : item))} />
         </div>
       ))}
       <button type="button" className="text-sm font-semibold text-[var(--primary)]" onClick={() => setRates([{ name: "20 %", rate: 20 }, { name: "10 %", rate: 10 }, { name: "Exonéré", rate: 0 }])}>{t(locale, "settings.addRates")}</button>
@@ -774,7 +775,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
   return (
     <div className="space-y-3">
       <MigrationBanner missing={missing} />
-      <input id="shop-ticket-search" name="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} aria-label={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
+      <input autoComplete="off" id="shop-ticket-search" name="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} aria-label={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
       {message && !refund ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
       {rows.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "list.emptyTickets")}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
@@ -841,7 +842,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
               return (
                 <li key={`${line.description}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                   <span className="font-medium">{line.description}<span className="block text-xs text-[var(--muted)]">{t(locale, "receipt.left")} {left / 1000}{line.unit ? ` ${line.unit}` : ""} · {line.taxRate} %</span></span>
-                  <label className="text-sm" htmlFor={`shop-refund-qty-${index}`}>{t(locale, "receipt.qty")}<input id={`shop-refund-qty-${index}`} name="qty" inputMode="decimal" className="mt-1 h-12 w-28 rounded border border-[var(--border)] px-3" value={String(shown)} onChange={(event) => {
+                  <label className="text-sm" htmlFor={`shop-refund-qty-${index}`}>{t(locale, "receipt.qty")}<input autoComplete="off" id={`shop-refund-qty-${index}`} name="qty" inputMode="decimal" className="mt-1 h-12 w-28 rounded border border-[var(--border)] px-3" value={String(shown)} onChange={(event) => {
                     const nextMilli = Math.round((Number(event.target.value.replace(",", ".")) || 0) * 1000);
                     setQuantities((current) => current.map((quantity, item) => item === index ? Math.min(Math.max(0, nextMilli), left) : quantity));
                   }} /></label>
@@ -866,5 +867,28 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function ShopOnboardingForm() {
+  const locale = useShopLocale();
+  return (
+    <form action={createShopOrganizationAction} className="mx-auto max-w-md space-y-4 rounded-2xl border border-[#d6dbe8] bg-white p-6">
+      <h1 className="text-2xl font-semibold">{t(locale, "shop.storeTitle")}</h1>
+      <label className="block text-sm font-semibold" htmlFor="shop-onboarding-name">{t(locale, "shop.storeLabel")}
+        <input id="shop-onboarding-name" name="name" autoComplete="organization" required minLength={2} className="mt-2 h-12 w-full rounded-xl border border-[#d6dbe8] px-3 text-base font-normal" />
+      </label>
+      <button type="submit" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#2454d8] text-base font-semibold text-white">{t(locale, "shop.continue")}</button>
+    </form>
+  );
+}
+
+export function ShopSubscriptionCopy() {
+  const locale = useShopLocale();
+  return (
+    <section className="mx-auto max-w-xl space-y-3 rounded-2xl border border-[#d6dbe8] bg-white p-6">
+      <h1 className="text-2xl font-semibold">{t(locale, "billing.title")}</h1>
+      <p className="text-base leading-7 text-[#3d4b66]">{t(locale, "billing.body")}</p>
+    </section>
   );
 }
