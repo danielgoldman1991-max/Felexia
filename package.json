@@ -16,7 +16,7 @@
     "test:light-launch": "tsx scripts/verify-light-launch.ts && tsx scripts/verify-annual-offer.ts && tsx scripts/verify-ice-format.ts && tsx scripts/verify-trial-banner.ts",
     "test:shop": "tsx scripts/verify-shop.ts && tsx scripts/verify-shop-presets.ts",
     "test:shop-mobile": "tsx packages/shop-core/src/checkout.test.ts",
-    "typecheck:mobile": "tsc --noEmit -p apps/mobile/tsconfig.json",
+    "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
     "test:e-invoicing": "tsx training/e-invoicing/20261031/verify-domain.ts && node training/e-invoicing/20261031/verify-ui.cjs && node training/e-invoicing/20261031/verify-server-guards.cjs && node training/e-invoicing/20261031/verify-operations-access.cjs",
     "test:e2e:pro": "playwright test --config=playwright.config.ts",
     "audit:data-integrity": "tsx scripts/audit-data-integrity.ts",

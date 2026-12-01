@@ -452,7 +452,7 @@ function Register() {
               <Pressable accessibilityRole="button" onPress={() => void loadMore()} style={styles.secondary}>
                 <Text style={styles.link}>{t(locale, "catalog.more")}</Text>
               </Pressable>
-            ) : null}
+            ) : undefined}
             numColumns={2}
             onEndReached={() => { void loadMore(); }}
             onEndReachedThreshold={0.4}
