@@ -56,6 +56,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/preparer-facture-electronique-pme",
   "/blog/delais-paiement-maroc-loi-69-21",
   "/blog/logiciel-gestion-comptable-erp-pme-maroc",
+  "/blog/migrer-excel-logiciel-gestion",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
