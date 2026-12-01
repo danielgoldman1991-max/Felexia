@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   barcodesMatch,
   dropOfflineSale,
@@ -42,12 +42,19 @@ import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib
 import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { setShopTillCart } from "@/components/shop/shop-deployment";
 import { useShopLocale } from "@/components/shop/shop-chrome";
-import { Check, ChefHat, Minus, Pause, Plus, Receipt, Trash2, Users, Wine } from "lucide-react";
+import { cashSuggestions, readFavorites, readModifiers, readParked, subscribeTillLocal, writeFavorites, writeParked } from "@/components/shop/till-local";
+import { Check, ChefHat, Minus, Plus, ScanBarcode, Search, Star, Trash2, Users, Wine } from "lucide-react";
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
 import "@/styles/shop-till.css";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
 
 type CartLine = ShopLineDraft;
+function subscribeReady() {
+  return () => undefined;
+}
+const NO_FAVORITES: string[] = [];
+const NO_MODIFIERS: { name: string; cents: number }[] = [];
+const NO_PARKED: ReturnType<typeof readParked> = [];
 
 function queueKey(organizationId: string) {
   return `felexia-shop-queue:${organizationId}`;
@@ -82,6 +89,7 @@ export function SaleDesk({
   hasManager = false,
   features = null,
   profile = null,
+  onSaveTab,
 }: {
   organizationId: string;
   products: DeskProduct[];
@@ -102,6 +110,7 @@ export function SaleDesk({
   hasManager?: boolean;
   features?: ShopTillFeatures | null;
   profile?: ShopPresetProfile | null;
+  onSaveTab?: (name: string, lines: ShopLineDraft[]) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const locale = useShopLocale();
   const till = features ?? shopTillFeatures(profile ?? null);
@@ -129,7 +138,6 @@ export function SaleDesk({
   const [tip, setTip] = useState("");
   const [service, setService] = useState("");
   const [persons, setPersons] = useState("1");
-  const [weightText, setWeightText] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<"kitchen" | "bar" | null>(null);
   const sendingRef = useRef(false);
   const [catalog, setCatalog] = useState(products);
@@ -140,6 +148,24 @@ export function SaleDesk({
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
   const [draftTax, setDraftTax] = useState(rates[0]?.rate ?? 20);
+  const [phase, setPhase] = useState<"sell" | "pay" | "change">("sell");
+  const [changeDue, setChangeDue] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const favorites = useSyncExternalStore(subscribeTillLocal, () => readFavorites(organizationId), () => NO_FAVORITES);
+  const modifiers = useSyncExternalStore(subscribeTillLocal, () => readModifiers(organizationId), () => NO_MODIFIERS);
+  const parked = useSyncExternalStore(subscribeTillLocal, () => readParked(organizationId), () => NO_PARKED);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [openList, setOpenList] = useState(false);
+  const [parkName, setParkName] = useState("");
+  const [variantChoices, setVariantChoices] = useState<DeskProduct[] | null>(null);
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  const [undoLine, setUndoLine] = useState<CartLine | null>(null);
+  const [qtyPad, setQtyPad] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
+  const [swipe, setSwipe] = useState<{ key: string; x: number; start: number } | null>(null);
   const checkoutRef = useRef(onCheckout);
   useEffect(() => {
     checkoutRef.current = onCheckout;
@@ -162,8 +188,77 @@ export function SaleDesk({
   const bill = useMemo(() => extras.length ? priceTicket([...lines, ...extras], { pricesIncludeTax, ticketDiscountRate: ticketRate }) : priced, [extras, lines, pricesIncludeTax, ticketRate, priced]);
   const covers = Math.max(1, Math.round(Number(persons.replace(",", ".")) || 1));
   const categories = sortShopCategories([...new Set(catalog.map((product) => product.category).filter((name): name is string => Boolean(name)))], businessType);
-  const visible = filterShopTiles(catalog, category, query).slice(0, 80);
+  const visible = filterShopTiles(category === "favoris" ? catalog.filter((product) => favorites.includes(product.productId)) : catalog, category === "favoris" ? "" : category, query).slice(0, 80);
+  const groups = [...visible.reduce((map, product) => {
+    const list = map.get(product.productId) ?? [];
+    list.push(product);
+    map.set(product.productId, list);
+    return map;
+  }, new Map<string, DeskProduct[]>()).values()];
+  function openGroup(group: DeskProduct[]) {
+    const first = group[0];
+    if (!first) return;
+    setFlashKey(first.key);
+    if (group.length > 1) {
+      setVariantChoices(group);
+      return;
+    }
+    chooseProduct(first);
+  }
+  function parkTicket() {
+    const name = parkName.trim() || table?.name || "";
+    if (!name || lines.length === 0) {
+      setMessage(t(locale, "sale.ticketName"));
+      return;
+    }
+    const next = [{ id: crypto.randomUUID(), name, lines, customerId, discount }, ...parked].slice(0, 30);
+    writeParked(organizationId, next);
+    setSaveOpen(false);
+    setParkName("");
+    if (onSaveTab && table) void onSaveTab(name, lines);
+    setLines([]);
+    setMessage(t(locale, "sale.held"));
+  }
+  function removeLine(key: string) {
+    setUndoLine(lines.find((line) => line.key === key) ?? null);
+    setLines((current) => current.filter((line) => line.key !== key));
+    setEditKey(null);
+    setMessage(t(locale, "sale.removed"));
+  }
+  const editing = lines.find((line) => line.key === editKey) ?? null;
 
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const typing = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"));
+      if (event.key === "F2") {
+        event.preventDefault();
+        setSearchOpen(true);
+        window.setTimeout(() => searchRef.current?.focus(), 0);
+        return;
+      }
+      if (event.key === "Escape") {
+        setPhase("sell");
+        setCartOpen(false);
+        setEditKey(null);
+        setSaveOpen(false);
+        setOpenList(false);
+        setVariantChoices(null);
+        setWeightPrompt(null);
+        setPackPrompt(null);
+        setUnknownCode(null);
+        setScanOpen(false);
+        return;
+      }
+      if (event.key === "Enter" && !typing && phase === "sell" && lines.length > 0) {
+        event.preventDefault();
+        setCartOpen(false);
+        setPhase("pay");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, lines.length]);
   useEffect(() => {
     const flush = async () => {
       let queue = readQueue(organizationId);
@@ -205,6 +300,7 @@ export function SaleDesk({
   }
 
   function addProduct(product: DeskProduct, quantityMilli = 1000, unitPrice = priceOf(product), extra: Partial<CartLine> = {}) {
+    setFlashKey(product.key);
     const step = extra.quantityMilli ?? (product.soldByWeight ? quantityMilli : quantityMilli);
     setLines((current) => {
       const existing = current.find((line) => line.productId === product.productId && line.variantId === product.variantId && line.direction === "out" && line.unitPriceCentimes === unitPrice && line.unit === (extra.unit ?? (product.soldByWeight ? "kg" : product.unit)));
@@ -408,7 +504,7 @@ export function SaleDesk({
           return;
         }
         const known = ["sale.stock", "sale.needCustomer", "sale.short", "sale.over", "common.migration", "lock.invalid"].includes(code);
-        setMessage(known ? t(locale, code as "sale.stock") : code);
+        setMessage(known ? t(locale, code as "sale.stock") : t(locale, "sale.failed"));
         return;
       }
       setManagerPrompt(null);
@@ -427,9 +523,12 @@ export function SaleDesk({
       setService("");
       setPersons("1");
       setDiscount("0");
-      setWeightText({});
       setCartOpen(false);
       setReceiptHref(status === "paid" && result.ticketId ? `/boutique/impression/${result.ticketId}/ticket?auto=1` : null);
+      if (status === "paid") {
+        setChangeDue(result.changeCentimes ?? 0);
+        setPhase("change");
+      }
       setMessage(result.warning || t(locale, status === "held" ? "sale.held" : status === "quoted" ? "sale.quoted" : "sale.paid"));
     } catch {
       const queued = mergeOfflineQueue(readQueue(organizationId), { clientKey: payload.clientKey, payload, createdAt: new Date().toISOString() });
@@ -441,7 +540,6 @@ export function SaleDesk({
       setService("");
       setPersons("1");
       setDiscount("0");
-      setWeightText({});
       setMessage(t(locale, "sale.offline"));
     } finally {
       setSaving(false);
@@ -449,6 +547,7 @@ export function SaleDesk({
   }
 
   const due = Math.abs(bill.totalCentimes);
+  const quickCash = cashSuggestions(due);
   async function sendCourse(destination: "kitchen" | "bar") {
     if (!onSend || sendingRef.current) return;
     sendingRef.current = true;
@@ -465,137 +564,223 @@ export function SaleDesk({
   const paid = payments.reduce((sum, payment) => sum + (payments.length === 1 ? tenderOrTotal(payment.amount, due) : (parseMad(payment.amount) ?? 0)), 0);
 
   return (
-    <div className="shop-desk grid min-w-0 max-w-full gap-4 overflow-x-hidden">
+    <div className="shop-desk min-w-0 max-w-full overflow-x-hidden">
       <section className="min-w-0 space-y-3">
         <SessionLine session={session} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 text-sm">{cashier ? `${t(locale, "doc.seller")} ${cashier.name}` : null}</p>
-          <span className="flex flex-wrap gap-2">{till.floor ? <Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/salle">{t(locale, "floor.link")}</Link> : null}{till.kitchen ? <Link className="min-h-12 content-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" href="/boutique/cuisine">{t(locale, "kitchen.link")}</Link> : null}<button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button></span>
+        <div className="flex items-center gap-2">
+          <div className="shop-cats min-w-0 flex-1" role="toolbar" aria-label={t(locale, "product.category")}>
+            <button type="button" data-category="" aria-pressed={category === ""} className={`inline-flex items-center rounded-full px-4 text-sm font-semibold ${category === "" ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory("")}>{t(locale, "sale.allItems")}</button>
+            <button type="button" data-category="favoris" aria-pressed={category === "favoris"} className={`inline-flex items-center rounded-full px-4 text-sm font-semibold ${category === "favoris" ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory("favoris")}>{t(locale, "sale.favorites")}</button>
+            {categories.map((name) => {
+              const active = shopCategoryKey(category) === shopCategoryKey(name);
+              const icon = shopCategoryIcon(profile ?? null, name);
+              return <button key={name} type="button" data-category={name} aria-pressed={active} className={`inline-flex items-center gap-1 rounded-full px-4 text-sm font-semibold ${active ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory(name)}>{icon ? <span aria-hidden="true">{icon}</span> : null}{name}</button>;
+            })}
+          </div>
+          <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "sale.search")} aria-pressed={searchOpen} onClick={() => setSearchOpen((value) => !value)}><Search className="h-5 w-5" aria-hidden="true" /></button>
+          {till.barcode ? <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "sale.barcode")} aria-pressed={scanOpen} onClick={() => setScanOpen((value) => !value)}><ScanBarcode className="h-5 w-5" aria-hidden="true" /></button> : null}
         </div>
+        {searchOpen ? <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" /> : null}
+        {scanOpen && till.barcode ? <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} /> : null}
         {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { const key = result.error ?? ""; const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : ""; setMessage(key.startsWith("lock.") ? `${t(locale, key.split(":")[0] as "lock.invalid")}${lockedMinutes ? ` ${lockedMinutes} min` : ""}` : key); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); setMessage(null); }}>
           <p className="font-semibold">{message || t(locale, "lock.title")}</p>
           <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
-          <button type="submit" className="min-h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">{t(locale, "lock.open")}</button>
+          <button type="submit" className="min-h-12 rounded bg-[#2454d8] px-4 text-sm font-semibold text-white">{t(locale, "lock.open")}</button>
         </form> : null}
-        <p className="text-sm">
-          <span className="font-semibold">{seller.name}</span>
-          {seller.ice ? ` · ICE ${seller.ice}` : ""}
-          {seller.address ? ` · ${seller.address}` : ""}
-          {settingsHref ? <> · <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}
-        </p>
-        {till.barcode ? <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} /> : null}
-        {message ? <p className="text-sm font-semibold" role="status">{message} {receiptHref ? <Link className="text-[var(--primary)]" href={receiptHref}>{t(locale, "sale.print")}</Link> : null} {receiptHref ? <a className="ms-2 text-[var(--primary)]" href={`https://wa.me/?text=${encodeURIComponent(`${message}\n${typeof window === "undefined" ? "" : window.location.origin}${receiptHref}`)}`} target="_blank" rel="noreferrer">{t(locale, "sale.share")}</a> : null}</p> : null}
-        <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" />
-        {till.wholesale ? <div className="flex gap-2">{(["detail", "semi", "wholesale"] as const).map((item) => <button key={item} type="button" className={`min-h-12 rounded-full px-4 text-sm font-semibold ${level === item ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}`} onClick={() => setLevel(item)}>{item === "detail" ? t(locale, "sale.level") : item === "semi" ? t(locale, "product.semi") : t(locale, "product.wholesale")}</button>)}</div> : null}
-        {categories.length > 0 ? <div className="flex max-w-full flex-wrap gap-2" role="toolbar" aria-label={t(locale, "product.category")}>
-          <button type="button" data-category="" aria-pressed={category === ""} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${category === "" ? "bg-[var(--primary)] text-[var(--primary-foreground)] ring-2 ring-[var(--primary)]" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory("")}>{t(locale, "sale.all")}</button>
-          {categories.map((name) => {
-            const active = shopCategoryKey(category) === shopCategoryKey(name);
-            const icon = shopCategoryIcon(profile ?? null, name);
-            return <button key={name} type="button" data-category={name} aria-pressed={active} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-[var(--primary)] text-[var(--primary-foreground)] ring-2 ring-[var(--primary)]" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCategory(name)}>{icon ? <span aria-hidden="true">{icon}</span> : null}{name}</button>;
-          })}
-        </div> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button>
+          {till.wholesale ? (["detail", "semi", "wholesale"] as const).map((item) => <button key={item} type="button" className={`min-h-12 rounded-full px-4 text-sm font-semibold ${level === item ? "bg-[#2454d8] text-white" : "border border-[var(--border)]"}`} onClick={() => setLevel(item)}>{item === "detail" ? t(locale, "sale.level") : item === "semi" ? t(locale, "product.semi") : t(locale, "product.wholesale")}</button>) : null}
+          {cashier ? <p className="text-sm">{t(locale, "doc.seller")} {cashier.name}</p> : null}
+          <p className="text-sm"><span className="font-semibold">{seller.name}</span>{settingsHref ? <> · <Link className="inline-flex min-h-12 items-center font-semibold text-[#2454d8]" href={settingsHref}>{t(locale, "sale.company")}</Link></> : null}</p>
+        </div>
         {guide && !(guide.hasProduct && guide.hasPreset && guide.hasStaff && guide.hasSale) ? <ol className="grid gap-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3 sm:grid-cols-2 xl:grid-cols-4">
           <li className="text-sm font-semibold sm:col-span-2 xl:col-span-4">{t(locale, "guide.title")}</li>
           {([["guide.product", guide.hasProduct, "/boutique/produits"], ["guide.preset", guide.hasPreset, "/boutique/parametres"], ["guide.pin", guide.hasStaff, "/boutique/parametres"], ["guide.sale", guide.hasSale, "/boutique"]] as const).map(([key, done, href]) => (
-            <li key={key}><Link href={href} className={`inline-flex min-h-11 items-center gap-2 ${done ? "text-[var(--muted)] line-through" : "font-semibold"}`}>{done ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="h-4 w-4 rounded-full border border-[var(--border)]" /> }{t(locale, key)}</Link></li>
+            <li key={key}><Link href={href} className={`inline-flex min-h-12 items-center gap-2 ${done ? "text-[var(--muted)] line-through" : "font-semibold"}`}>{done ? <Check className="h-4 w-4" aria-hidden="true" /> : <span className="h-4 w-4 rounded-full border border-[var(--border)]" /> }{t(locale, key)}</Link></li>
           ))}
         </ol> : null}
-        {table ? <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-3">
-          <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-md)] bg-emerald-600 px-4 text-sm font-semibold text-white" onClick={() => setCartOpen(true)}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button>
-          <label className="text-sm">{t(locale, "sale.persons")}<input inputMode="numeric" value={persons} onChange={(event) => setPersons(event.target.value)} className="ms-2 h-12 w-20 rounded border border-[var(--border)] px-2" /></label>
-          <p className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p>
-          {onSend ? <><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === "kitchen"} onClick={() => void sendCourse("kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />{sending === "kitchen" ? t(locale, "floor.sending") : "Cuisine"}</button><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} aria-busy={sending === "bar"} onClick={() => void sendCourse("bar")}><Wine className="h-4 w-4" aria-hidden="true" />{sending === "bar" ? t(locale, "floor.sending") : "Bar"}</button></> : null}
-        </div> : null}
         {(businessType === "hotel" || till.rooms) && !table ? <p className="text-sm text-[var(--muted)]">{t(locale, "sale.roomHint")}</p> : null}
-        {visible.length === 0 ? <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, "guide.empty")} <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)]" href="/boutique/produits">{t(locale, "guide.product")}</Link></p> : <div className="shop-tiles">
-          {visible.map((product) => (
-            <button key={product.key} type="button" onClick={() => chooseProduct(product)} className="shop-tile rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] text-start">
-              <span className="relative block">
-                <ProductTileMedia name={product.name} imageUrl={product.imageUrl} tile />
-                {product.trackStock && product.stockMilli <= 0 ? <span data-stock-badge="out" className="absolute start-2 top-2 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : isLowShopStock(product.stockMilli, product.minStockMilli, product.trackStock) ? <span data-stock-badge="low" className="absolute start-2 top-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
-              </span>
-              <span className="shop-tile-name mt-2 font-semibold text-[var(--foreground)]">{product.name}{product.shopVariant || product.shopSerial || product.shopLot ? <span className="mt-1 block text-xs font-medium text-[var(--muted)]">{shopLineDetail({ variant: product.shopVariant, serial: product.shopSerial, lot: product.shopLot })}</span> : null}</span>
-              <span className="mt-1 block text-sm font-semibold text-[var(--primary)]">{formatCentimes(level === "wholesale" && product.wholesaleCentimes ? product.wholesaleCentimes : level === "semi" && product.semiWholesaleCentimes ? product.semiWholesaleCentimes : product.priceCentimes, locale)}</span>
-            </button>
-          ))}
+        {!ready ? <div className="shop-tiles" aria-hidden="true">{[0, 1, 2, 3].map((item) => <span key={item} className="shop-skel" />)}</div> : visible.length === 0 ? <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{catalog.length === 0 ? <p className="font-semibold">{t(locale, "guide.first")}</p> : <p>{t(locale, "guide.empty")}</p>}<Link className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-[#2454d8] px-4 font-semibold text-white" href="/boutique/produits">{t(locale, "guide.product")}</Link></div> : <div className="shop-tiles">
+          {groups.map((group) => {
+            const product = group[0];
+            if (!product) return null;
+            const label = group.length > 1 ? product.name.split(" · ")[0] : product.name;
+            return (
+              <div key={product.key} className={`shop-tile relative rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] ${flashKey === product.key ? "shop-tile-hit" : ""}`}>
+                <button type="button" onClick={() => openGroup(group)} className="w-full text-start">
+                  <span className="relative block">
+                    <ProductTileMedia name={label} imageUrl={product.imageUrl} tile />
+                    {product.trackStock && product.stockMilli <= 0 ? <span data-stock-badge="out" className="absolute start-2 top-2 inline-flex rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.out")}</span> : isLowShopStock(product.stockMilli, product.minStockMilli, product.trackStock) ? <span data-stock-badge="low" className="absolute start-2 top-2 inline-flex rounded-full bg-amber-500 px-2 py-1 text-xs font-semibold text-white">{t(locale, "product.low")}</span> : null}
+                    {flashKey === product.key ? <span className="shop-plus">+1</span> : null}
+                  </span>
+                  <span className="shop-tile-name mt-2 font-semibold text-[var(--foreground)]">{label}{group.length === 1 && (product.shopVariant || product.shopSerial || product.shopLot) ? <span className="mt-1 block text-xs font-medium text-[var(--muted)]">{shopLineDetail({ variant: product.shopVariant, serial: product.shopSerial, lot: product.shopLot })}</span> : null}</span>
+                  <span className="shop-money mt-1 block text-sm font-semibold text-[#1746b0]">{group.length > 1 ? t(locale, "sale.variants") : formatCentimes(level === "wholesale" && product.wholesaleCentimes ? product.wholesaleCentimes : level === "semi" && product.semiWholesaleCentimes ? product.semiWholesaleCentimes : product.priceCentimes, locale)}</span>
+                </button>
+                <button type="button" className="absolute end-1 top-1 inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/90" aria-label={t(locale, "sale.favorites")} aria-pressed={favorites.includes(product.productId)} onClick={() => { const next = favorites.includes(product.productId) ? favorites.filter((id) => id !== product.productId) : [...favorites, product.productId]; writeFavorites(organizationId, next); }}><Star className={`h-5 w-5 ${favorites.includes(product.productId) ? "fill-[#2454d8] text-[#2454d8]" : ""}`} aria-hidden="true" /></button>
+              </div>
+            );
+          })}
         </div>}
       </section>
-      {cartOpen ? <button type="button" className="fixed inset-0 z-20 bg-black/40 lg:hidden" aria-label={t(locale, "common.back")} onClick={() => setCartOpen(false)} /> : null}
-      <aside className={`shop-cart ${cartOpen ? "fixed inset-x-0 bottom-0 z-30 flex max-h-[85vh] w-full flex-col" : "hidden"} rounded-t-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:w-auto lg:flex-col lg:rounded-[var(--radius-lg)]`}>
+      <aside className={`shop-cart ${cartOpen ? "shop-sheet fixed inset-0 z-30 flex" : "hidden"} bg-[var(--card)] md:sticky md:top-4 md:flex md:max-h-[calc(100dvh-2rem)] md:rounded-[var(--radius-lg)] md:border md:border-[var(--border)]`}>
         <div className="shop-cart-scroll min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
-          <span className="flex gap-2">{table ? <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded bg-emerald-600 px-3 text-sm font-semibold text-white" onClick={() => setCartOpen(true)}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button> : null}{table && onSend ? <><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button><button type="button" className="inline-flex min-h-11 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("bar")}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button></> : null}<button type="button" className="min-h-11 text-sm lg:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button></span>
-        </div>
-        <div className="mb-3 flex flex-wrap gap-2">{[{ name: "Sucre", cents: 0 }, { name: "Taille", cents: 200 }, { name: "Cuisson", cents: 0 }, { name: "Supplément", cents: 500 }].map((modifier) => <button key={modifier.name} type="button" className="min-h-12 rounded-full border border-[var(--border)] px-3 text-sm" onClick={() => setLines((current) => { const last = current.at(-1); if (!last) return current; return current.map((line) => line.key === last.key ? { ...line, description: `${line.description} · ${modifier.name}`, unitPriceCentimes: line.unitPriceCentimes + modifier.cents } : line); })}>{modifier.name}{modifier.cents ? ` +${modifier.cents / 100}` : ""}</button>)}</div>
-        <ul className="space-y-3">
-          {lines.map((line) => (
-            <li key={line.key} className="space-y-1 border-b border-[var(--border)] pb-2">
-              <div className="flex items-start justify-between gap-2"><span className="text-base font-semibold">{line.description}</span></div>
-              <div className="flex min-w-0 flex-wrap items-end gap-2">
-                <div className="flex items-center gap-1"><span className="text-xs">{line.unit === "kg" || line.unit === "g" ? t(locale, "sale.weight") : t(locale, "sale.qty")}</span><button type="button" aria-label="−" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" || item.unit === "g" ? 1 : 1000, item.quantityMilli - (item.unit === "kg" || item.unit === "g" ? 100 : 1000)) } : item))}><Minus className="h-5 w-5" aria-hidden="true" /></button>{line.unit === "kg" || line.unit === "g" ? <><input inputMode="decimal" aria-label={t(locale, "sale.weight")} className="h-11 w-16 rounded border border-[var(--border)] px-2 text-center" value={weightText[line.key] ?? String(line.quantityMilli / 1000)} onChange={(event) => { const text = event.target.value; if (text !== "" && !/^\d*([.,]\d*)?$/.test(text)) return; setWeightText((current) => ({ ...current, [line.key]: text })); const next = weightMilliFromInput(text); if (next == null) return; setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: next } : item)); }} onBlur={() => setWeightText((current) => { const next = { ...current }; delete next[line.key]; return next; })} /><span className="text-sm font-semibold">{line.unit}</span></> : <span className="min-w-8 text-center text-lg">{line.quantityMilli / 1000}{line.unit === "pack" ? "" : ""}</span>}<button type="button" aria-label="+" className="inline-flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]" onClick={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" || item.unit === "g" ? 100 : 1000) } : item))}><Plus className="h-5 w-5" aria-hidden="true" /></button><button type="button" aria-label={t(locale, "sale.remove")} className="inline-flex h-11 w-11 items-center justify-center text-red-600" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button></div>
-                <label className="min-w-0 text-xs">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-11 w-16 max-w-full rounded border border-[var(--border)] bg-[var(--background)] px-2" value={String(line.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === line.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
-                <span className="ms-auto whitespace-nowrap text-sm font-semibold">{formatCentimes(bill.lines.find((item) => item.key === line.key)?.totalCentimes ?? 0, locale)}</span>
-              </div>
-            </li>
-          ))}
-          {bill.lines.filter((line) => line.sku === "TIP" || line.sku === "SERVICE").map((line) => <li key={line.key} className="flex justify-between text-sm font-semibold"><span>{line.description}</span><span>{formatCentimes(line.totalCentimes, locale)}</span></li>)}
-        </ul>
-        <label className="mt-3 block text-sm">{t(locale, "sale.customer")}
-          <select className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-            <option value="">{t(locale, "sale.walkIn")}</option>
-            {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
-          </select>
-        </label>
-        <details className="mt-3">
-          <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t(locale, "sale.options")}</summary>
-          <div className="mt-2 grid gap-2">
-            {till.tips ? <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
-            {till.tips ? <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
-            <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-semibold">{table ? table.name : t(locale, "sale.cart")}</h2>
+            <button type="button" className="min-h-12 px-3 text-sm font-semibold md:hidden" onClick={() => setCartOpen(false)}>{t(locale, "common.back")}</button>
           </div>
-        </details>
-        {table ? <p className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p> : null}
-        <label className="mt-3 block text-sm text-amber-700">{t(locale, "sale.discount")}
-          <input className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={discount} onChange={(event) => setDiscount(event.target.value)} />
-        </label>
-        <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(bill.taxCentimes, locale)}</p>
-        <div className="shop-pay mt-3">
-          {till.payments.map((method) => (
-            <button key={method} type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-2 text-sm font-semibold leading-tight" onClick={() => setPayments((current) => {
-              if (!split && current.length === 1 && current[0]?.method === method) return current;
-              return split ? [...current, { method, amount: "" }] : [{ method, amount: (due / 100).toFixed(2) }];
-            })}>{method === "credit" ? <span className="flex flex-col"><span>{t(locale, "sale.creditShort")}</span><span className="text-xs font-normal">Kridi</span></span> : method === "cash" ? t(locale, "sale.cash") : method === "card" ? "Carte" : method === "transfer" ? t(locale, "sale.transfer") : t(locale, "sale.cheque")}</button>
-          ))}
-        </div>
-        <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--primary)]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
-        <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm">{t(locale, "sale.received")}</span>{[20, 50, 100, 200].map((note) => <button key={note} type="button" className="min-h-12 min-w-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={() => setPayments([{ method: "cash", amount: String(note) }])}>{note}</button>)}<span className="text-sm">{t(locale, "sale.change")} {formatCentimes(Math.max((parseMad(payments.find((payment) => payment.method === "cash")?.amount ?? "") ?? 0) - due, 0), locale)}</span></div>
-        <ul className="mt-2 space-y-2">
-          {payments.map((payment, index) => (
-            <li key={`${payment.method}-${index}`} className="flex gap-2">
-              <span className="w-24 self-center text-sm">{paymentLabel(locale, payment.method)}</span>
-              <input className="h-11 min-w-0 flex-1 rounded border border-[var(--border)] px-2" value={payment.amount} onChange={(event) => setPayments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, amount: event.target.value } : item))} />
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-sm">{t(locale, "sale.remaining")} {formatCentimes(Math.max(due - paid, 0), locale)}</p>
-        <label className="mt-2 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-11 w-11" checked={invoice} onChange={(event) => setInvoice(event.target.checked)} />{t(locale, "sale.invoice")}</label>
-        <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{t(locale, "sale.invoiceHint")}</p>
-        {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
-        {pending > 0 ? <p className="text-sm">{pending} {t(locale, "sale.pending")}</p> : null}
+          <label className="mb-3 block text-sm">{t(locale, "sale.customer")}
+            <select className="mt-1 h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+              <option value="">{t(locale, "sale.walkIn")}</option>
+              {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+            </select>
+          </label>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <button type="button" className="min-h-12 rounded-full border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setParkName(table?.name ?? ""); setSaveOpen(true); }}>{t(locale, "sale.saveTicket")}</button>
+            <button type="button" className="min-h-12 rounded-full border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => setOpenList(true)}>{t(locale, "sale.openTickets")}{parked.length ? ` (${parked.length})` : ""}</button>
+            <button type="button" className="min-h-12 rounded-full border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
+            {onSend ? <><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("kitchen")}><ChefHat className="h-4 w-4" aria-hidden="true" />Cuisine</button><button type="button" className="inline-flex min-h-12 items-center gap-1 rounded border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-60" disabled={sending !== null} onClick={() => void sendCourse("bar")}><Wine className="h-4 w-4" aria-hidden="true" />Bar</button></> : null}
+          </div>
+          {modifiers.length > 0 ? <div className="mb-3 flex flex-wrap gap-2">{modifiers.map((modifier) => <button key={modifier.name} type="button" className="min-h-12 rounded-full border border-[var(--border)] px-3 text-sm" onClick={() => setLines((current) => { const last = current.at(-1); if (!last) return current; return current.map((line) => line.key === last.key ? { ...line, description: `${line.description} · ${modifier.name}`, unitPriceCentimes: line.unitPriceCentimes + modifier.cents } : line); })}>{modifier.name}{modifier.cents ? ` +${modifier.cents / 100}` : ""}</button>)}</div> : null}
+          <ul className="space-y-2">
+            {lines.map((line) => {
+              const qty = line.unit === "kg" || line.unit === "g" ? line.quantityMilli / 1000 : line.quantityMilli / 1000;
+              return (
+                <li key={line.key} className="shop-line overflow-hidden border-b border-[var(--border)]" style={{ transform: swipe?.key === line.key ? `translateX(${swipe.x}px)` : undefined }}
+                  onPointerDown={(event) => setSwipe({ key: line.key, x: 0, start: event.clientX })}
+                  onPointerMove={(event) => setSwipe((current) => current?.key === line.key ? { key: line.key, x: Math.min(0, event.clientX - current.start), start: current.start } : current)}
+                  onPointerUp={() => { if ((swipe?.x ?? 0) < -72) removeLine(line.key); setSwipe(null); }}>
+                  <button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-start" onClick={() => { setEditKey(line.key); setQtyPad(String(line.quantityMilli / 1000)); }}>
+                    <span className="font-semibold">{qty} × {line.description}</span>
+                    <span className="shop-money whitespace-nowrap text-sm font-semibold">{formatCentimes(bill.lines.find((item) => item.key === line.key)?.totalCentimes ?? 0, locale)}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {bill.lines.filter((line) => line.sku === "TIP" || line.sku === "SERVICE").map((line) => <li key={line.key} className="flex justify-between text-sm font-semibold"><span>{line.description}</span><span>{formatCentimes(line.totalCentimes, locale)}</span></li>)}
+          </ul>
+          <details className="mt-3">
+            <summary className="min-h-12 cursor-pointer text-sm font-semibold">{t(locale, "sale.options")}</summary>
+            <div className="mt-2 grid gap-2">
+              {till.tips ? <label className="text-sm">{t(locale, "sale.tip")}<input value={tip} onChange={(event) => setTip(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
+              {till.tips ? <label className="text-sm">{t(locale, "sale.service")}<input value={service} onChange={(event) => setService(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label> : null}
+              <label className="text-sm">{t(locale, "sale.persons")}<input value={persons} onChange={(event) => setPersons(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2" /></label>
+            </div>
+          </details>
+          {table ? <p className="mt-2 inline-flex min-h-12 items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.perCover")} {formatCentimes(Math.round(due / covers), locale)}</p> : null}
+          <p className="mt-3 text-sm">{t(locale, "sale.tax")} {formatCentimes(bill.taxCentimes, locale)}</p>
+          <label className="mt-2 flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" className="h-12 w-12" checked={invoice} onChange={(event) => setInvoice(event.target.checked)} />{t(locale, "sale.invoice")}</label>
+          {pending > 0 ? <p className="text-sm">{pending} {t(locale, "sale.pending")}</p> : null}
         </div>
         <div className="shop-cart-pay border-t border-[var(--border)] p-3">
-          <p className="text-lg font-semibold">{t(locale, "sale.total")} {formatCentimes(bill.totalCentimes, locale)}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-amber-500 text-sm font-semibold text-white" onClick={() => void submit("held")}><Pause className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.hold")}</button>
-            <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] text-sm font-semibold" onClick={() => void submit("quoted")}>{t(locale, "sale.quote")}</button>
-            <button type="button" className="col-span-2 inline-flex min-h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white disabled:opacity-60" disabled={saving} aria-busy={saving} onClick={() => void submit("paid")}>{saving ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
-          </div>
+          <button type="button" className="shop-charge" onClick={() => { setCartOpen(false); setPhase("pay"); }}>{t(locale, "sale.pay")} {formatCentimes(bill.totalCentimes, locale)}</button>
         </div>
       </aside>
-      <button type="button" className={`${cartOpen ? "hidden" : "fixed"} inset-x-4 bottom-4 z-20 inline-flex h-14 items-center justify-center rounded-[var(--radius-md)] bg-emerald-600 text-base font-semibold text-white lg:hidden`} onClick={() => setCartOpen(true)}>{priced.lines.length ? t(locale, "sale.pay") : t(locale, "sale.cart")} · {formatCentimes(priced.totalCentimes, locale)}</button>
-      <ShopToast text={message} />
+      <button type="button" className={cartOpen ? "hidden" : "shop-phone-bar flex md:hidden"} onClick={() => setCartOpen(true)}>
+        <span className="inline-flex items-center gap-2"><span className="shop-count">{lines.length}</span>{t(locale, "sale.cart")}</span>
+        <span>{formatCentimes(bill.totalCentimes, locale)}</span>
+      </button>
+      {phase === "pay" ? (
+        <div className="shop-sheet fixed inset-0 z-40 flex flex-col bg-[var(--background)] p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <button type="button" className="min-h-12 self-start px-2 text-sm font-semibold" onClick={() => setPhase("sell")}>{t(locale, "common.back")}</button>
+          <p className="mt-4 text-center text-sm text-[var(--muted)]">{t(locale, "sale.total")}</p>
+          <p className="text-center text-5xl font-semibold">{formatCentimes(due, locale)}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {quickCash.map((amount) => <button key={amount} type="button" className="min-h-12 min-w-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 text-sm font-semibold" onClick={() => { setSplit(false); setPayments([{ method: "cash", amount: (amount / 100).toFixed(2) }]); }}>{amount === due ? t(locale, "sale.exact") : formatCentimes(amount, locale)}</button>)}
+          </div>
+          <div className="shop-pay mt-6">
+            {till.payments.map((method) => (
+              <button key={method} type="button" className="min-h-16 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-2 text-base font-semibold" onClick={() => setPayments((current) => {
+                if (!split && current.length === 1 && current[0]?.method === method) return current;
+                return split ? [...current, { method, amount: "" }] : [{ method, amount: (due / 100).toFixed(2) }];
+              })}>{method === "credit" ? <span className="flex flex-col"><span>{t(locale, "sale.creditShort")}</span><span className="text-xs font-normal">Kridi</span></span> : method === "cash" ? t(locale, "sale.cash") : method === "card" ? "Carte" : method === "transfer" ? t(locale, "sale.transfer") : t(locale, "sale.cheque")}</button>
+            ))}
+          </div>
+          <button type="button" className="mt-3 min-h-12 text-sm font-semibold text-[#2454d8]" onClick={() => setSplit((value) => !value)}>{t(locale, "sale.split")}</button>
+          <ul className="mt-2 space-y-2">
+            {payments.map((payment, index) => (
+              <li key={`${payment.method}-${index}`} className="flex gap-2">
+                <span className="w-28 self-center text-sm">{paymentLabel(locale, payment.method)}</span>
+                <input inputMode="decimal" className="h-12 min-w-0 flex-1 rounded border border-[var(--border)] px-2 text-base" value={payment.amount} onChange={(event) => setPayments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, amount: event.target.value } : item))} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">{t(locale, "sale.change")} {formatCentimes(Math.max((parseMad(payments.find((payment) => payment.method === "cash")?.amount ?? "") ?? 0) - due, 0), locale)}</p>
+          <p className="text-sm">{t(locale, "sale.remaining")} {formatCentimes(Math.max(due - paid, 0), locale)}</p>
+          <button type="button" className="shop-charge mt-auto" disabled={saving} aria-busy={saving} onClick={() => void submit("paid")}>{saving ? t(locale, "sale.saving") : t(locale, "sale.confirm")}</button>
+        </div>
+      ) : null}
+      {phase === "change" ? (
+        <div className="shop-sheet fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-[var(--background)] p-6 pb-[max(24px,env(safe-area-inset-bottom))] text-center">
+          <p className="text-sm text-[var(--muted)]">{t(locale, "sale.changeDue")}</p>
+          <p className="text-5xl font-semibold">{formatCentimes(changeDue, locale)}</p>
+          <button type="button" className="shop-charge max-w-sm" onClick={() => { setPhase("sell"); setReceiptHref(null); setMessage(null); }}>{t(locale, "sale.newSale")}</button>
+          {receiptHref ? <Link className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[var(--border)] px-6 font-semibold" href={receiptHref}>{t(locale, "sale.print")}</Link> : null}
+          {receiptHref ? <a className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[var(--border)] px-6 font-semibold" href={`https://wa.me/?text=${encodeURIComponent(`${t(locale, "sale.paid")}\n${typeof window === "undefined" ? "" : window.location.origin}${receiptHref}`)}`} target="_blank" rel="noreferrer">{t(locale, "sale.sendReceipt")}</a> : null}
+        </div>
+      ) : null}
+      <ShopToast text={phase === "change" ? null : message} action={undoLine ? { label: t(locale, "sale.undo"), onClick: () => { setLines((current) => current.some((line) => line.key === undoLine.key) ? current : [...current, undoLine]); setUndoLine(null); setMessage(null); } } : null} />
+      {editing ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="line-edit">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-3 overflow-y-auto rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+            <h2 id="line-edit" className="text-lg font-semibold">{editing.description}</h2>
+            <div className="flex items-center justify-center gap-3">
+              <button type="button" aria-label="−" className="inline-flex h-12 w-12 items-center justify-center rounded border border-[var(--border)]" onClick={() => { setQtyPad(""); setLines((current) => current.map((item) => item.key === editing.key ? { ...item, quantityMilli: Math.max(item.unit === "kg" || item.unit === "g" ? 1 : 1000, item.quantityMilli - (item.unit === "kg" || item.unit === "g" ? 100 : 1000)) } : item)); }}><Minus className="h-5 w-5" aria-hidden="true" /></button>
+              <span className="shop-money min-w-16 text-center text-2xl font-semibold">{qtyPad || editing.quantityMilli / 1000}</span>
+              <button type="button" aria-label="+" className="inline-flex h-12 w-12 items-center justify-center rounded border border-[var(--border)]" onClick={() => { setQtyPad(""); setLines((current) => current.map((item) => item.key === editing.key ? { ...item, quantityMilli: item.quantityMilli + (item.unit === "kg" || item.unit === "g" ? 100 : 1000) } : item)); }}><Plus className="h-5 w-5" aria-hidden="true" /></button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map((key) => (
+                <button key={key} type="button" className="h-12 rounded border border-[var(--border)] text-lg font-semibold" onClick={() => {
+                  const next = key === "⌫" ? qtyPad.slice(0, -1) : `${qtyPad}${key}`;
+                  setQtyPad(next);
+                  const milli = Math.max(1, Math.round((Number(next.replace(",", ".")) || 0) * 1000));
+                  setLines((current) => current.map((item) => item.key === editing.key ? { ...item, quantityMilli: milli } : item));
+                }}>{key}</button>
+              ))}
+            </div>
+            <label className="block text-sm">{t(locale, "sale.lineDiscount")}<input className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" value={String(editing.discountRate)} onChange={(event) => setLines((current) => current.map((item) => item.key === editing.key ? { ...item, discountRate: Number(event.target.value.replace(",", ".")) || 0 } : item))} /></label>
+            <label className="block text-sm">{t(locale, "sale.comment")}<input className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" onBlur={(event) => { const text = event.target.value.trim(); if (!text) return; setLines((current) => current.map((item) => item.key === editing.key ? { ...item, description: item.description.includes(text) ? item.description : `${item.description} · ${text}` } : item)); }} /></label>
+            <div className="flex gap-2">
+              <button type="button" className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded border border-[var(--border)] text-red-600" onClick={() => removeLine(editing.key)}><Trash2 className="h-4 w-4" aria-hidden="true" />{t(locale, "sale.remove")}</button>
+              <button type="button" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white" onClick={() => setEditKey(null)}>{t(locale, "sale.confirm")}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {saveOpen ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="save-ticket">
+          <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); parkTicket(); }}>
+            <h2 id="save-ticket" className="text-lg font-semibold">{t(locale, "sale.saveTicket")}</h2>
+            <input value={parkName} onChange={(event) => setParkName(event.target.value)} placeholder={t(locale, "sale.ticketName")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+            <div className="flex gap-2">
+              <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => setSaveOpen(false)}>{t(locale, "common.back")}</button>
+              <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white">{t(locale, "sale.saveTicket")}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+      {openList ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="open-tickets">
+          <div className="w-full max-w-md space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+            <h2 id="open-tickets" className="text-lg font-semibold">{t(locale, "sale.openTickets")}</h2>
+            <ul className="max-h-80 space-y-2 overflow-y-auto">
+              {parked.length === 0 ? <li className="text-sm text-[var(--muted)]">{t(locale, "sale.empty")}</li> : parked.map((ticket) => (
+                <li key={ticket.id} className="flex gap-2"><button type="button" className="flex min-h-12 min-w-0 flex-1 items-center justify-between rounded-2xl border border-[var(--border)] px-3 text-start" onClick={() => { setLines(ticket.lines); setCustomerId(ticket.customerId); setDiscount(ticket.discount); const next = parked.filter((item) => item.id !== ticket.id); writeParked(organizationId, next); setOpenList(false); setCartOpen(true); }}><span className="font-semibold">{ticket.name}</span><span>{ticket.lines.length}</span></button><button type="button" className="min-h-12 rounded-2xl border border-[var(--border)] px-3 text-sm text-red-600" onClick={() => { if (!window.confirm(t(locale, "sale.remove"))) return; writeParked(organizationId, parked.filter((item) => item.id !== ticket.id)); }}>{t(locale, "sale.remove")}</button></li>
+              ))}
+            </ul>
+            <button type="button" className="h-12 w-full rounded border border-[var(--border)]" onClick={() => setOpenList(false)}>{t(locale, "common.back")}</button>
+          </div>
+        </div>
+      ) : null}
+      {variantChoices ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="variant-picker">
+          <div className="w-full max-w-sm space-y-2 rounded-[var(--radius-lg)] bg-[var(--card)] p-4">
+            <h2 id="variant-picker" className="text-lg font-semibold">{variantChoices[0]?.name.split(" · ")[0]}</h2>
+            {variantChoices.map((choice) => <button key={choice.key} type="button" className="flex min-h-12 w-full items-center justify-between rounded-2xl border border-[var(--border)] px-3" onClick={() => { chooseProduct(choice); setVariantChoices(null); }}><span>{choice.name}</span><span>{formatCentimes(choice.priceCentimes, locale)}</span></button>)}
+            <button type="button" className="h-12 w-full rounded border border-[var(--border)]" onClick={() => setVariantChoices(null)}>{t(locale, "common.back")}</button>
+          </div>
+        </div>
+      ) : null}
       {managerPrompt ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-labelledby="manager-pin">
           <form className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] bg-[var(--card)] p-4" onSubmit={(event) => { event.preventDefault(); const next = managerDraft.trim(); setManagerPin(next); void submit(managerPrompt.status, next); }}>
@@ -643,7 +828,7 @@ export function SaleDesk({
             <h2 id="unknown-code" className="text-lg font-semibold">{t(locale, "sale.unknown")}</h2>
             <p className="font-mono text-sm">{unknownCode}</p>
             <label className="block text-sm">{t(locale, "product.name")}<input required value={draftName} onChange={(event) => setDraftName(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
-            <label className="block text-sm">{t(locale, "product.price")}<input required inputMode="decimal" value={draftPrice} onChange={(event) => setDraftPrice(event.target.value)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-3" /></label>
+            <label className="block text-sm">{t(locale, "product.price")}<input required inputMode="decimal" value={draftPrice} onChange={(event) => setDraftPrice(event.target.value)} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3 text-base" /></label>
             <label className="block text-sm">{t(locale, "product.tax")}<select value={draftTax} onChange={(event) => setDraftTax(Number(event.target.value))} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
             <div className="flex gap-2">
               <button type="button" className="h-11 flex-1 rounded border border-[var(--border)]" onClick={() => setUnknownCode(null)}>{t(locale, "common.back")}</button>

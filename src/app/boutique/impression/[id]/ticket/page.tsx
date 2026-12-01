@@ -24,7 +24,7 @@ function fixtureTicket(): ShopDocumentModel {
     invoiceNumber: null,
     at: "30/11/2026 20:00",
     widthMm: 80,
-    seller: { name: "Café Fixture", ice: null, ifNumber: null, rc: null, tp: null, address: "Casablanca" },
+    seller: { name: "Café Fixture", ice: "001234567000084", ifNumber: "12345678", rc: null, tp: null, address: "Casablanca" },
     cashierName: "Karim",
     pricesIncludeTax: true,
     customer: null,

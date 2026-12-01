@@ -39,11 +39,12 @@ export function madToCentimes(value: number | string | null | undefined): number
 }
 
 export function formatCentimes(centimes: number, locale: "fr" | "ar" = "fr"): string {
-  const formatted = new Intl.NumberFormat("fr-MA", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(centimes / 100);
-  return locale === "ar" ? `${formatted} د.م.` : `${formatted} DH`;
+  const negative = centimes < 0;
+  const abs = Math.abs(Math.round(centimes));
+  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+  const frac = String(abs % 100).padStart(2, "0");
+  const amount = `${negative ? "-" : ""}${whole},${frac}`;
+  return locale === "ar" ? `${amount} د.م.` : `${amount} DH`;
 }
 
 export function roundDiv(numerator: number, denominator: number): number {

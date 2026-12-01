@@ -598,8 +598,20 @@ export function shopCategoryIcon(profile: ShopPresetProfile | null, name: string
   return profile.categories.find((category) => foldShopName(category.name) === key)?.icon ?? null;
 }
 
+/** Near-duplicate key: accents, œ/æ, spaces, unit gaps ("1kg" / "1 kg") and a trailing plural s. */
 export function foldShopName(value: string): string {
-  return value.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
+  const folded = value
+    .normalize("NFC")
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("fr")
+    .replace(/(\d)\s*[,.]\s*(\d)/g, "$1.$2")
+    .replace(/(\d)\s*(ml|cl|kg|g|l)\b/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+  return folded.replace(/s$/u, "");
 }
 
 export type ShopCatalogSnapshot = {

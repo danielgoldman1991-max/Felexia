@@ -257,6 +257,16 @@ export async function updateShopProduct(productId: string, formData: FormData): 
   return { ok: true, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
+export async function createShopCategory(name: string): Promise<{ ok: boolean; error?: string; id?: string; name?: string }> {
+  const { workspace, error } = await ownerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const category = await ensureShopCategory(supabase, workspace.organization.id, workspace.userId, name);
+  if (!category) return { ok: false, error: "La catégorie n'a pas été créée." };
+  revalidatePath("/boutique/produits");
+  return { ok: true, id: category.id, name: category.name };
+}
+
 export async function createShopProduct(formData: FormData): Promise<{ ok: boolean; error?: string; id?: string; categoryId?: string | null; category?: string | null }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };

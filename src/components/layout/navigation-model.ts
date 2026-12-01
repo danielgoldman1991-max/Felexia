@@ -9,7 +9,17 @@ type NavigationVisibility = {
   shopCashier?: boolean;
   /** Felexia Shop stays out of the menu until isShopEnabled says otherwise. */
   shopEnabled?: boolean;
+  /** Saved preset modules. Defaults keep Salle and Cuisine until a profile says otherwise. */
+  shopFloor?: boolean;
+  shopKitchen?: boolean;
 };
+
+export function shopNavItemVisible(href: string, floor = true, kitchen = true): boolean {
+  const path = href.split("?")[0] ?? href;
+  if (path === "/boutique/salle" || path.startsWith("/boutique/salle/")) return floor;
+  if (path === "/boutique/cuisine" || path.startsWith("/boutique/cuisine/")) return kitchen;
+  return true;
+}
 
 export type NavigationLocation = {
   sectionKey?: string;
@@ -27,10 +37,14 @@ export function getVisibleNavigationSections({
   enabledModules,
   shopCashier = false,
   shopEnabled = false,
+  shopFloor = true,
+  shopKitchen = true,
 }: NavigationVisibility): SidebarSection[] {
   const visible = (fullAccess ? sections : lightSections)
     .map((section) => {
-      const items = section.items?.filter((item) => !operator || isOperatorPathAllowed(item.href));
+      const items = section.items
+        ?.filter((item) => !operator || isOperatorPathAllowed(item.href))
+        .filter((item) => section.key !== "shop" || shopNavItemVisible(item.href, shopFloor, shopKitchen));
       const href = operator && items?.length && !isOperatorPathAllowed(section.href) ? items[0].href : section.href;
       return operator && section.key === "settings"
         ? { ...section, label: "Mon compte", href: "/parametres/profil", items }

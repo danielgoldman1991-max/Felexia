@@ -21,6 +21,8 @@ function readTill(): TillCart {
   return tillCart;
 }
 
+const SERVER_TILL: TillCart = { onTill: false, lines: 0 };
+
 export function useShopTillCart(): TillCart {
-  return useSyncExternalStore(subscribeTill, readTill, () => ({ onTill: false, lines: 0 }));
+  return useSyncExternalStore(subscribeTill, readTill, () => SERVER_TILL);
 }

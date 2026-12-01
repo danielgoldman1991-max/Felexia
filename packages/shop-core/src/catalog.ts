@@ -394,7 +394,7 @@ export function shopProductImageUrl(input: {
   return objectPath ? `${prefix}${objectPath}` : null;
 }
 
-export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.manager" | "lock.invalid" | null {
+export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.manager" | "lock.invalid" | "receipt.done" | "receipt.parent" | "receipt.line" | "receipt.amount" | "receipt.tender" | null {
   if (message.includes("SHOP_PIN_LOCKED")) return "lock.locked";
   if (message.includes("SHOP_MANAGER_REQUIRED") || message.includes("SHOP_MANAGER_PIN")) return "lock.manager";
   if (message.includes("SHOP_PIN_INVALID")) return "lock.invalid";
@@ -404,6 +404,11 @@ export function shopErrorKey(message: string): "close.noSession" | "sale.limit" 
   if (message.includes("SHOP_CREDIT_CUSTOMER")) return "sale.needCustomer";
   if (message.includes("SHOP_PAYMENT_SHORT")) return "sale.short";
   if (message.includes("SHOP_PAYMENT_OVER") || message.includes("SHOP_CREDIT_OVER")) return "sale.over";
+  if (message.includes("SHOP_ALREADY_REFUNDED")) return "receipt.done";
+  if (message.includes("SHOP_PARENT")) return "receipt.parent";
+  if (message.includes("SHOP_REFUND_LINE")) return "receipt.line";
+  if (message.includes("SHOP_REFUND_AMOUNT")) return "receipt.amount";
+  if (message.includes("SHOP_REFUND_TENDER")) return "receipt.tender";
   if (/schema cache|PGRST205|could not find the function/i.test(message)) return "common.migration";
   return null;
 }

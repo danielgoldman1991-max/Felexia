@@ -77,8 +77,10 @@ export function BarcodeScanner({ locale, onScan }: { locale: ShopLocale; autoSta
       const now = Date.now();
       if (!code || (code === lastRef.current.code && now - lastRef.current.at < 1200)) return;
       lastRef.current = { code, at: now };
-      navigator.vibrate?.(70);
-      beep();
+      if (window.localStorage.getItem("felexia-shop-beep") !== "0") {
+        beep();
+        navigator.vibrate?.(40);
+      }
       onScanRef.current(code);
     }).then((cleanup) => {
       if (cancelled) cleanup();
@@ -102,7 +104,8 @@ export function BarcodeScanner({ locale, onScan }: { locale: ShopLocale; autoSta
           <video ref={videoRef} className="aspect-[4/3] w-full object-cover" autoPlay muted playsInline />
           <div className="flex items-center justify-between gap-2 bg-[var(--card)] px-3 py-2">
             <p className="text-sm font-semibold">{t(locale, "sale.scanning")}</p>
-            <button type="button" className="h-10 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm" onClick={() => setLive(false)}>{t(locale, "common.back")}</button>
+            <button type="button" className="h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm" onClick={() => { const off = window.localStorage.getItem("felexia-shop-beep") === "0"; window.localStorage.setItem("felexia-shop-beep", off ? "1" : "0"); }}>{t(locale, "sale.beep")}</button>
+            <button type="button" className="h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm" onClick={() => setLive(false)}>{t(locale, "common.back")}</button>
           </div>
         </div>
       ) : (

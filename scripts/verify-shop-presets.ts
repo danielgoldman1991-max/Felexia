@@ -99,7 +99,14 @@ assert.deepEqual(again.categoriesToAdd, []);
 assert.deepEqual(again.samplesToAdd, []);
 assert.deepEqual(again.tablesToAdd, []);
 assert.equal(planShopPreset("grocery", empty, false)?.samplesToAdd.length, 0);
-assert.equal(planShopPreset("grocery", { categories: ["épicerie"], products: [], tables: [] }, false)?.categoriesToAdd.some((category) => foldShopName(category.name) === "épicerie"), false);
+assert.equal(foldShopName("Riz 1kg"), foldShopName("Riz 1 kg"));
+assert.equal(foldShopName("Œuf"), foldShopName("Œufs"));
+assert.equal(foldShopName("Café"), foldShopName("cafe"));
+assert.equal(foldShopName("Eau 1,5 L"), foldShopName("Eau 1.5L"));
+const near = planShopPreset("grocery", { categories: ["épicerie"], products: ["Riz 1kg", "Œuf"], tables: [] }, true);
+assert.ok(near);
+assert.equal(near.categoriesToAdd.some((category) => foldShopName(category.name) === foldShopName("Épicerie")), false);
+assert.equal(near.samplesToAdd.some((sample) => sample.name === "Riz 1 kg" || sample.name === "Œufs"), false);
 assert.equal(planShopPreset("nope", empty, true), null);
 assert.equal(planShopPreset("hotel", empty, false)?.tablesToAdd.some((table) => table.zone !== "salle"), false);
 
@@ -150,5 +157,9 @@ assert.equal(presetWidthOverride(80, 58, 80), null);
 assert.equal(presetWidthOverride(80, 58, 58), 58);
 assert.equal(presetWidthOverride(null, 58, 58), null);
 assert.equal(presetWidthOverride(null, 58, 80), 80);
+const nearSql = readFileSync("supabase/migrations/172_shop_sample_near_duplicates.sql", "utf8");
+assert.equal(nearSql.includes("app_private.shop_fold_product_name"), true);
+assert.equal(nearSql.includes("shop_fold_product_name(name) = app_private.shop_fold_product_name(v_name)"), true);
+assert.equal(nearSql.includes("begin;"), false);
 
 console.log(`shop presets ok (${SHOP_PRESETS.reduce((sum, preset) => sum + preset.samples.length, 0)} samples)`);

@@ -40,6 +40,8 @@ export default function App() {
   const [tender, setTender] = useState("");
   const [managerPin, setManagerPin] = useState("");
   const [scanning, setScanning] = useState(true);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
@@ -188,30 +190,41 @@ export default function App() {
       <View style={styles.grid}>
         {products.map((product) => (
           <Pressable key={product.id} style={styles.product} onPress={() => add(product)}>
-            {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={styles.photo} /> : (
-              <View style={[styles.photo, { backgroundColor: `hsl(${productTileHue(product.name)} 42% 38%)` }]}><Text style={styles.initials}>{productInitials(product.name)}</Text></View>
+            {product.imageUrl && !product.imageUrl.startsWith("/shop/starters/") ? <Image source={{ uri: product.imageUrl }} style={styles.photo} accessibilityLabel={product.name} /> : (
+              <View style={[styles.photo, styles.square, { backgroundColor: `hsl(${productTileHue(product.name)} 42% 38%)` }]}><Text style={styles.initials}>{productInitials(product.name)}</Text></View>
             )}
             <Text style={styles.productName}>{product.name}</Text>
             <Text>{formatCentimes(product.priceCentimes, locale)}</Text>
           </Pressable>
         ))}
       </View>
-      {priced.lines.map((line) => (
-        <View key={line.key} style={styles.line}>
-          <Text style={styles.productName}>{line.description}</Text>
-          <Pressable style={styles.step} onPress={() => setLines((current) => current.flatMap((item) => item.key === line.key ? (item.quantityMilli <= 1000 ? [] : [{ ...item, quantityMilli: item.quantityMilli - 1000 }]) : [item]))}><Text>−</Text></Pressable>
-          <Text>{line.quantityMilli / 1000}</Text>
-          <Pressable style={styles.step} onPress={() => setLines((current) => current.map((item) => item.key === line.key ? { ...item, quantityMilli: item.quantityMilli + 1000 } : item))}><Text>+</Text></Pressable>
-        </View>
-      ))}
-      <View style={styles.card}>
-        <Text style={styles.total}>{t(locale, "sale.total")} {formatCentimes(priced.totalCentimes, locale)} · {priced.lines.length}</Text>
-        <View style={styles.line}>{(["cash", "card", "cheque", "transfer", "credit"] as const).map((item) => <Pressable key={item} style={styles.step} onPress={() => setMethod((current) => current === item ? current : item)}><Text>{paymentLabel(locale, item)}</Text></Pressable>)}</View>
-        {method === "cash" ? <View style={styles.line}>{[20, 50, 100, 200].map((note) => <Pressable key={note} style={styles.step} onPress={() => setTender(String(note))}><Text>{note}</Text></Pressable>)}<Text>{t(locale, "sale.change")} {formatCentimes(Math.max(Math.round(Number(tender.replace(",", ".")) * 100 || 0) - priced.totalCentimes, 0), locale)}</Text></View> : null}
-        <TextInput style={styles.input} keyboardType="number-pad" value={managerPin} onChangeText={setManagerPin} placeholder={t(locale, "lock.pin")} />
-        <Pressable style={styles.button} onPress={() => void sell()}><Text style={styles.buttonText}>{t(locale, "sale.confirm")}</Text></Pressable>
-        {message ? <Text>{message}</Text> : null}
-      </View>
+      <Pressable style={styles.charge} onPress={() => setTicketOpen(true)}>
+        <Text style={styles.buttonText}>{priced.lines.length} · {formatCentimes(priced.totalCentimes, locale)}</Text>
+      </Pressable>
+      <Modal visible={ticketOpen} animationType="slide">
+        <SafeAreaView style={[styles.page, { direction: isRtl(locale) ? "rtl" : "ltr" }]}>
+          <Text style={styles.title}>{t(locale, "sale.cart")}</Text>
+          {priced.lines.map((line) => (
+            <Pressable key={line.key} style={styles.line} onPress={() => setLines((current) => current.flatMap((item) => item.key === line.key ? (item.quantityMilli <= 1000 ? [] : [{ ...item, quantityMilli: item.quantityMilli - 1000 }]) : [item]))}>
+              <Text style={styles.productName}>{line.quantityMilli / 1000} × {line.description}</Text>
+              <Text>{formatCentimes(line.unitPriceCentimes * line.quantityMilli / 1000, locale)}</Text>
+            </Pressable>
+          ))}
+          <Pressable style={styles.charge} onPress={() => { setTicketOpen(false); setPaying(true); }}><Text style={styles.buttonText}>{t(locale, "sale.pay")} {formatCentimes(priced.totalCentimes, locale)}</Text></Pressable>
+          <Pressable style={styles.step} onPress={() => setTicketOpen(false)}><Text>{t(locale, "common.back")}</Text></Pressable>
+        </SafeAreaView>
+      </Modal>
+      <Modal visible={paying} animationType="slide">
+        <SafeAreaView style={styles.page}>
+          <Text style={styles.total}>{formatCentimes(priced.totalCentimes, locale)}</Text>
+          <View style={styles.line}>{[priced.totalCentimes, 1000, 2000, 5000, 10000, 20000].filter((amount, index, all) => amount >= priced.totalCentimes && all.indexOf(amount) === index).map((note) => <Pressable key={note} style={styles.step} onPress={() => { setMethod("cash"); setTender((note / 100).toFixed(2)); }}><Text>{note === priced.totalCentimes ? t(locale, "sale.exact") : note / 100}</Text></Pressable>)}</View>
+          <View style={styles.line}>{(["cash", "card", "credit"] as const).map((item) => <Pressable key={item} style={styles.step} onPress={() => setMethod(item)}><Text>{item === "credit" ? "Kridi" : paymentLabel(locale, item)}</Text></Pressable>)}</View>
+          <TextInput style={styles.input} keyboardType="number-pad" value={managerPin} onChangeText={setManagerPin} placeholder={t(locale, "lock.pin")} />
+          <Pressable style={styles.button} onPress={() => { setPaying(false); void sell(); }}><Text style={styles.buttonText}>{t(locale, "sale.confirm")}</Text></Pressable>
+          {message ? <Text>{message}</Text> : null}
+          <Pressable style={styles.step} onPress={() => setPaying(false)}><Text>{t(locale, "common.back")}</Text></Pressable>
+        </SafeAreaView>
+      </Modal>
       <Modal visible={unknownCode != null} animationType="slide" transparent>
         <View style={styles.sheet}>
           <Text style={styles.productName}>{t(locale, "sale.unknown")}</Text>
@@ -233,16 +246,18 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16 },
+  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16, paddingBottom: 28 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: 24, fontWeight: "700", color: "#14213d" },
   card: { backgroundColor: "white", borderRadius: 16, padding: 12, gap: 8, marginVertical: 8 },
-  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12 },
+  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12, fontSize: 16 },
   button: { backgroundColor: "#2454d8", borderRadius: 10, padding: 12, alignItems: "center" },
   buttonText: { color: "white", fontWeight: "700" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   product: { width: "48%", backgroundColor: "white", borderRadius: 16, padding: 12, minHeight: 88 },
-  photo: { height: 72, borderRadius: 12, marginBottom: 8, alignItems: "center", justifyContent: "center" },
+  photo: { height: 96, borderRadius: 12, marginBottom: 8, alignItems: "center", justifyContent: "center" },
+  square: { aspectRatio: 1, height: undefined, width: "100%" },
+  charge: { minHeight: 64, borderRadius: 16, backgroundColor: "#128a3e", alignItems: "center", justifyContent: "center", marginTop: 12, marginBottom: 12 },
   initials: { color: "white", fontWeight: "700", fontSize: 18 },
   productName: { fontWeight: "700", color: "#14213d" },
   total: { fontSize: 18, fontWeight: "700" },

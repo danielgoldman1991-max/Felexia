@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Package, Receipt, Settings, Store, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Menu, Package, Receipt, Settings, Store, Users, X } from "lucide-react";
 import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVersionIsStale, t, type ShopLocale, type ShopPresetProfile, type ShopTillFeatures } from "@shop/core";
 import { useShopTillCart } from "@/components/shop/shop-deployment";
 
@@ -86,7 +86,9 @@ export function ShopChrome({
 }) {
   const till: ShopTillFeatures = shopTillFeatures(profile);
   const [locale, setLocale] = useState<ShopLocale>(initialLocale);
+  const [menuOpen, setMenuOpen] = useState(false);
   const owner = isShopOwnerRole(role);
+  const links = LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen);
 
   useEffect(() => {
     window.localStorage.setItem("felexia-shop-locale", locale);
@@ -102,16 +104,18 @@ export function ShopChrome({
 
   return (
     <ShopLocaleContext.Provider value={locale}>
-      <div dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-root space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">{t(locale, "app.name")}</p>
-            <h1 className="text-2xl font-semibold text-[var(--foreground)]">{organization}</h1>
-            <p className="text-sm text-[var(--muted)]">{t(locale, "app.tagline")}</p>
+      <div dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-root shop-loyverse">
+        <header className="flex items-center gap-3">
+          <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "app.name")} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+            <Menu className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-semibold text-[var(--foreground)]">{organization}</p>
+            <p className="truncate text-xs text-[var(--muted)]">{t(locale, "app.name")}</p>
           </div>
           <div className="flex gap-2">
             {(["fr", "ar"] as const).map((value) => (
-              <button key={value} type="button" onClick={() => setLocale(value)} className={`h-11 rounded-[var(--radius-md)] px-4 text-sm font-semibold ${locale === value ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)] bg-[var(--card)]"}`} aria-pressed={locale === value}>
+              <button key={value} type="button" onClick={() => setLocale(value)} className={`h-12 rounded-[var(--radius-md)] px-4 text-sm font-semibold ${locale === value ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} aria-pressed={locale === value}>
                 {t(locale, value === "fr" ? "lang.fr" : "lang.ar")}
               </button>
             ))}
@@ -119,14 +123,25 @@ export function ShopChrome({
         </header>
         {preview ? <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)]">{t(locale, "common.preview")}</p> : null}
         <ShopDeploymentBanner initialId={deploymentId} />
-        <nav className="flex gap-2 overflow-x-auto pb-1" aria-label={t(locale, "app.name")}>
-          {LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen).map((link) => {
-            const Icon = link.icon;
-            const className = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--foreground)]";
-            const body = <><Icon className="h-4 w-4" aria-hidden="true" />{t(locale, link.key)}</>;
-            return preview ? <span key={link.href} className={className}>{body}</span> : <Link key={link.href} href={link.href} className={className}>{body}</Link>;
-          })}
-        </nav>
+        {menuOpen ? (
+          <div className="fixed inset-0 z-50 flex">
+            <nav className="flex h-full w-[min(100%,320px)] flex-col gap-1 overflow-y-auto bg-[var(--card)] p-4 shadow-xl" aria-label={t(locale, "app.name")}>
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-lg font-semibold">{t(locale, "app.name")}</p>
+                <button type="button" className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)]" aria-label={t(locale, "common.back")} onClick={() => setMenuOpen(false)}><X className="h-5 w-5" aria-hidden="true" /></button>
+              </div>
+              {links.map((link) => {
+                const Icon = link.icon;
+                const label = link.href === "/boutique" ? t(locale, "nav.sales") : link.href === "/boutique/tickets" ? t(locale, "nav.receipts") : link.href === "/boutique/cloture" ? t(locale, "nav.shift") : link.href === "/boutique/produits" ? t(locale, "nav.items") : t(locale, link.key);
+                const className = "inline-flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-semibold text-[var(--foreground)]";
+                const body = <><Icon className="h-5 w-5 text-[#2454d8]" aria-hidden="true" />{label}</>;
+                return preview ? <span key={link.href} className={className}>{body}</span> : <Link key={link.href} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
+              })}
+              {preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
+            </nav>
+            <button type="button" className="h-full flex-1 bg-black/40" aria-label={t(locale, "common.back")} onClick={() => setMenuOpen(false)} />
+          </div>
+        ) : null}
         {children}
       </div>
     </ShopLocaleContext.Provider>
