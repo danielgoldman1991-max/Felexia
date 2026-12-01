@@ -6,14 +6,15 @@ export const dynamic = "force-dynamic";
 
 export default async function StandaloneRegisterPage(props: { searchParams: Promise<{ table?: string }> }) {
   if (process.env.SHOP_PRINT_FIXTURE === "1") {
+    let signedIn = false;
     try {
       const supabase = await createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) return <BoutiqueRegister {...props} />;
+      signedIn = Boolean(user);
     } catch {
-      return <ShopPreview locale="fr" view="caisse" embedded />;
+      signedIn = false;
     }
-    return <ShopPreview locale="fr" view="caisse" embedded />;
+    if (!signedIn) return <ShopPreview locale="fr" view="caisse" embedded />;
   }
   return <BoutiqueRegister {...props} />;
 }
