@@ -26,7 +26,7 @@ function Field({ icon: Icon, children, error, id, label }: { icon: React.Compone
   );
 }
 
-export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
+export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/login" }: { nextPath?: string; onboardingPath?: string; loginPath?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +60,9 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
 
     try {
       const supabase = createClient();
-      const onboardingPath = getCompanyOnboardingPath(nextPath);
+      const destination = onboardingPath ?? getCompanyOnboardingPath(nextPath);
       const callback = new URL("/auth/callback", getAppUrl(window.location.origin));
-      callback.searchParams.set("next", onboardingPath);
+      callback.searchParams.set("next", destination);
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
@@ -87,7 +87,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
         // Confirmation-required signups have no session yet. Keep the notice in
         // the destination URL instead of losing a local message on navigation.
         rememberTrialConversion(signUpData.user.id, window);
-        router.replace(`/login?notice=confirm_email&next=${encodeURIComponent(onboardingPath)}`);
+        router.replace(`${loginPath}?notice=confirm_email&next=${encodeURIComponent(destination)}`);
         return;
       }
 
@@ -102,7 +102,7 @@ export function RegisterAdminForm({ nextPath }: { nextPath?: string }) {
         return;
       }
       rememberTrialConversion(signUpData.user.id, window);
-      router.replace(onboardingPath);
+      router.replace(destination);
     } catch {
       setError("La connexion a été interrompue. Réessayez ou connectez-vous si votre compte a déjà été créé.");
     } finally {

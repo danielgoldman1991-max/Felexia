@@ -25,7 +25,7 @@ const sampleLines: ShopLineDraft[] = [
   { key: "l2", productId: "eau", variantId: null, description: "Eau minérale", sku: "EAU", barcode: null, unit: "pièce", quantityMilli: 2000, unitPriceCentimes: 500, discountRate: 0, taxRate: 10, direction: "out", trackStock: true },
 ];
 
-export function ShopPreview({ locale, view }: { locale: ShopLocale; view: string }) {
+export function ShopPreview({ locale, view, embedded = false }: { locale: ShopLocale; view: string; embedded?: boolean }) {
   const [documents, setDocuments] = useState<ShopDocumentModel[]>([]);
   const sample = useMemo(() => priceTicket(sampleLines, { pricesIncludeTax: true }), []);
   const sampleDocument: ShopDocumentModel = {
@@ -56,9 +56,8 @@ export function ShopPreview({ locale, view }: { locale: ShopLocale; view: string
     return { ok: true, number, invoiceNumber: payload.issueInvoice ? "FS-2611-00043" : null, changeCentimes: 0, totalCentimes: priced.totalCentimes };
   }
   const reminder = whatsAppReminderUrl(customers[0].phone ?? "", `${customers[0].name} : ${formatCentimes(customers[0].balanceCentimes, locale)}`);
-  return (
-    <main className="min-h-screen bg-[var(--background)] px-4 py-6 text-[var(--foreground)]">
-      <ShopChrome organization={seller.name} role="owner" initialLocale={locale} preview>
+  const body = (
+    <>
         {view === "facture" ? <TicketDocument document={sampleDocument} locale={locale} paper="a4" /> : null}
         {view === "clients" ? (
           <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4">
@@ -79,6 +78,13 @@ export function ShopPreview({ locale, view }: { locale: ShopLocale; view: string
         ) : null}
         {view === "caisse" || view === "" ? <SaleDesk organizationId="preview" products={products} customers={customers} seller={seller} pricesIncludeTax width={80} onCheckout={onCheckout} preview businessType="cafe" /> : null}
         {documents[0] && view === "caisse" ? null : null}
+    </>
+  );
+  if (embedded) return body;
+  return (
+    <main className="min-h-screen bg-[var(--background)] px-4 py-6 text-[var(--foreground)]">
+      <ShopChrome organization={seller.name} role="owner" initialLocale={locale} preview>
+        {body}
       </ShopChrome>
     </main>
   );

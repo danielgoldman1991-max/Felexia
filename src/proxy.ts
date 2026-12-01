@@ -47,6 +47,8 @@ export const config = {
     "/onboarding/:path*",
     "/boutique",
     "/boutique/:path*",
+    "/shop",
+    "/shop/:path*",
     "/api/shop",
     "/api/shop/:path*",
   ],

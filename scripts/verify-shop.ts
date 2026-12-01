@@ -446,8 +446,11 @@ assert.equal(readFileSync("supabase/migrations/172_shop_sample_near_duplicates.s
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("taxRate: 0"), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("buildShopRefund"), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('!imageUrl.startsWith("/shop/starters/")'), false);
-assert.equal(readFileSync("src/app/boutique/manifest.ts", "utf8").includes("#2454d8"), true);
-assert.equal(readFileSync("src/app/boutique/manifest.ts", "utf8").includes("felexiaerp-mark.png"), true);
+assert.equal(readFileSync("public/boutique/manifest.webmanifest", "utf8").includes("#2454d8"), true);
+assert.equal(readFileSync("public/manifest.webmanifest", "utf8").includes("#2454d8"), true);
+assert.equal(readFileSync("public/shop/manifest.webmanifest", "utf8").includes("felexiaerp-mark.png"), true);
+assert.equal(readFileSync("public/boutique/sw.js", "utf8").includes("install"), true);
+assert.equal(readFileSync("public/shop/sw.js", "utf8").includes("install"), true);
 assert.equal(readFileSync("public/sw.js", "utf8").includes('addEventListener("fetch"'), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "receipt.pin")'), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "receipt.refund")'), true);

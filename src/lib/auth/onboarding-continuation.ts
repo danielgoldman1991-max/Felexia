@@ -16,5 +16,6 @@ export function getPostOnboardingPath(requestedNext?: string | null): string {
 
 export function getCompanyOnboardingPath(requestedNext?: string | null): string {
   const next = getPostOnboardingPath(requestedNext);
+  if (next.startsWith("/shop/")) return "/shop/onboarding";
   return next === "/dashboard" ? "/onboarding/entreprise" : `/onboarding/entreprise?next=${encodeURIComponent(next)}`;
 }

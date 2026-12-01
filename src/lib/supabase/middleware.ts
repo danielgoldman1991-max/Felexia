@@ -7,9 +7,16 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
-import { isShopEnabled, isShopFixturePath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision } from "@/lib/feature-flags/shop";
+import { isShopEnabled, isShopFixturePath, isShopOnlyProduct, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision, shopOnlyDestination } from "@/lib/feature-flags/shop";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
+
+async function shopOnlyRedirect(supabase: ReturnType<typeof createServerClient>, organizationId: string | null, pathname: string): Promise<string | null> {
+  if (!organizationId) return null;
+  const { data, error } = await supabase.from("organizations").select("product").eq("id", organizationId).maybeSingle();
+  if (error || !isShopOnlyProduct(data?.product)) return null;
+  return shopOnlyDestination(pathname);
+}
 
 function redirectWithSession(
   url: URL,
@@ -54,10 +61,12 @@ function hiddenShopResponse(
   return response;
 }
 
-/** Public previews and the print fixture stay session-free only while the gate allows them. */
+/** Public previews, the print fixture and the open Shop marketing pages stay session-free. */
 function shopSkipsSession(pathname: string): boolean {
   if (shopAccessDecision({ pathname, organizationId: null }) !== "allow") return false;
-  return isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname);
+  if (isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname) || isShopPlatformPublicPath(pathname)) return true;
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return process.env.SHOP_PRINT_FIXTURE === "1" && (path === "/shop/app" || path.startsWith("/shop/app/") || path === "/shop/onboarding");
 }
 
 /** Anonymous shop pages use the normal missing-page screen. APIs and mutations stop first. */
@@ -156,6 +165,13 @@ export async function updateSession(request: NextRequest) {
         userId: user.id,
       });
       if (hidden !== "allow") return hiddenShopResponse(request, supabaseResponse, hidden);
+      const destination = await shopOnlyRedirect(supabase, activeMembership?.organization_id ?? null, pathname);
+      if (destination) {
+        const url = request.nextUrl.clone();
+        url.pathname = destination;
+        url.search = "";
+        return redirectWithSession(url, supabaseResponse);
+      }
     }
     if (shopEnabled && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {

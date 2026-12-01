@@ -752,7 +752,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
     <div className="space-y-3">
       <MigrationBanner missing={missing} />
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
-      {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
+      {message && !refund ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {rows.map((ticket) => {
           const done = ticket.kind !== "return" && ticketFullyRefunded({ id: ticket.id, lines: ticket.lines.map(refundLineSource) }, history);

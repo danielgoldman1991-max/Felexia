@@ -41,7 +41,7 @@ import {
 import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
 import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
 import { setShopTillCart } from "@/components/shop/shop-deployment";
-import { useShopLocale } from "@/components/shop/shop-chrome";
+import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { cashSuggestions, readFavorites, readModifiers, readParked, subscribeTillLocal, writeFavorites, writeParked } from "@/components/shop/till-local";
 import { Check, ChefHat, Minus, Plus, ScanBarcode, Search, Star, Trash2, Users, Wine } from "lucide-react";
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
@@ -113,6 +113,7 @@ export function SaleDesk({
   onSaveTab?: (name: string, lines: ShopLineDraft[]) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const locale = useShopLocale();
+  const paths = useShopPaths();
   const till = features ?? shopTillFeatures(profile ?? null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -600,7 +601,7 @@ export function SaleDesk({
           ))}
         </ol> : null}
         {(businessType === "hotel" || till.rooms) && !table ? <p className="text-sm text-[var(--muted)]">{t(locale, "sale.roomHint")}</p> : null}
-        {!ready ? <div className="shop-tiles" aria-hidden="true">{[0, 1, 2, 3].map((item) => <span key={item} className="shop-skel" />)}</div> : visible.length === 0 ? <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{catalog.length === 0 ? <p className="font-semibold">{t(locale, "guide.first")}</p> : <p>{t(locale, "guide.empty")}</p>}<Link className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-[#2454d8] px-4 font-semibold text-white" href="/boutique/produits">{t(locale, "guide.product")}</Link></div> : <div className="shop-tiles">
+        {!ready ? <div className="shop-tiles" aria-hidden="true">{[0, 1, 2, 3].map((item) => <span key={item} className="shop-skel" />)}</div> : visible.length === 0 ? <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{catalog.length === 0 ? <p className="font-semibold">{t(locale, "guide.first")}</p> : <p>{t(locale, "guide.empty")}</p>}<Link className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-[#2454d8] px-4 font-semibold text-white" href={paths.produits}>{t(locale, "guide.product")}</Link></div> : <div className="shop-tiles">
           {groups.map((group) => {
             const product = group[0];
             if (!product) return null;

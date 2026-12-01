@@ -13,6 +13,9 @@
   .felexia-app:has(.shop-root) .app-topbar { display: none; }
   .felexia-app:has(.shop-root) .app-content { padding-top: 12px; }
 }
+.shop-auth input,
+.shop-auth select,
+.shop-auth textarea,
 .shop-loyverse input,
 .shop-loyverse select,
 .shop-loyverse textarea { font-size: 16px; }
@@ -192,6 +195,12 @@
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent);
+}
+[dir="rtl"] .shop-cats {
+  -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent);
 }
 
 .shop-cats button {

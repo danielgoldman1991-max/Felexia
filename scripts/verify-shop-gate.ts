@@ -5,9 +5,12 @@ import { getVisibleNavigationSections } from "../src/components/layout/navigatio
 import {
   DEFAULT_SHOP_ALLOWED_ORG_ID,
   isShopEnabled,
+  isShopErpModuleEnabled,
+  isShopOnlyProduct,
   isShopPublic,
   shopAccessDecision,
   shopAllowedOrganizationIds,
+  shopOnlyDestination,
   type ShopVisibilityEnv,
 } from "../src/lib/feature-flags/shop";
 
@@ -49,7 +52,7 @@ for (const value of ["0", "true", "yes", "TRUE", ""]) {
   same(isShopEnabled(OTHER, { SHOP_PUBLIC: value }), false, `SHOP_PUBLIC=${value || "blank"} stays closed`);
 }
 
-const pages = ["/boutique", "/boutique/", "/boutique/cuisine", "/boutique/parametres", "/boutique/apercu", "/boutique/demo", "/boutique/manifest.webmanifest", "/boutique/impression/abc/ticket"];
+const pages = ["/boutique", "/boutique/", "/boutique/cuisine", "/boutique/parametres", "/boutique/apercu", "/boutique/demo", "/boutique/impression/abc/ticket"];
 for (const pathname of pages) {
   same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "dashboard", `${pathname} returns a signed-in company to the dashboard`);
   same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "not_found", `${pathname} is not found anonymously`);
@@ -69,6 +72,27 @@ same(shopAccessDecision({ pathname: "/boutique/apercu?vue=caisse", organizationI
 same(shopAccessDecision({ pathname: "/boutique/impression/fixture/ticket", organizationId: null, env: fixture }), "allow", "The print fixture stays available");
 same(shopAccessDecision({ pathname: "/boutique/apercu", organizationId: null, env: fixture }), "allow", "The print harness can open the preview");
 same(shopAccessDecision({ pathname: "/boutique", organizationId: OTHER, env: fixture }), "dashboard", "The print fixture does not open the register");
+for (const pathname of ["/shop", "/shop/connexion", "/shop/inscription", "/shop/app", "/shop/app/produits"]) {
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "not_found", `${pathname} stays hidden for visitors`);
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "not_found", `${pathname} stays hidden for another company`);
+  same(shopAccessDecision({ pathname, organizationId: ATLAS, env: closed }), "allow", `${pathname} is visible for the pilot`);
+}
+same(shopAccessDecision({ pathname: "/shopping", organizationId: null, env: closed }), "allow", "A different /shopping path is not Felexia Shop");
+for (const pathname of ["/manifest.webmanifest", "/sw.js", "/boutique/manifest.webmanifest", "/boutique/sw.js", "/shop/manifest.webmanifest", "/shop/sw.js", "/shop/starters/grocery/cafe.svg"]) {
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "allow", `${pathname} is a public asset`);
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "allow", `${pathname} is not hidden from another company`);
+}
+same(isShopOnlyProduct("shop"), true, "shop is the standalone product");
+same(isShopOnlyProduct("erp"), false, "erp stays the ERP product");
+same(isShopErpModuleEnabled({ gate: true }), true, "A missing product column keeps Boutique in the ERP menu");
+same(isShopErpModuleEnabled({ gate: false, shopAddon: true }), false, "The launch gate still hides the add-on");
+same(isShopErpModuleEnabled({ gate: true, product: "erp", shopAddon: false }), true, "An ERP company keeps Boutique while the gate is open");
+same(isShopErpModuleEnabled({ gate: true, product: "shop", shopAddon: false }), false, "A shop-only company does not use the ERP menu");
+same(isShopErpModuleEnabled({ gate: true, product: "erp", shopAddon: true }), true, "The add-on flag enables Boutique inside the ERP");
+same(shopOnlyDestination("/dashboard"), "/shop/app", "Shop-only users leave the ERP dashboard");
+same(shopOnlyDestination("/boutique/produits"), "/shop/app/produits", "Shop-only boutique links stay in the shop shell");
+same(shopOnlyDestination("/boutique/impression/abc/ticket"), null, "Printed tickets stay on their route");
+same(shopOnlyDestination("/shop/app"), null, "The shop shell is not redirected to itself");
 
 const previous = {
   SHOP_PUBLIC: process.env.SHOP_PUBLIC,
