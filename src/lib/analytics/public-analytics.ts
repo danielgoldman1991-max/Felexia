@@ -64,6 +64,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/preparer-facture-electronique-pme": "Préparer la facture électronique — FelexiaERP",
   "/blog/delais-paiement-maroc-loi-69-21": "Délais de paiement, loi 69-21 — FelexiaERP",
   "/blog/logiciel-gestion-comptable-erp-pme-maroc": "Logiciel de gestion comptable et ERP — FelexiaERP",
+  "/blog/migrer-excel-logiciel-gestion": "Passer d’Excel à un logiciel de gestion — FelexiaERP",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
