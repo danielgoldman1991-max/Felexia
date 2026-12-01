@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>T-shirt</title>
-  <rect width="320" height="240" rx="28" fill="#F7D6E6"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF4F8"/>
-  <path d="M118 78l42-16 42 16 22 28-24 12v70H120V118L96 106z" fill="#C73E78"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#5C2344">T-shirt</text>
+  <rect width="320" height="240" rx="28" fill="hsl(250 46% 93%)"/>
+  <path d="M160 78l34-16 28 28-22 16v70H120V106l-22-16 28-28z" fill="hsl(250 68% 46%)"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(250 42% 24%)">T-shirt</text>
 </svg>

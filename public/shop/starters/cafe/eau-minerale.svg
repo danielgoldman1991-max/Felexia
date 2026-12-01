@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Eau minérale</title>
-  <rect width="320" height="240" rx="28" fill="#F3D7C4"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF6F0"/>
-  <rect x="142" y="58" width="36" height="22" rx="6" fill="#5A2E1B"/><rect x="132" y="80" width="56" height="92" rx="16" fill="#8C4A2F"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#5A2E1B">Eau minérale</text>
+  <rect width="320" height="240" rx="28" fill="hsl(204 46% 93%)"/>
+  <path d="M160 52c28 36 48 58 48 84a48 48 0 0 1-96 0c0-26 20-48 48-84z" fill="hsl(204 68% 46%)"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(204 42% 24%)">Eau minérale</text>
 </svg>

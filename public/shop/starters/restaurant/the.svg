@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Thé</title>
-  <rect width="320" height="240" rx="28" fill="#F8D6D0"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF5F3"/>
-  <path d="M112 84h80l-8 70H120z" fill="#C4523A"/><path d="M192 100h22a18 18 0 010 36h-18" fill="none" stroke="#6B2B2B" stroke-width="6"/><path d="M128 72c8 10 24 10 32 0" fill="none" stroke="#6B2B2B" stroke-width="4"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#6B2B2B">Thé</text>
+  <rect width="320" height="240" rx="28" fill="hsl(152 46% 93%)"/>
+  <path d="M118 92h70l8 62H110z" fill="hsl(152 68% 46%)"/><path d="M188 104h24a16 16 0 0 1 0 32h-20" fill="none" stroke="hsl(152 42% 24%)" stroke-width="8"/><path d="M132 78c6-14 22-14 28 0M150 78c6-14 22-14 28 0" fill="none" stroke="hsl(152 42% 24%)" stroke-width="5" stroke-linecap="round"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(152 42% 24%)">Thé</text>
 </svg>

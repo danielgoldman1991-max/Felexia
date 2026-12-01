@@ -5,6 +5,7 @@ import { getVisibleNavigationSections } from "../src/components/layout/navigatio
 import { isCashierPathAllowed, isOperatorShopPath } from "@shop/core";
 import { getLaunchDestination, isLaunchPathAvailable } from "../src/lib/launch-profile";
 import { isOperatorPathAllowed } from "../src/lib/auth/operator-access";
+import { shopSurfaceHref } from "../src/lib/shop/surface-path";
 import {
   DEFAULT_SHOP_ALLOWED_ORG_ID,
   isShopEnabled,
@@ -123,6 +124,16 @@ same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/sho
 same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cuisine"'), true, "A hospitality preset can open the kitchen");
 same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cloture"'), true, "A hospitality preset can open the Z close");
 same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/devis"'), true, "A hospitality preset can open quotes");
+same(shopSurfaceHref(true, "/boutique/parametres"), "/shop/app/parametres", "Ticket identity stays in the shop shell");
+same(shopSurfaceHref(true, "/boutique?table=1"), "/shop/app?table=1", "A floor table opens the shop register");
+same(shopSurfaceHref(false, "/boutique/parametres"), "/boutique/parametres", "The ERP boutique keeps its own settings link");
+same(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("shopSurfaceHref(paths.home.startsWith(\"/shop\"), settingsHref)"), true, "The till identity link uses the shop base path");
+same(readFileSync("src/app/shop/connexion/page.tsx", "utf8").includes('redirect("/shop/app")'), true, "A signed-in shop visit leaves the login form");
+same(readFileSync("src/app/shop/inscription/page.tsx", "utf8").includes('redirect("/shop/app")'), true, "A signed-in shop visit leaves the signup form");
+same(readFileSync("public/shop/starters/grocery/cafe.svg", "utf8").includes("M108 86h84"), true, "Café has a cup illustration");
+same(readFileSync("public/shop/starters/grocery/olives.svg", "utf8").includes("ellipse"), true, "Olives are drawn as fruit");
+same(readFileSync("public/shop/starters/grocery/riz-1-kg.svg", "utf8").includes("circle"), true, "Rice is drawn as grains");
+same(readFileSync("public/shop/starters/grocery/savon.svg", "utf8").includes("rect"), true, "Soap is drawn as a bar");
 same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: closed }), "not_found", "Shop password recovery stays hidden while the gate is closed");
 same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: fixture }), "allow", "The fixture can open shop password recovery");
 same(getLaunchDestination("/shop/app"), null, "Shop is not sent to an Essentiel or Pro module page");

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { creditBalance, inferProductTaxRate, isLowShopStock, madToCentimes, parseShopPresetProfile, shopProductImageUrl, shopStarterImageUrl, type CreditEntry, type ReportTicket, type ShopParty, type ShopPresetProfile } from "@shop/core";
+import { creditBalance, inferProductTaxRate, isLowShopStock, madToCentimes, parseShopPresetProfile, shopProductImageUrl, shopSampleImage, shopStarterImageUrl, type CreditEntry, type ReportTicket, type ShopParty, type ShopPresetProfile } from "@shop/core";
 import { getEnv } from "@/lib/env";
 
 export type DeskProduct = {
@@ -204,7 +204,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       unit: unit?.symbol ?? null,
       costCentimes: madToCentimes(product.purchase_price_ht),
       taxRate: rate,
-      imageUrl: imageUrlOf(product, org, product.id),
+      imageUrl: imageUrlOf(product, org, product.id) ?? shopSampleImage(typeof settings?.business_type === "string" ? settings.business_type : null, String(product.name ?? "")),
       trackStock: Boolean(product.track_stock),
       minStockMilli,
       low: isLowShopStock(productStockMilli, minStockMilli, Boolean(product.track_stock)),

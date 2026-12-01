@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Gâteau</title>
-  <rect width="320" height="240" rx="28" fill="#F8E2C4"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF8EE"/>
-  <path d="M90 100l70-28 70 28-70 28z" fill="#D4894C"/><path d="M90 100v58l70 28V128z" fill="#6A3E12" opacity="0.35"/><path d="M230 100v58l-70 28V128z" fill="#6A3E12" opacity="0.2"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#6A3E12">Gâteau</text>
+  <rect width="320" height="240" rx="28" fill="hsl(152 46% 93%)"/>
+  <path d="M118 92h70l8 62H110z" fill="hsl(152 68% 46%)"/><path d="M188 104h24a16 16 0 0 1 0 32h-20" fill="none" stroke="hsl(152 42% 24%)" stroke-width="8"/><path d="M132 78c6-14 22-14 28 0M150 78c6-14 22-14 28 0" fill="none" stroke="hsl(152 42% 24%)" stroke-width="5" stroke-linecap="round"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(152 42% 24%)">Gâteau</text>
 </svg>

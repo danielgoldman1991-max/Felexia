@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Tomates</title>
-  <rect width="320" height="240" rx="28" fill="#F6E7C1"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF8EA"/>
-  <path d="M160 176c-48-18-70-70-58-104 40 8 90 48 58 104z" fill="#E09F3E"/><path d="M160 176c8-40 8-78 0-104" fill="none" stroke="#5C3B16" stroke-width="4"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#5C3B16">Tomates</text>
+  <rect width="320" height="240" rx="28" fill="hsl(8 46% 93%)"/>
+  <circle cx="160" cy="132" r="48" fill="hsl(8 68% 46%)"/><path d="M160 84c10 14 22 16 34 10-16-4-24-14-34-10z" fill="#2f7d32"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(8 42% 24%)">Tomates</text>
 </svg>

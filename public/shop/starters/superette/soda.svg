@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
   <title>Soda</title>
-  <rect width="320" height="240" rx="28" fill="#D9EFE4"/>
-  <rect x="36" y="28" width="248" height="184" rx="24" fill="#F3FBF7"/>
-  <rect x="142" y="58" width="36" height="22" rx="6" fill="#1C4A38"/><rect x="132" y="80" width="56" height="92" rx="16" fill="#2F9E6B"/>
-  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#1C4A38">Soda</text>
+  <rect width="320" height="240" rx="28" fill="hsl(200 46% 93%)"/>
+  <path d="M118 70h84l-12 78a30 30 0 0 1-60 0z" fill="hsl(200 68% 46%)" opacity="0.9"/><path d="M128 70h64" stroke="hsl(200 42% 24%)" stroke-width="8" stroke-linecap="round"/>
+  <text x="160" y="214" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="hsl(200 42% 24%)">Soda</text>
 </svg>

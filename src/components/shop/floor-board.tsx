@@ -4,7 +4,7 @@ import { ChefHat, Plus, Receipt, Trash2, Wine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { t } from "@shop/core";
-import { useShopLocale } from "@/components/shop/shop-chrome";
+import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { ShopToast } from "@/components/shop/shop-screens";
 import { createShopTable, deleteShopTable, renameShopTable, saveOpenTab, sendShopCourse, transferShopTable } from "@/lib/shop/actions";
 
@@ -12,6 +12,7 @@ export type FloorTable = { id: string; zone: string; name: string; status: strin
 
 export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canManage: boolean }) {
   const locale = useShopLocale();
+  const paths = useShopPaths();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
@@ -55,8 +56,8 @@ export function FloorBoard({ tables, canManage }: { tables: FloorTable[]; canMan
                   <span className="text-xs">{table.status === "free" ? "Libre" : table.status === "occupied" ? "Occupée" : "À encaisser"}</span>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{table.lines.length} article{table.lines.length > 1 ? "s" : ""}{table.serverName ? ` · ${table.serverName}` : ""}</p>
-                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-emerald-600 text-sm font-semibold text-white" onClick={() => { void saveOpenTab(table.id, "").then((result) => { if (!result.ok) show(result, "floor.open" as "floor.created"); }); router.push(`/boutique?table=${table.id}`); }}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button>
-                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => { void saveOpenTab(table.id, "").then((result) => { if (!result.ok) show(result, "floor.open" as "floor.created"); }); router.push(`/boutique?table=${table.id}`); }}>{t(locale, "floor.open")}</button>
+                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded bg-emerald-600 text-sm font-semibold text-white" onClick={() => { void saveOpenTab(table.id, "").then((result) => { if (!result.ok) show(result, "floor.open" as "floor.created"); }); router.push(`${paths.home}?table=${table.id}`); }}><Receipt className="h-4 w-4" aria-hidden="true" />{t(locale, "floor.addition")}</button>
+                <button type="button" className="inline-flex min-h-12 w-full items-center justify-center rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)]" onClick={() => { void saveOpenTab(table.id, "").then((result) => { if (!result.ok) show(result, "floor.open" as "floor.created"); }); router.push(`${paths.home}?table=${table.id}`); }}>{t(locale, "floor.open")}</button>
                 {canManage ? <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); const result = await renameShopTable(table.id, String(new FormData(event.currentTarget).get("name") ?? "")); show(result, "floor.renamed"); }}>
                   <input name="name" defaultValue={table.name} className="h-12 min-w-0 flex-1 rounded border border-[var(--border)] px-2 text-sm" />
                   <button className="h-12 rounded border border-[var(--border)] px-3 text-sm" type="submit">OK</button>
