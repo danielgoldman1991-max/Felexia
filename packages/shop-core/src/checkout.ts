@@ -42,7 +42,16 @@ export function authSessionStore(byteLength: number): "secure" | "async" {
   return byteLength > 1800 ? "async" : "secure";
 }
 
-export function createSaleClientKey(randomUUID: () => string = () => crypto.randomUUID()): string {
+/** Hermes on Android has no global crypto. A client key only has to be a UUID. */
+export function randomUuid(nextByte: () => number = () => Math.floor(Math.random() * 256)): string {
+  const bytes = Array.from({ length: 16 }, nextByte);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.map((byte) => (byte & 0xff).toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function createSaleClientKey(randomUUID: () => string = randomUuid): string {
   const key = randomUUID();
   if (!isUuid(key)) throw new Error("SHOP_CLIENT_KEY");
   return key;
@@ -68,7 +77,7 @@ export function newQuickProduct(input: {
   priceCentimes: number;
   taxRate?: number;
   id?: string;
-}, randomUUID: () => string = () => crypto.randomUUID()): QuickProductDraft {
+}, randomUUID: () => string = randomUuid): QuickProductDraft {
   const name = input.name.trim();
   const barcode = input.barcode?.trim() || null;
   if (!name || !Number.isInteger(input.priceCentimes) || input.priceCentimes < 0) throw new Error("SHOP_PAYLOAD");

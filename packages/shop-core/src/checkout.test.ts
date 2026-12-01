@@ -13,6 +13,8 @@ import {
   catalogRange,
   catalogSearchFilter,
   createSaleClientKey,
+  isUuid,
+  randomUuid,
   mergeCatalog,
   newQuickProduct,
   saleStateAfterAttempt,
@@ -54,6 +56,7 @@ same(shopRuntimeMode({ dev: true, configured: true }), "live", "Development with
 same(authSessionStore(400), "secure", "A short session value fits in the secure store");
 same(authSessionStore(1801), "async", "A Supabase session above 1800 bytes uses AsyncStorage");
 
+same(isUuid(randomUuid(() => 0)), true, "A client key can be built without global crypto");
 same(createSaleClientKey(() => "22222222-2222-4222-8222-222222222222"), "22222222-2222-4222-8222-222222222222", "The client key is a UUID");
 assert.throws(() => createSaleClientKey(() => "not-a-uuid"), /SHOP_CLIENT_KEY/);
 assertions += 1;
