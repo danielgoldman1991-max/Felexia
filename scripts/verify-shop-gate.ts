@@ -99,7 +99,7 @@ same(shopOnlyDestination("/boutique/impression/abc/ticket"), null, "Printed tick
 same(shopOnlyDestination("/shop/app"), null, "The shop shell is not redirected to itself");
 same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: false }), true, "A shop company must leave the ERP");
 same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: null }), true, "A missing add-on flag still leaves the ERP");
-same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: true }), false, "The ERP add-on flag keeps that company in the ERP");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: true }), true, "The add-on flag does not keep a shop company in the ERP");
 same(shopCompanyMustLeaveErp({ product: "erp", shopAddon: true }), false, "An ERP company with the shop add-on stays in the ERP");
 for (const root of ["/dashboard", "/stock", "/factures", "/parametres", "/clients", "/vente", "/onboarding", "/abonnement", "/essentiel", "/pro", "/supervision"]) {
   same(shopOnlyDestination(root), "/shop/app", `${root} sends a shop company to the register`);

@@ -86,11 +86,10 @@ export function isShopOnlyProduct(value: unknown): boolean {
 }
 
 /**
- * A shop company leaves the ERP. An ERP company with the shop add-on stays:
- * shop_addon does not turn an ERP organization into a shop-only account.
+ * product 'shop' leaves the ERP. shop_addon is only the ERP add-on:
+ * it keeps an ERP company in the ERP and does not keep a shop company there.
  */
 export function shopCompanyMustLeaveErp(input: { product?: unknown; shopAddon?: boolean | null }): boolean {
-  if (input.shopAddon === true) return false;
   return isShopOnlyProduct(input.product);
 }
 
