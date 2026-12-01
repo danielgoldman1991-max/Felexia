@@ -29,6 +29,12 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run lint -- src
+      - name: Lint and typecheck Felexia Shop mobile
+        run: |
+          npm ci --prefix apps/mobile
+          npx eslint apps/mobile --max-warnings 0
+          npm run typecheck:mobile
+          npm run test:shop-mobile
       - name: Check authorized recette harness syntax
         run: |
           node --check scripts/essential-action-runner.cjs

@@ -3,11 +3,82 @@
     "name": "Felexia Shop",
     "slug": "felexia-shop",
     "scheme": "felexia-shop",
-    "orientation": "portrait",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "ios": { "supportsTablet": true, "bundleIdentifier": "pro.felexia.shop", "infoPlist": { "NSCameraUsageDescription": "La caméra sert à lire les codes-barres en caisse." } },
-    "android": { "package": "pro.felexia.shop", "permissions": ["android.permission.CAMERA", "android.permission.BLUETOOTH", "android.permission.BLUETOOTH_CONNECT"] },
-    "plugins": ["expo-camera"]
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2454d8"
+    },
+    "locales": {
+      "fr": "./locales/fr.json",
+      "ar": "./locales/ar.json"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "bundleIdentifier": "pro.felexia.shop",
+      "associatedDomains": ["applinks:felexia.pro", "applinks:www.felexia.pro"],
+      "infoPlist": {
+        "NSCameraUsageDescription": "La caméra sert à lire les codes-barres en caisse.",
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
+    },
+    "android": {
+      "package": "pro.felexia.shop",
+      "versionCode": 1,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2454d8"
+      },
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "felexia.pro", "pathPrefix": "/shop" },
+            { "scheme": "https", "host": "www.felexia.pro", "pathPrefix": "/shop" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      "./plugins/with-bundled-debug.js",
+      "./plugins/with-android-camera-permission.js",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "La caméra sert à lire les codes-barres en caisse.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
   }
 }

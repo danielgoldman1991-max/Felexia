@@ -1,0 +1,21 @@
+appId: pro.felexia.shop
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Felexia Shop"
+    timeout: 30000
+- assertVisible: "Se connecter"
+- assertVisible: "Mode démonstration"
+- tapOn: "Mode démonstration"
+- tapOn: "Café grain"
+- tapOn:
+    id: "open-cart"
+- assertVisible: "Ticket"
+- tapOn:
+    id: "pay"
+- tapOn:
+    id: "confirm-sale"
+- extendedWaitUntil:
+    visible: "Vente enregistrée.*"
+    timeout: 20000
