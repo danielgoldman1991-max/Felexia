@@ -123,6 +123,12 @@ async function assertNamedFields(page: Page, path: string) {
     return id && name ? [] : [`${node.tagName.toLowerCase()} id=${id || "∅"} name=${name || "∅"}`];
   }));
   expect(missing, `${path}\n${missing.join("\n")}`).toEqual([]);
+  const bare = await page.locator("input, select, textarea").evaluateAll((nodes) => nodes.flatMap((node) => {
+    const name = node.getAttribute("name") ?? "";
+    if (name.startsWith("$ACTION")) return [];
+    return node.getAttribute("autocomplete") ? [] : [`${node.tagName.toLowerCase()}#${node.id || name || "?"}`];
+  }));
+  expect(bare, `${path} autocomplete\n${bare.join("\n")}`).toEqual([]);
   const ids = await page.locator("input[id], select[id], textarea[id]").evaluateAll((nodes) => nodes.map((node) => node.id));
   const duplicated = ids.filter((id, index) => ids.indexOf(id) !== index);
   expect(duplicated, path).toEqual([]);
@@ -152,6 +158,14 @@ test("chaque champ Shop a un identifiant", async ({ page }) => {
   await page.locator(".shop-sheet").getByRole("button", { name: "Carte" }).click();
   await expect(page.locator("#shop-pay-amount-1")).toBeVisible();
   await assertNamedFields(page, "/shop/app paiement");
+});
+
+test("les modificateurs d'exemple passent en arabe", async ({ page }) => {
+  await page.goto("/shop/app");
+  await page.getByRole("button", { name: "ع", exact: true }).click();
+  await expect(page.getByRole("button", { name: "بدون سكر" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "كبير +2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Carte" })).toHaveCount(0);
 });
 
 test("un remboursement refusé ne s'affiche qu'une fois", async ({ page }) => {

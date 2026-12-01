@@ -303,6 +303,35 @@ const fr = {
   "auth.missing": "Renseignez l'adresse et la clé publique Supabase de Felexia.",
   "printer.native": "L'impression Bluetooth 58/80 mm s'active dans le build natif. Le ticket ESC/POS est déjà préparé.",
   "printer.share": "Partager le ticket",
+  "modifier.noSugar": "Sans sucre",
+  "modifier.large": "Grand",
+  "sale.cardShort": "Carte",
+  "sale.kitchen": "Cuisine",
+  "sale.bar": "Bar",
+  "floor.zone": "Zone",
+  "floor.hall": "Salle",
+  "floor.terrace": "Terrasse",
+  "floor.lounge": "Lounge",
+  "floor.tableName": "Nom",
+  "floor.create": "Créer",
+  "floor.merge": "Fusion",
+  "floor.free": "Libre",
+  "floor.occupied": "Occupée",
+  "floor.due": "À encaisser",
+  "floor.item": "article",
+  "floor.items": "articles",
+  "floor.delete": "Supprimer",
+  "kitchen.title": "Cuisine et bar",
+  "kitchen.empty": "Aucun envoi en attente.",
+  "staff.cashier": "Caissier",
+  "staff.server": "Serveur",
+  "staff.manager": "Gérant",
+  "close.note": "Note",
+  "billing.title": "Abonnement Felexia Shop",
+  "billing.body": "La caisse est un produit à part. Son abonnement se règlera ici.",
+  "shop.storeTitle": "Nom de la boutique",
+  "shop.storeLabel": "Boutique",
+  "shop.continue": "Continuer",
 } as const;
 
 export type ShopKey = keyof typeof fr;
@@ -610,10 +639,50 @@ const ar: Record<ShopKey, string> = {
   "auth.missing": "أدخل عنوان Supabase والمفتاح العام الخاص بفيليكسيا.",
   "printer.native": "طباعة البلوتوث 58/80 مم تُفعّل في النسخة الأصلية. ملف ESC/POS جاهز.",
   "printer.share": "مشاركة التذكرة",
+  "modifier.noSugar": "بدون سكر",
+  "modifier.large": "كبير",
+  "sale.cardShort": "بطاقة",
+  "sale.kitchen": "المطبخ",
+  "sale.bar": "البار",
+  "floor.zone": "المنطقة",
+  "floor.hall": "القاعة",
+  "floor.terrace": "الشرفة",
+  "floor.lounge": "الصالة",
+  "floor.tableName": "الاسم",
+  "floor.create": "إنشاء",
+  "floor.merge": "دمج",
+  "floor.free": "فارغة",
+  "floor.occupied": "مشغولة",
+  "floor.due": "للتحصيل",
+  "floor.item": "سلعة",
+  "floor.items": "سلع",
+  "floor.delete": "حذف",
+  "kitchen.title": "المطبخ والبار",
+  "kitchen.empty": "لا يوجد إرسال في الانتظار.",
+  "staff.cashier": "أمين الصندوق",
+  "staff.server": "النادل",
+  "staff.manager": "المسير",
+  "close.note": "ملاحظة",
+  "billing.title": "اشتراك فيليكسيا شوب",
+  "billing.body": "الصندوق منتج مستقل. يُضبط اشتراكه هنا.",
+  "shop.storeTitle": "اسم المتجر",
+  "shop.storeLabel": "المتجر",
+  "shop.continue": "متابعة",
 };
 
 export function t(locale: ShopLocale, key: ShopKey): string {
   return locale === "ar" ? ar[key] : fr[key];
+}
+
+const SAMPLE_LABELS: Record<string, ShopKey> = {
+  "Sans sucre": "modifier.noSugar",
+  "Grand": "modifier.large",
+  "Exonéré": "doc.exempt",
+};
+
+export function shopSampleLabel(locale: ShopLocale, name: string): string {
+  const key = SAMPLE_LABELS[name];
+  return key ? t(locale, key) : name;
 }
 
 export function isRtl(locale: ShopLocale): boolean {

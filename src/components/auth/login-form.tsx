@@ -15,7 +15,7 @@ export function LoginForm({ nextPath, forgotPath = "/mot-de-passe-oublie" }: { n
 
   return (
     <form action={formAction} className="space-y-4">
-      <input id="login-next" type="hidden" name="next" value={nextPath ?? ""} />
+      <input id="login-next" type="hidden" name="next" autoComplete="off" value={nextPath ?? ""} />
       <div>
         <label htmlFor="login-email" className="mb-2 block text-sm font-medium text-slate-700">E-mail</label>
         <Input

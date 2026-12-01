@@ -259,6 +259,13 @@ assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes(
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("/boutique/impression/${ticket.id}/ticket`"), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("ticket?auto=1"), false);
 assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes("Type de commerce enregistré."), true);
+const shopUi = readFileSync("src/components/shop/shop-screens.tsx", "utf8");
+assert.equal(shopUi.includes('autoComplete="name"'), true);
+assert.equal(shopUi.includes('autoComplete="tel"'), true);
+assert.equal(shopUi.includes('autoComplete="street-address"'), true);
+assert.equal(shopUi.includes('autoComplete="organization"'), true);
+assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes('"modifier.noSugar": "بدون سكر"'), true);
+assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes('"modifier.large": "كبير"'), true);
 assert.equal(catalogActions.includes("shop_apply_preset"), true);
 assert.equal(catalogActions.includes(".limit(1)"), true);
 assert.equal(/sold_by_weight\|pack_barcode\|column/.test(catalogActions), false);

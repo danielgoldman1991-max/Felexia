@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { ShopPresetPicker } from "@/components/shop/preset-picker";
 import { ShopChrome } from "@/components/shop/shop-chrome";
-import { createShopOrganizationAction } from "@/lib/actions/create-shop-organization";
+import { ShopOnboardingForm } from "@/components/shop/shop-screens";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -35,13 +35,7 @@ export default async function ShopOnboardingPage() {
       {organizationId ? (
         <ShopPresetPicker current={null} firstRun storedWidth={null} pricesIncludeTax rates={[{ name: "TVA 20 %", rate: 20 }, { name: "TVA 10 %", rate: 10 }, { name: "Exonéré", rate: 0 }]} />
       ) : (
-        <form action={createShopOrganizationAction} className="mx-auto max-w-md space-y-4 rounded-2xl border border-[#d6dbe8] bg-white p-6">
-          <h1 className="text-2xl font-semibold">Nom de la boutique</h1>
-          <label className="block text-sm font-semibold" htmlFor="shop-onboarding-name">Boutique
-            <input id="shop-onboarding-name" name="name" required minLength={2} className="mt-2 h-12 w-full rounded-xl border border-[#d6dbe8] px-3 text-base font-normal" />
-          </label>
-          <button type="submit" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#2454d8] text-base font-semibold text-white">Continuer</button>
-        </form>
+        <ShopOnboardingForm />
       )}
     </ShopChrome>
   );
