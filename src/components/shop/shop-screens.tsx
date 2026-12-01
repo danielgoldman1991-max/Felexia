@@ -441,7 +441,7 @@ export function StockScreen({ data }: { data: ShopScreenData }) {
   );
 }
 
-export function ShopListEmpty({ label }: { label: "list.emptyProducts" | "list.emptyCustomers" | "list.emptyTickets" | "list.emptyReports" | "list.emptyStaff" }) {
+export function ShopListEmpty({ label }: { label: "list.emptyProducts" | "list.emptyCustomers" | "list.emptyTickets" | "list.emptyReports" | "list.emptyStaff" | "list.emptyFloor" | "list.emptyKitchen" | "list.emptyQuotes" | "list.emptyClose" }) {
   const locale = useShopLocale();
   return <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border)] p-6 text-sm">{t(locale, label)}</p>;
 }

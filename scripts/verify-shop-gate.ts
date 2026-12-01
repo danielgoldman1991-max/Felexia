@@ -13,6 +13,7 @@ import {
   isShopPublic,
   shopAccessDecision,
   shopAllowedOrganizationIds,
+  shopCompanyMustLeaveErp,
   shopOnlyDestination,
   type ShopVisibilityEnv,
 } from "../src/lib/feature-flags/shop";
@@ -96,6 +97,31 @@ same(shopOnlyDestination("/dashboard"), "/shop/app", "Shop-only users leave the 
 same(shopOnlyDestination("/boutique/produits"), "/shop/app/produits", "Shop-only boutique links stay in the shop shell");
 same(shopOnlyDestination("/boutique/impression/abc/ticket"), null, "Printed tickets stay on their route");
 same(shopOnlyDestination("/shop/app"), null, "The shop shell is not redirected to itself");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: false }), true, "A shop company must leave the ERP");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: null }), true, "A missing add-on flag still leaves the ERP");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: true }), false, "The ERP add-on flag keeps that company in the ERP");
+same(shopCompanyMustLeaveErp({ product: "erp", shopAddon: true }), false, "An ERP company with the shop add-on stays in the ERP");
+for (const root of ["/dashboard", "/stock", "/factures", "/parametres", "/clients", "/vente", "/onboarding", "/abonnement", "/essentiel", "/pro", "/supervision"]) {
+  same(shopOnlyDestination(root), "/shop/app", `${root} sends a shop company to the register`);
+  same(readFileSync("src/proxy.ts", "utf8").includes(`"${root}",`), true, `${root} is an exact middleware root`);
+}
+same(readFileSync("src/lib/auth.ts", "utf8").includes("redirectShopOnlyCompany"), true, "The workspace guard sends a shop company back to the shop");
+same(readFileSync("src/components/layout/app-shell.tsx", "utf8").includes("redirectShopOnlyCompany"), true, "The ERP shell sends a shop company back to the shop");
+same(readFileSync("src/components/erp/module-guard-layout.tsx", "utf8").includes("redirectShopOnlyCompany"), true, "Module pages send a shop company back to the shop");
+const migration175 = readFileSync("supabase/migrations/175_shop_product_lock.sql", "utf8");
+same(migration175.includes("set search_path = ''"), true, "The shop product guard sets an empty search path");
+same(migration175.includes("SHOP_PRODUCT_LOCKED"), true, "An admin cannot change the shop product columns");
+same(migration175.includes("execute function app_private.guard_shop_product_columns()"), true, "The guard is a before update trigger");
+same(migration175.includes("create_shop_organization"), true, "A shop company is created with its product already set");
+same(!readFileSync("supabase/migrations/174_shop_product.sql", "utf8").includes("guard_shop_product_columns"), true, "Applied migration 174 is unchanged");
+same(readFileSync("src/app/shop/onboarding/page.tsx", "utf8").includes('product !== "shop"'), true, "Shop onboarding refuses an ERP membership");
+same(readFileSync("src/lib/actions/create-shop-organization.ts", "utf8").includes("isShopPublic()"), true, "Shop signup checks the gate");
+same(readFileSync("src/lib/actions/create-shop-organization.ts", "utf8").includes("organization_members"), true, "Shop signup refuses an existing company");
+same(readFileSync("src/lib/shop/actions.ts", "utf8").includes('revalidatePath(path === "/boutique" ? "/shop/app"'), true, "Shop edits refresh the standalone pages");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/salle"'), true, "A hospitality preset can open the floor plan");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cuisine"'), true, "A hospitality preset can open the kitchen");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cloture"'), true, "A hospitality preset can open the Z close");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/devis"'), true, "A hospitality preset can open quotes");
 same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: closed }), "not_found", "Shop password recovery stays hidden while the gate is closed");
 same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: fixture }), "allow", "The fixture can open shop password recovery");
 same(getLaunchDestination("/shop/app"), null, "Shop is not sent to an Essentiel or Pro module page");

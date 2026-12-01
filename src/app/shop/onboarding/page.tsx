@@ -16,6 +16,9 @@ export default async function ShopOnboardingPage() {
   const organizationId = membership.data?.organization_id ?? null;
   let businessType: string | null = null;
   if (organizationId) {
+    const organization = await supabase.from("organizations").select("product").eq("id", organizationId).maybeSingle();
+    const missingProduct = Boolean(organization.error && /column|schema cache/i.test(organization.error.message));
+    if (missingProduct || organization.data?.product !== "shop") redirect("/dashboard");
     const settings = await supabase.from("shop_settings").select("business_type").eq("organization_id", organizationId).maybeSingle();
     businessType = settings.data?.business_type ?? null;
     if (businessType) redirect("/shop/app");

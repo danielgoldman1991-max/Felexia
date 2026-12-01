@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AppShellClient } from "@/components/layout/app-shell-client";
-import { requireActiveWorkspace } from "@/lib/auth";
+import { redirectShopOnlyCompany, requireActiveWorkspace } from "@/lib/auth";
 import { getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
@@ -35,6 +35,7 @@ async function shopMenuModules(enabled: boolean, organizationId: string): Promis
 export async function AppShell({ children }: { children: ReactNode }) {
   await getUserOnboardingStatus();
   const workspace = await requireActiveWorkspace();
+  await redirectShopOnlyCompany(workspace.organization.id);
   const fullAccess = await hasFullErpAccess(workspace.organization.id);
   let showWelcomeGuide = true;
 

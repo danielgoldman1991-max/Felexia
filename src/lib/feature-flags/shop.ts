@@ -86,6 +86,15 @@ export function isShopOnlyProduct(value: unknown): boolean {
 }
 
 /**
+ * A shop company leaves the ERP. An ERP company with the shop add-on stays:
+ * shop_addon does not turn an ERP organization into a shop-only account.
+ */
+export function shopCompanyMustLeaveErp(input: { product?: unknown; shopAddon?: boolean | null }): boolean {
+  if (input.shopAddon === true) return false;
+  return isShopOnlyProduct(input.product);
+}
+
+/**
  * ERP menu entry for Boutique. The launch gate still wins.
  * A missing product column keeps today's menu. shop_addon turns the module on
  * for an ERP company without sending them through /shop.

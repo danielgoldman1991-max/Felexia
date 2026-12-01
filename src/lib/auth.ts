@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
 import { getEnabledModulesForPlan, normalizePlanCode, type PlanCode } from "@/lib/subscriptions/plans";
+import { shopCompanyMustLeaveErp, shopOnlyDestination } from "@/lib/feature-flags/shop";
 
 export type ActiveWorkspace = {
   userId: string;
@@ -152,14 +153,32 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
   };
 }
 
-async function shopRequest(): Promise<boolean> {
+async function requestPath(): Promise<string> {
   try {
     const headerStore = await headers();
     const raw = headerStore.get("x-felexia-path") ?? headerStore.get("next-url") ?? headerStore.get("referer") ?? "";
     const path = raw.startsWith("http") ? new URL(raw).pathname : raw;
-    return path === "/shop" || path.startsWith("/shop/");
+    return path.startsWith("/") ? path : "";
   } catch {
-    return false;
+    return "";
+  }
+}
+
+async function shopRequest(): Promise<boolean> {
+  const path = await requestPath();
+  return path === "/shop" || path.startsWith("/shop/");
+}
+
+/** Shop-only companies cannot render an ERP page. An add-on on an ERP company stays. */
+export async function redirectShopOnlyCompany(organizationId: string): Promise<void> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
+    if (error || !data) return;
+    if (shopCompanyMustLeaveErp({ product: data.product, shopAddon: data.shop_addon })) redirect("/shop/app");
+  } catch (error) {
+    const digest = typeof error === "object" && error !== null && "digest" in error ? String((error as { digest?: string }).digest) : "";
+    if (digest.includes("NEXT_REDIRECT")) throw error;
   }
 }
 
@@ -182,6 +201,9 @@ export async function requireActiveWorkspace(options?: { module?: import("@/lib/
     }
     redirect(shop ? "/shop/connexion" : "/login");
   }
+
+  const path = await requestPath();
+  if (path && shopOnlyDestination(path)) await redirectShopOnlyCompany(workspace.organization.id);
 
   if (options?.module || options?.modules?.length) {
     const permission = await import("@/lib/auth/module-permission");

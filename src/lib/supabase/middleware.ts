@@ -7,15 +7,15 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
-import { isShopEnabled, isShopFixturePath, isShopOnlyProduct, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision, shopOnlyDestination } from "@/lib/feature-flags/shop";
+import { isShopEnabled, isShopFixturePath, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision, shopCompanyMustLeaveErp, shopOnlyDestination } from "@/lib/feature-flags/shop";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
 async function shopOnlyRedirect(supabase: ReturnType<typeof createServerClient>, organizationId: string | null, pathname: string): Promise<string | null> {
   if (!organizationId) return null;
   try {
-    const { data, error } = await supabase.from("organizations").select("product").eq("id", organizationId).maybeSingle();
-    if (error || !isShopOnlyProduct(data?.product)) return null;
+    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
+    if (error || !shopCompanyMustLeaveErp({ product: data?.product, shopAddon: data?.shop_addon })) return null;
     return shopOnlyDestination(pathname);
   } catch {
     // A missing product column or an unreadable company row must not send ERP users away.

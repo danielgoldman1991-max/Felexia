@@ -77,14 +77,20 @@ const LINKS = [
   { href: "/boutique/parametres", key: "nav.settings", icon: Settings, owner: true },
 ] as const;
 
+const HOSPITALITY = new Set(["cafe", "restaurant", "bar", "hotel"]);
+
 const STANDALONE_LINKS = [
   { href: "/shop/app", key: "nav.caisse", icon: Store },
+  { href: "/shop/app/salle", key: "nav.floor", icon: LayoutGrid, when: "floor" },
+  { href: "/shop/app/cuisine", key: "nav.kitchen", icon: ChefHat, when: "kitchen" },
   { href: "/shop/app/tickets", key: "nav.tickets", icon: Receipt },
+  { href: "/shop/app/devis", key: "nav.quotes", icon: FileText, when: "service" },
   { href: "/shop/app/produits", key: "nav.products", icon: Package },
   { href: "/shop/app/produits", key: "nav.categories", icon: LayoutGrid },
   { href: "/shop/app/stock", key: "nav.stock", icon: Boxes },
   { href: "/shop/app/clients", key: "nav.customers", icon: Users },
   { href: "/shop/app/rapports", key: "nav.reports", icon: BarChart3 },
+  { href: "/shop/app/cloture", key: "nav.close", icon: Landmark, when: "service" },
   { href: "/shop/app/parametres", key: "nav.staff", icon: Users },
   { href: "/shop/app/parametres", key: "nav.shopSettings", icon: Settings },
   { href: "/shop/app/abonnement", key: "nav.subscription", icon: Landmark },
@@ -113,8 +119,9 @@ export function ShopChrome({
   const [locale, setLocale] = useState<ShopLocale>(initialLocale);
   const [menuOpen, setMenuOpen] = useState(false);
   const owner = isShopOwnerRole(role);
+  const service = profile != null && HOSPITALITY.has(profile.id);
   const links = standalone
-    ? STANDALONE_LINKS
+    ? STANDALONE_LINKS.filter((link) => !("when" in link) || (link.when === "floor" ? profile != null && till.floor : link.when === "kitchen" ? profile != null && till.kitchen : service))
     : LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen);
 
   useEffect(() => {

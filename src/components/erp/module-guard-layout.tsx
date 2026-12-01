@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { requireActiveWorkspace } from "@/lib/auth";
+import { redirectShopOnlyCompany, requireActiveWorkspace } from "@/lib/auth";
 import { moduleAccessErrorAny } from "@/lib/auth/module-permission";
 import type { ModuleKey } from "@/lib/auth/module-catalog";
 import { canAccessModule } from "@/lib/subscriptions/plan-access";
@@ -29,6 +29,7 @@ export async function ModuleGuardLayout({
   moduleKey: string;
 }) {
   const workspace = await requireActiveWorkspace();
+  await redirectShopOnlyCompany(workspace.organization.id);
   const fullAccess = await hasFullErpAccess(workspace.organization.id);
   if (!fullAccess && ["stock", "rh", "documents", "quotes"].includes(moduleKey)) {
     redirect("/parametres/modules");
