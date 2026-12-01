@@ -1,3 +1,10 @@
+.shop-loyverse {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
 .shop-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -19,7 +26,9 @@
 
 .shop-tile {
   min-width: 0;
+  min-height: 48px;
   padding: 0.5rem;
+  touch-action: manipulation;
 }
 
 .shop-tile-name {
@@ -31,31 +40,103 @@
   line-height: 1.25;
 }
 
+.shop-tile-hit {
+  transform: scale(0.96);
+}
+
 .shop-cart {
   min-width: 0;
   overflow-x: hidden;
+  flex-direction: column;
 }
 
 .shop-cart-scroll {
   min-width: 0;
   overflow-x: hidden;
 }
-.shop-cart { flex-direction: column; }
 
-.shop-desk { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1024px) {
-  .shop-desk { grid-template-columns: minmax(0, 1fr) 380px; }
+.shop-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .shop-desk { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
   .shop-desk > .shop-cart { width: 380px; min-width: 360px; max-width: 380px; }
 }
+
 .shop-pay {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
-.shop-pay button { min-width: 0; white-space: normal; }
+.shop-pay button { min-width: 0; min-height: 48px; white-space: normal; }
+
 .shop-cart-pay {
   position: sticky;
   bottom: 0;
   z-index: 2;
   background: var(--card);
+}
+
+.shop-charge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  border-radius: 16px;
+  background: #128a3e;
+  color: white;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.shop-charge:disabled { opacity: 0.6; }
+
+.shop-phone-bar {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 20;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  border-radius: 16px;
+  background: #128a3e;
+  color: white;
+  padding: 0 1rem;
+  font-weight: 700;
+}
+
+.shop-count {
+  display: inline-flex;
+  min-width: 2rem;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: white;
+  color: #128a3e;
+}
+
+.shop-line {
+  touch-action: pan-y;
+}
+
+.shop-cats {
+  display: flex;
+  max-width: 100%;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.shop-cats button {
+  min-height: 48px;
+  flex: 0 0 auto;
 }

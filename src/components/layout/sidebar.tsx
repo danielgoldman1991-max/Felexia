@@ -39,6 +39,8 @@ export function Sidebar({
   fullAccess = false,
   desktop = true,
   shopEnabled = false,
+  shopFloor = true,
+  shopKitchen = true,
 }: {
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -47,6 +49,8 @@ export function Sidebar({
   fullAccess?: boolean;
   desktop?: boolean;
   shopEnabled?: boolean;
+  shopFloor?: boolean;
+  shopKitchen?: boolean;
 }) {
   const pathname = usePathname();
   const search = useSearchParams()?.toString() ?? "";
@@ -54,8 +58,8 @@ export function Sidebar({
   const shopCashier = isShopCashierRole(workspace?.role);
   const visibleSections = useMemo(
     () =>
-      getVisibleNavigationSections({ fullAccess, operator, showWelcomeGuide, enabledModules: workspace?.enabledModules, shopCashier, shopEnabled }),
-    [fullAccess, operator, shopCashier, shopEnabled, showWelcomeGuide, workspace?.enabledModules],
+      getVisibleNavigationSections({ fullAccess, operator, showWelcomeGuide, enabledModules: workspace?.enabledModules, shopCashier, shopEnabled, shopFloor, shopKitchen }),
+    [fullAccess, operator, shopCashier, shopEnabled, shopFloor, shopKitchen, showWelcomeGuide, workspace?.enabledModules],
   );
 
   const location = useMemo(() => resolveNavigationLocation(visibleSections, pathname, search), [visibleSections, pathname, search]);

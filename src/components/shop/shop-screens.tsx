@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, shopVatRate, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
 import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
-import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
+import { checkoutShopTicket, closeShopSession, collectShopCredit, createShopCategory, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
+import { readDiscounts, readModifiers, subscribeTillLocal, writeDiscounts, writeModifiers, writeTileColor, type ShopDiscountPreset, type ShopModifier } from "@/components/shop/till-local";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -24,14 +25,15 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
   return <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm" role="status">{t(locale, "session.open")} · {when}{session.openedBy ? ` · ${t(locale, "session.by")} ${session.openedBy}` : ""}</p>;
 }
 
-export function ProductTileMedia({ name, imageUrl, compact = false, tile = false }: { name: string; imageUrl: string | null; compact?: boolean; tile?: boolean }) {
+export function ProductTileMedia({ name, imageUrl, compact = false, tile = false, color = null }: { name: string; imageUrl: string | null; compact?: boolean; tile?: boolean; color?: string | null }) {
   const height = tile ? "aspect-square h-auto w-full" : compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
-  if (imageUrl) return (
+  const photo = imageUrl && !imageUrl.startsWith("/shop/starters/") ? imageUrl : null;
+  if (photo) return (
     // The storage URL is already a finished photo. The image optimizer hides it when the host is refused.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={imageUrl} alt="" className={`${height} rounded-[var(--radius-md)] object-cover`} />
+    <img src={photo} alt={name} className={`${height} rounded-[var(--radius-md)] object-cover`} />
   );
-  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
+  return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
 }
 
 export function ShopToast({ text }: { text: string | null }) {
@@ -79,6 +81,70 @@ function CategoryFields({ categories, categoryId = "" }: { categories: { id: str
   );
 }
 
+function ShopCatalogExtras({ organizationId, tab, categories }: { organizationId: string; tab: "categories" | "discounts" | "modifiers"; categories: { id: string; name: string }[] }) {
+  const locale = useShopLocale();
+  const modifiers = useSyncExternalStore(subscribeTillLocal, () => readModifiers(organizationId), () => DEFAULT_EMPTY_MODIFIERS);
+  const discounts = useSyncExternalStore(subscribeTillLocal, () => readDiscounts(organizationId), () => DEFAULT_EMPTY_DISCOUNTS);
+  const [name, setName] = useState("");
+  const [extra, setExtra] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  if (tab === "categories") {
+    return (
+      <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const label = String(form.get("name") ?? "");
+        const color = String(form.get("color") ?? "#2454d8");
+        const result = await createShopCategory(label);
+        if (!result.ok || !result.id) { setMessage(result.error ?? ""); return; }
+        writeTileColor(organizationId, result.id, color);
+        setMessage(t(locale, "product.saved"));
+        event.currentTarget.reset();
+      }}>
+        <h2 className="font-semibold">{t(locale, "product.categories")}</h2>
+        <ul className="space-y-2">{categories.map((category) => <li key={category.id} className="flex min-h-12 items-center justify-between gap-3"><span>{category.name}</span><input type="color" defaultValue="#2454d8" aria-label={t(locale, "product.color")} className="h-12 w-16" onChange={(event) => writeTileColor(organizationId, category.id, event.target.value)} /></li>)}</ul>
+        <label className="block text-sm">{t(locale, "product.name")}<input name="name" required className="mt-1 h-12 w-full rounded border border-[var(--border)] px-3" /></label>
+        <label className="block text-sm">{t(locale, "product.color")}<input name="color" type="color" defaultValue="#2454d8" className="mt-1 h-12 w-full" /></label>
+        <button className="h-12 rounded bg-[#2454d8] px-4 font-semibold text-white" type="submit">{t(locale, "product.save")}</button>
+        {message ? <p role="status">{message}</p> : null}
+      </form>
+    );
+  }
+  const rows = tab === "discounts" ? discounts : modifiers;
+  return (
+    <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={(event) => {
+      event.preventDefault();
+      if (!name.trim()) return;
+      if (tab === "discounts") {
+        const next = [...discounts, { name: name.trim(), rate: Number(extra.replace(",", ".")) || 0 }];
+        writeDiscounts(organizationId, next);
+      } else {
+        const next = [...modifiers, { name: name.trim(), cents: Math.round((Number(extra.replace(",", ".")) || 0) * 100) }];
+        writeModifiers(organizationId, next);
+      }
+      setName("");
+      setExtra("");
+    }}>
+      <h2 className="font-semibold">{t(locale, tab === "discounts" ? "product.discounts" : "product.modifiers")}</h2>
+      <ul className="space-y-2">{rows.map((row) => <li key={row.name} className="flex min-h-12 items-center justify-between"><span>{row.name}</span><button type="button" className="min-h-12 px-3 text-sm text-red-600" onClick={() => {
+        if (tab === "discounts") {
+          const next = discounts.filter((item) => item.name !== row.name);
+          writeDiscounts(organizationId, next);
+        } else {
+          const next = modifiers.filter((item) => item.name !== row.name);
+          writeModifiers(organizationId, next);
+        }
+      }}>{t(locale, "sale.remove")}</button></li>)}</ul>
+      <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t(locale, "product.name")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+      <input value={extra} onChange={(event) => setExtra(event.target.value)} placeholder={tab === "discounts" ? "%" : "DH"} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+      <button className="h-12 rounded bg-[#2454d8] px-4 font-semibold text-white" type="submit">{t(locale, "product.save")}</button>
+    </form>
+  );
+}
+
+const DEFAULT_EMPTY_MODIFIERS: ShopModifier[] = [];
+const DEFAULT_EMPTY_DISCOUNTS: ShopDiscountPreset[] = [];
+
 export function ProductScreen({ data }: { data: ShopScreenData }) {
   const locale = useShopLocale();
   const router = useRouter();
@@ -90,6 +156,8 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
   const [importErrors, setImportErrors] = useState<ShopImportIssue[]>([]);
   const [added, setAdded] = useState<DeskProduct[]>([]);
   const [edits, setEdits] = useState<Record<string, Partial<DeskProduct>>>({});
+  const [creating, setCreating] = useState(false);
+  const [catalogTab, setCatalogTab] = useState<"items" | "categories" | "discounts" | "modifiers">("items");
   const owner = isShopOwnerRole(data.role);
   const fields = data.profile?.fields ?? null;
   const defaultUnit = data.profile?.defaultUnit ?? "pièce";
@@ -132,7 +200,12 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
     <div className="space-y-4">
       <MigrationBanner missing={data.missing} />
       <Notice text={message} tone={tone} />
-      {owner ? (
+      <div className="flex gap-2 overflow-x-auto" role="tablist">
+        {(["items", "categories", "discounts", "modifiers"] as const).map((tab) => (
+          <button key={tab} type="button" role="tab" aria-selected={catalogTab === tab} className={`min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold ${catalogTab === tab ? "bg-[#2454d8] text-white" : "border border-[var(--border)] bg-[var(--card)]"}`} onClick={() => setCatalogTab(tab)}>{t(locale, tab === "items" ? "nav.items" : tab === "categories" ? "product.categories" : tab === "discounts" ? "product.discounts" : "product.modifiers")}</button>
+        ))}
+      </div>
+      {owner && creating ? (
         <form className="grid gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4 sm:grid-cols-2" onSubmit={async (event) => {
           event.preventDefault();
           if (pending) return;
@@ -206,17 +279,18 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.name")} name="name" required />
           <CategoryFields categories={data.categories} />
           <Field label={t(locale, "product.price")} name="price" required />
+          <Field label={t(locale, "product.cost")} name="cost" />
+          <Field label={t(locale, "product.barcode")} name="barcode" />
+          <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />
+          <label className="text-sm">{t(locale, "product.soldBy")}<select name="unit" defaultValue={defaultUnit === "kg" || defaultUnit === "g" ? "kg" : "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">{t(locale, "product.byUnit")}</option><option value="kg">{t(locale, "product.byWeight")}</option></select></label>
+          <label className="text-sm">{t(locale, "product.color")}<input type="color" name="tileColor" defaultValue="#2454d8" className="mt-1 h-12 w-full rounded border border-[var(--border)] bg-[var(--background)]" /></label>
           <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={defaultTax} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
           <label className="text-sm sm:col-span-2">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /><span className="text-xs text-[var(--muted)]">{t(locale, "product.photoHint")}</span></label>
           <details className="sm:col-span-2">
             <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t(locale, "product.more")}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field label={t(locale, "product.sku")} name="sku" />
-              {showPresetField(fields, "barcode") ? <Field label={t(locale, "product.barcode")} name="barcode" /> : null}
-              {showPresetField(fields, "barcode") ? <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button> : null}
-              <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue={defaultUnit} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
-              <Field label={t(locale, "product.cost")} name="cost" />
-              <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />
+              <button type="button" className="h-12 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button>
               <Field label={t(locale, "product.min")} name="min" defaultValue="0" />
               {showPresetField(fields, "pack") ? <Field label={t(locale, "product.pack")} name="packBarcode" /> : null}
               {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packQty")} name="packQty" /> : null}
@@ -243,7 +317,8 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
         {importing ? <p className="font-semibold" role="status">{importing}</p> : null}
         {importErrors.length ? <ul className="space-y-1 text-[var(--danger)]">{importErrors.slice(0, 12).map((issue) => <li key={`${issue.line}-${issue.message}`}>Ligne {issue.line} : {issue.message}</li>)}</ul> : null}
       </div> : null}
-      <ProductTable products={products} categories={data.categories} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} fields={fields} editable={owner} onUpdated={(product) => setEdits((current) => ({ ...current, [product.productId]: product }))} />
+      {catalogTab === "items" ? <ProductTable products={products} categories={data.categories} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} fields={fields} editable={owner} onUpdated={(product) => setEdits((current) => ({ ...current, [product.productId]: product }))} /> : <ShopCatalogExtras organizationId={data.organizationId} tab={catalogTab} categories={data.categories} />}
+      {owner && catalogTab === "items" ? <button type="button" className="fixed bottom-6 end-6 z-20 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#2454d8] text-3xl font-semibold text-white shadow-lg" aria-label={t(locale, "product.new")} onClick={() => setCreating((value) => !value)}>+</button> : null}
     </div>
   );
 }
@@ -644,18 +719,80 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
 
 export function TicketList({ tickets, missing, quotes = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean }) {
   const locale = useShopLocale();
-  const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote");
+  const [query, setQuery] = useState("");
+  const [refundId, setRefundId] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const needle = query.trim().toLocaleLowerCase("fr");
+  const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote").filter((ticket) => !needle || `${ticket.number ?? ""} ${ticket.status}`.toLocaleLowerCase("fr").includes(needle));
+  const refund = tickets.find((ticket) => ticket.id === refundId) ?? null;
   return (
     <div className="space-y-3">
       <MigrationBanner missing={missing} />
+      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, "receipt.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3" />
+      {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
       <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)]">
         {rows.map((ticket) => (
           <li key={ticket.id} className="flex items-center justify-between gap-3 px-3 py-3 text-sm">
             <span>{ticket.number ?? ticket.status}<span className="block text-xs text-[var(--muted)]">{formatShopDateTime(ticket.at, locale)}</span></span>
-            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" ? <a className="block min-h-11 text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
+            <span className="text-end">{formatCentimes(ticket.totalCentimes, locale)}{ticket.status === "paid" && ticket.kind !== "return" ? <span className="mt-1 flex flex-col items-end gap-1"><a className="inline-flex min-h-12 items-center text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a><button type="button" className="min-h-12 font-semibold text-red-600" onClick={() => { setRefundId(ticket.id); setPin(""); }}>{t(locale, "receipt.refund")}</button></span> : ticket.status === "paid" ? <a className="block min-h-12 text-[var(--primary)]" href={`/boutique/impression/${ticket.id}/ticket`}>{t(locale, "sale.print")}</a> : null}</span>
           </li>
         ))}
       </ul>
+      {refund ? (
+        <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const lines = refund.lines.map((line) => ({
+            key: crypto.randomUUID(),
+            productId: null,
+            variantId: null,
+            description: line.description,
+            sku: null,
+            barcode: null,
+            unit: null,
+            quantityMilli: Math.max(1, line.quantityMilli),
+            unitPriceCentimes: line.quantityMilli > 0 ? Math.round(line.totalCentimes * 1000 / line.quantityMilli) : line.totalCentimes,
+            discountRate: 0,
+            taxRate: 0,
+            direction: "in" as const,
+            trackStock: false,
+          }));
+          const total = lines.reduce((sum, line) => sum + Math.round(line.unitPriceCentimes * line.quantityMilli / 1000), 0);
+          const result = await checkoutShopTicket({
+            clientKey: crypto.randomUUID(),
+            kind: "return",
+            status: "paid",
+            customerId: null,
+            pricesIncludeTax: true,
+            ticketDiscountRate: 0,
+            ticketDiscountCentimes: 0,
+            note: null,
+            cashierName: null,
+            managerPin: pin.trim() || null,
+            parentTicketId: refund.id,
+            quoteTicketId: null,
+            issueInvoice: false,
+            lines,
+            payments: [{ method: "cash", amountCentimes: total, reference: null }],
+          });
+          if (!result.ok) {
+            const kind = managerPromptForError(result.error ?? "", Boolean(pin.trim()));
+            setMessage(kind === "invalid" ? t(locale, "lock.managerInvalid") : kind ? t(locale, "lock.manager") : (result.error ?? ""));
+            return;
+          }
+          setMessage(t(locale, "sale.paid"));
+          setRefundId(null);
+          setPin("");
+        }}>
+          <h2 className="font-semibold">{t(locale, "receipt.refund")} {refund.number}</h2>
+          <p className="text-sm">{t(locale, "lock.manager")}</p>
+          <input inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3" />
+          <div className="flex gap-2">
+            <button type="button" className="h-12 flex-1 rounded border border-[var(--border)]" onClick={() => setRefundId(null)}>{t(locale, "common.back")}</button>
+            <button type="submit" className="h-12 flex-1 rounded bg-[#2454d8] font-semibold text-white">{t(locale, "sale.confirm")}</button>
+          </div>
+        </form>
+      ) : null}
     </div>
   );
 }

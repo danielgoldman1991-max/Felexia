@@ -98,6 +98,13 @@ const cashierOpen = getVisibleNavigationSections({ ...menu, fullAccess: true, sh
 assert.deepEqual(cashierOpen.map((section) => section.key), ["dashboard", "shop"]);
 assertions += 1;
 same(cashierOpen.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/parametres"), false, "Cashiers still cannot open shop settings");
+const hanoutMenu = getVisibleNavigationSections({ ...menu, fullAccess: true, shopEnabled: true, shopFloor: false, shopKitchen: false });
+same(hanoutMenu.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/salle"), false, "Hanout hides Salle in the app menu");
+same(hanoutMenu.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/cuisine"), false, "Hanout hides Cuisine in the app menu");
+same(hanoutMenu.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique"), true, "Hanout keeps the till");
+const cafeMenu = getVisibleNavigationSections({ ...menu, fullAccess: true, shopEnabled: true, shopFloor: true, shopKitchen: true });
+same(cafeMenu.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/salle"), true, "A floor preset keeps Salle");
+same(cafeMenu.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/cuisine"), true, "A kitchen preset keeps Cuisine");
 
 const shell = readFileSync("src/components/layout/app-shell.tsx", "utf8");
 const sidebar = readFileSync("src/components/layout/sidebar.tsx", "utf8");

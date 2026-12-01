@@ -58,6 +58,10 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
         table={table}
         initialLines={initialLines}
         onSend={table ? send : undefined}
+        onSaveTab={table ? async (name, parkedLines) => {
+          "use server";
+          return saveOpenTab(table.id, name, parkedLines);
+        } : undefined}
         onCheckout={checkout}
         guide={{ hasProduct: data.products.length > 0, hasPreset: Boolean(data.businessType), hasStaff: data.staff.length > 0, hasSale: data.hasSale }}
         businessType={data.businessType}

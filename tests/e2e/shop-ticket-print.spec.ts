@@ -63,9 +63,10 @@ test("la caisse filtre par catégorie et tient dans l'écran", async ({ page }) 
   await page.locator("[data-category='']").click();
   await expect(page.getByRole("button", { name: "Café grain" })).toBeVisible();
   await page.getByRole("button", { name: "Eau minérale" }).click();
-  await page.getByRole("button", { name: /Encaisser/ }).click();
+  await page.getByRole("button", { name: /Panier/ }).click();
   const drawerOverflow = await page.locator("aside").evaluate((node) => node.scrollWidth > node.clientWidth + 1);
   expect(drawerOverflow).toBe(false);
+  await page.getByRole("button", { name: /Encaisser/ }).click();
   await expect(page.getByRole("button", { name: "Valider" })).toBeInViewport();
 });
 
@@ -98,7 +99,13 @@ test("le panier garde sa largeur à côté de la barre latérale", async ({ page
     expect(box?.width ?? 0, `${width} panier`).toBeGreaterThanOrEqual(340);
     expect(box?.width ?? 0, `${width} panier`).toBeLessThanOrEqual(400);
     expect((box?.x ?? 0) + (box?.width ?? 0), `${width} panier visible`).toBeLessThanOrEqual(width + 1);
-    const credit = cart.getByRole("button", { name: "Crédit Kridi" });
+    await cart.locator("summary").click();
+    const fields = cart.locator("summary + div input");
+    await expect(fields).toHaveCount(3);
+    const tops = await fields.evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `${width} options empilées`).toBe(3);
+    await cart.getByRole("button", { name: /Encaisser/ }).click();
+    const credit = page.getByRole("button", { name: "Crédit Kridi" });
     await credit.scrollIntoViewIfNeeded();
     const metrics = await credit.evaluate((node) => {
       const pay = node.parentElement;
@@ -113,11 +120,6 @@ test("le panier garde sa largeur à côté de la barre latérale", async ({ page
     });
     expect(metrics, `${width} crédit large`).toMatchObject({ button: expect.any(Number) });
     expect(metrics.button, `${width} crédit ${JSON.stringify(metrics)}`).toBeGreaterThan(120);
-    await cart.locator("summary").click();
-    const fields = cart.locator("summary + div input");
-    await expect(fields).toHaveCount(3);
-    const tops = await fields.evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
-    expect(new Set(tops).size, `${width} options empilées`).toBe(3);
     await credit.evaluate((node) => node.scrollIntoView({ block: "center", inline: "nearest" }));
     await page.screenshot({ path: `test-results/shop-cart-${width}.png`, fullPage: false });
   }

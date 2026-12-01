@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { SHOP_PRESETS, presetWidthOverride, shopPresetIdOf, shopPresetLabel, shopVatRate, t, type ShopPresetFields, type ShopPresetId } from "@shop/core";
 import { applyShopPreset, saveShopSettings } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
@@ -21,14 +22,14 @@ export function ShopPresetPicker({
 }) {
   const locale = useShopLocale();
   const router = useRouter();
-  const [selected, setSelected] = useState(shopPresetIdOf(current) ?? "grocery");
+  const [selected, setSelected] = useState<ShopPresetId | null>(shopPresetIdOf(current));
   const [samples, setSamples] = useState(firstRun);
   const [widthTouched, setWidthTouched] = useState(false);
   const [width, setWidth] = useState<58 | 80>(storedWidth ?? (SHOP_PRESETS.find((item) => item.id === (shopPresetIdOf(current) ?? "grocery"))?.ticketWidth ?? 80));
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
-  const preset = SHOP_PRESETS.find((item) => item.id === selected) ?? SHOP_PRESETS[0];
+  const preset = SHOP_PRESETS.find((item) => item.id === selected) ?? null;
   function choose(id: ShopPresetId) {
     setSelected(id);
     if (!widthTouched && storedWidth == null) {
@@ -41,13 +42,14 @@ export function ShopPresetPicker({
       <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
       <p className="text-sm text-[var(--muted)]">{t(locale, "setup.switch")}</p>
       {message ? <p className={`text-sm font-semibold ${tone === "err" ? "text-[var(--danger)]" : "text-[var(--primary)]"}`} role="status">{message}</p> : null}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="listbox" aria-label={t(locale, "setup.preset")}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" role="radiogroup" aria-label={t(locale, "setup.preset")}>
         {SHOP_PRESETS.map((item) => {
           const active = item.id === selected;
           return (
-            <button key={item.id} type="button" role="option" aria-selected={active} onClick={() => choose(item.id)} className={`min-h-28 overflow-hidden rounded-2xl border p-2 text-start ${active ? "border-[var(--primary)] ring-2 ring-[var(--primary)]" : "border-[var(--border)] bg-[var(--background)]"}`}>
+            <button key={item.id} type="button" role="radio" aria-checked={active} data-preset={item.id} onPointerDown={(event) => { if (event.button !== 0) return; choose(item.id); }} onClick={() => choose(item.id)} className={`relative min-h-28 overflow-hidden rounded-2xl border p-2 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2454d8] ${active ? "border-[#2454d8] bg-[#2454d8] text-white" : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"}`}>
+              {active ? <span className="absolute end-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#2454d8]"><Check className="h-5 w-5" aria-hidden="true" /></span> : null}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.image} alt="" className="h-16 w-full rounded-xl object-cover" />
+              <img src={item.image} alt={shopPresetLabel(item, locale)} className="h-16 w-full rounded-xl object-cover" />
               <span className="mt-2 block text-sm font-semibold leading-5">{shopPresetLabel(item, locale)}</span>
             </button>
           );
@@ -66,10 +68,10 @@ export function ShopPresetPicker({
         {t(locale, "setup.samples")}
       </label>
       <p className="text-xs leading-5 text-[var(--muted)]">{t(locale, "setup.samplesHint")}</p>
-      <button type="button" className="h-12 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={pending} aria-busy={pending} onClick={() => {
-        if (pending) return;
+      <button type="button" className="h-12 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" disabled={pending || !selected || !preset} aria-busy={pending} onClick={() => {
+        if (pending || !selected || !preset) return;
         setPending(true);
-        const override = preset ? presetWidthOverride(storedWidth, preset.ticketWidth, width) : null;
+        const override = presetWidthOverride(storedWidth, preset.ticketWidth, width);
         void applyShopPreset(selected, samples).then(async (result) => {
           if (!result.ok) {
             setTone("err");
