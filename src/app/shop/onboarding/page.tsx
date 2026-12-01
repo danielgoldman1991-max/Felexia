@@ -3,6 +3,7 @@ import { ShopPresetPicker } from "@/components/shop/preset-picker";
 import { ShopChrome } from "@/components/shop/shop-chrome";
 import { ShopOnboardingForm } from "@/components/shop/shop-screens";
 import { createClient } from "@/lib/supabase/server";
+import { readShopLocale } from "@/lib/shop/locale-server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function ShopOnboardingPage() {
     if (businessType) redirect("/shop/app");
   }
   return (
-    <ShopChrome organization="Felexia Shop" role="owner" standalone>
+    <ShopChrome organization="Felexia Shop" role="owner" initialLocale={await readShopLocale()} standalone>
       {organizationId ? (
         <ShopPresetPicker current={null} firstRun storedWidth={null} pricesIncludeTax rates={[{ name: "TVA 20 %", rate: 20 }, { name: "TVA 10 %", rate: 10 }, { name: "Exonéré", rate: 0 }]} />
       ) : (

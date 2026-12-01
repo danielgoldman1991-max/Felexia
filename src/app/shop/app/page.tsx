@@ -1,4 +1,5 @@
 import { ShopPreview } from "@/app/boutique/apercu/preview";
+import { readShopLocale } from "@/lib/shop/locale-server";
 import BoutiqueRegister from "@/app/boutique/(app)/page";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export default async function StandaloneRegisterPage(props: { searchParams: Prom
     } catch {
       signedIn = false;
     }
-    if (!signedIn) return <ShopPreview locale="fr" view="caisse" embedded />;
+    if (!signedIn) return <ShopPreview locale={await readShopLocale()} view="caisse" embedded />;
   }
   return <BoutiqueRegister {...props} />;
 }
