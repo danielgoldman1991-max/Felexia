@@ -26,7 +26,7 @@ export function SessionLine({ session }: { session: ShopSessionInfo | null }) {
 }
 
 export function ProductTileMedia({ name, imageUrl, compact = false, tile = false, color = null }: { name: string; imageUrl: string | null; compact?: boolean; tile?: boolean; color?: string | null }) {
-  const height = tile ? "aspect-square h-auto w-full" : compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
+  const height = tile ? "h-24 w-full sm:aspect-square sm:h-auto" : compact ? "h-12 w-12" : "h-28 w-full sm:h-32";
   const photo = imageUrl && !imageUrl.startsWith("/shop/starters/") ? imageUrl : null;
   if (photo) return (
     // The storage URL is already a finished photo. The image optimizer hides it when the host is refused.
@@ -36,13 +36,13 @@ export function ProductTileMedia({ name, imageUrl, compact = false, tile = false
   return <span className={`flex ${height} items-center justify-center rounded-[var(--radius-md)] text-2xl font-semibold text-white`} style={{ backgroundColor: color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : `hsl(${productTileHue(name)} 42% 38%)` }} aria-hidden="true">{productInitials(name)}</span>;
 }
 
-export function ShopToast({ text }: { text: string | null }) {
+export function ShopToast({ text, action }: { text: string | null; action?: { label: string; onClick: () => void } | null }) {
   if (!text) return null;
-  return <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"><p className="pointer-events-auto inline-flex min-h-11 items-center rounded-full bg-[var(--foreground)] px-4 text-sm font-semibold text-[var(--background)] shadow-lg" role="status">{text}</p></div>;
+  return <div className="shop-toast pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"><p className="pointer-events-auto inline-flex min-h-12 items-center gap-3 rounded-full bg-[#14213d] px-4 text-sm font-semibold text-white shadow-lg" role="status">{text}{action ? <button type="button" className="min-h-12 font-semibold text-[#d6e4ff]" onClick={action.onClick}>{action.label}</button> : null}</p></div>;
 }
 
 function spoken(locale: ReturnType<typeof useShopLocale>, error: string) {
-  return error.startsWith("close.") || error.startsWith("sale.") || error.startsWith("common.") ? t(locale, error as ShopKey) : error;
+  return error.startsWith("close.") || error.startsWith("sale.") || error.startsWith("common.") ? t(locale, error as ShopKey) : t(locale, "sale.failed");
 }
 
 function ProductAttributeFields({ fields, variant = "", serial = "", lot = "" }: { fields: ShopPresetFields | null; variant?: string; serial?: string; lot?: string }) {
@@ -723,7 +723,7 @@ function refundMessage(locale: ReturnType<typeof useShopLocale>, code: string, s
   if (kind === "locked") return t(locale, "lock.locked");
   if (kind) return t(locale, "lock.manager");
   if (code === "receipt.done" || code === "receipt.over" || code.startsWith("sale.") || code.startsWith("lock.")) return t(locale, code as "receipt.done");
-  return code;
+  return t(locale, "sale.failed");
 }
 
 export function TicketList({ tickets, missing, quotes = false }: { tickets: ReportTicket[]; missing: boolean; quotes?: boolean }) {

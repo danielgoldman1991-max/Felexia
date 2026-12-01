@@ -63,11 +63,11 @@ test("la caisse filtre par catégorie et tient dans l'écran", async ({ page }) 
   await page.locator("[data-category='']").click();
   await expect(page.getByRole("button", { name: "Café grain" })).toBeVisible();
   await page.getByRole("button", { name: "Eau minérale" }).click();
-  await page.getByRole("button", { name: /Panier/ }).click();
+  await page.getByRole("button", { name: /Ticket/ }).click();
   const drawerOverflow = await page.locator("aside").evaluate((node) => node.scrollWidth > node.clientWidth + 1);
   expect(drawerOverflow).toBe(false);
   await page.getByRole("button", { name: /Encaisser/ }).click();
-  await expect(page.getByRole("button", { name: "Valider" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: /^Encaisser$/ })).toBeInViewport();
 });
 
 test("un ticket 58 mm a sa page et sa largeur", async ({ page }) => {

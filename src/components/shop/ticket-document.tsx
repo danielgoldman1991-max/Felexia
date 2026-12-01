@@ -25,16 +25,20 @@ export function TicketDocument({ document, locale, paper, autoPrint = false }: {
       <p className="mt-3 text-xs">{[document.seller.address, document.seller.ice && `ICE ${document.seller.ice}`, document.seller.ifNumber && `IF ${document.seller.ifNumber}`, document.seller.rc && `RC ${document.seller.rc}`, document.seller.tp && `TP ${document.seller.tp}`].filter(Boolean).join(" · ")}</p>
       {document.cashierName ? <p className="text-xs">{t(locale, "doc.cashier")} {document.cashierName}</p> : null}
       {document.customer ? <p className="text-xs">{t(locale, "doc.buyer")} {document.customer.name}{document.customer.ice ? ` · ICE ${document.customer.ice}` : ""}</p> : null}
-      <div className="mt-3 space-y-2 text-xs">
+      <table className="shop-ticket-lines mt-3 w-full text-xs">
+        <tbody>
         {document.lines.map((line) => {
+          const qty = `${line.direction === "in" ? "−" : ""}${(line.quantityMilli / 1000).toLocaleString("fr-FR")}${line.unit === "kg" || line.unit === "g" ? ` ${line.unit}` : ""}`;
           return (
-            <div key={line.key} className="border-t border-neutral-300 pt-1">
-              <p>{line.direction === "in" ? "− " : ""}{line.description}</p>
-              <p className="flex justify-between gap-2"><span>{(line.quantityMilli / 1000).toLocaleString("fr-MA")}{line.unit === "kg" || line.unit === "g" ? ` ${line.unit}` : ""} × {formatCentimes(line.unitPriceCentimes, locale)}</span><span>{formatCentimes(line.totalCentimes, locale)} {vatLetter(line.taxRate)}</span></p>
-            </div>
+            <tr key={line.key}>
+              <td className="shop-ticket-qty">{qty}</td>
+              <td className="shop-ticket-name">{line.description}</td>
+              <td className="shop-ticket-amt shop-money">{formatCentimes(line.totalCentimes, locale)} {vatLetter(line.taxRate)}</td>
+            </tr>
           );
         })}
-      </div>
+        </tbody>
+      </table>
       <p className="mt-2 text-[10px] leading-4">{vatLegend(document.lines.map((line) => line.taxRate))}</p>
       <p className="mt-3 text-sm">{t(locale, "sale.subtotal")} {formatCentimes(document.subtotalCentimes, locale)}</p>
       <p className="text-xs font-semibold">{t(locale, "doc.vat")}</p>

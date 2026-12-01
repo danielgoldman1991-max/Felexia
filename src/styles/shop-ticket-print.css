@@ -41,5 +41,22 @@ html[data-shop-ticket="58"] body {
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
+    overflow: visible !important;
+    padding: 2mm !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  html[data-shop-ticket] .shop-ticket-lines,
+  html[data-shop-ticket] .shop-ticket-lines td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 }
+
+.shop-ticket-lines { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.shop-ticket-lines td { padding: 1mm 0; vertical-align: top; border-top: 0.2mm solid #ccc; }
+.shop-ticket-qty { width: 18%; }
+.shop-ticket-name { width: 47%; }
+.shop-ticket-amt { width: 35%; text-align: end; }
+.shop-money { font-variant-numeric: tabular-nums; }

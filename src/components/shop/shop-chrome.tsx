@@ -137,7 +137,7 @@ export function ShopChrome({
                 const body = <><Icon className="h-5 w-5 text-[#2454d8]" aria-hidden="true" />{label}</>;
                 return preview ? <span key={link.href} className={className}>{body}</span> : <Link key={link.href} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
               })}
-              {preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
+              {preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
             </nav>
             <button type="button" className="h-full flex-1 bg-black/40" aria-label={t(locale, "common.back")} onClick={() => setMenuOpen(false)} />
           </div>

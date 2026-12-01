@@ -246,18 +246,18 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16 },
+  page: { flex: 1, backgroundColor: "#f4f6fa", padding: 16, paddingBottom: 28 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: 24, fontWeight: "700", color: "#14213d" },
   card: { backgroundColor: "white", borderRadius: 16, padding: 12, gap: 8, marginVertical: 8 },
-  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12 },
+  input: { borderWidth: 1, borderColor: "#d6dbe8", borderRadius: 10, padding: 12, fontSize: 16 },
   button: { backgroundColor: "#2454d8", borderRadius: 10, padding: 12, alignItems: "center" },
   buttonText: { color: "white", fontWeight: "700" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   product: { width: "48%", backgroundColor: "white", borderRadius: 16, padding: 12, minHeight: 88 },
   photo: { height: 96, borderRadius: 12, marginBottom: 8, alignItems: "center", justifyContent: "center" },
   square: { aspectRatio: 1, height: undefined, width: "100%" },
-  charge: { minHeight: 64, borderRadius: 16, backgroundColor: "#128a3e", alignItems: "center", justifyContent: "center", marginTop: 12 },
+  charge: { minHeight: 64, borderRadius: 16, backgroundColor: "#128a3e", alignItems: "center", justifyContent: "center", marginTop: 12, marginBottom: 12 },
   initials: { color: "white", fontWeight: "700", fontSize: 18 },
   productName: { fontWeight: "700", color: "#14213d" },
   total: { fontSize: 18, fontWeight: "700" },

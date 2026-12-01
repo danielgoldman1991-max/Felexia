@@ -101,7 +101,8 @@ const refund = settlePayments(-2500, [{ method: "cash", amountCentimes: 2500 }],
 assert.equal(refund.ok && refund.changeCentimes, 0);
 
 assert.equal(parseMad("12,50"), 1250);
-assert.equal(formatCentimes(1250, "fr").includes("DH"), true);
+assert.equal(formatCentimes(1250, "fr"), "12,50 DH");
+assert.equal(formatCentimes(1250, "ar").includes("د.م."), true);
 assert.equal(amountInWords(0, "fr"), "zéro dirham");
 assert.equal(amountInWords(100, "fr"), "un dirham");
 assert.equal(amountInWords(8000, "fr"), "quatre-vingts dirhams");
