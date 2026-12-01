@@ -1,3 +1,8 @@
 {
-  "NSCameraUsageDescription": "La caméra sert à lire les codes-barres en caisse."
+  "ios": {
+    "NSCameraUsageDescription": "La caméra sert à lire les codes-barres en caisse."
+  },
+  "android": {
+    "expo_camera_permission": "La caméra sert à lire les codes-barres en caisse."
+  }
 }

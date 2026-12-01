@@ -17,6 +17,7 @@ import {
   productInitials,
   productTileHue,
   readProductRpc,
+  readShopAccess,
   readTicketRpc,
   saleStateAfterAttempt,
   settlePayments,
@@ -72,6 +73,7 @@ function Register() {
   const [session, setSession] = useState(false);
   const [demoEntered, setDemoEntered] = useState(false);
   const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
+  const [accessBlocked, setAccessBlocked] = useState(false);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -136,23 +138,23 @@ function Register() {
   const enterLive = useCallback(async () => {
     if (!shopSupabase) return;
     setSession(true);
+    setAccessBlocked(false);
     const access = await shopSupabase.rpc("shop_get_access");
-    const payload = access.data as { enabled?: boolean; organizationId?: string } | null;
-    if (access.error && shopErrorCode(access.error.message) === "disabled") {
+    const decision = readShopAccess({ transportError: access.error?.message ?? null, data: access.data });
+    if (decision.state === "disabled") {
+      setOrganizationId(decision.organizationId);
       setShopEnabled(false);
       notify("error", t(locale, "shop.disabled"));
       return;
     }
-    if (!access.error && payload && payload.enabled === false) {
-      setShopEnabled(false);
-      setOrganizationId(payload.organizationId ?? null);
+    if (decision.state === "blocked") {
+      setShopEnabled(null);
+      setAccessBlocked(true);
+      notify("error", shopRpcNotice(locale, decision.code));
       return;
     }
-    if (access.error && !/schema cache|PGRST202|Could not find the function|shop_get_access/i.test(access.error.message)) {
-      notify("error", noticeFor(locale, access.error.message, "sale"));
-    }
-    const orgId = payload?.organizationId ?? null;
-    setOrganizationId(orgId);
+    setOrganizationId(decision.organizationId);
+    setAccessBlocked(false);
     setShopEnabled(true);
   }, [locale, notify]);
 
@@ -248,6 +250,7 @@ function Register() {
     setSession(false);
     setDemoEntered(false);
     setShopEnabled(null);
+    setAccessBlocked(false);
     setOrganizationId(null);
     setProducts([]);
     const reset = saleStateAfterAttempt({ lines, clientKey }, { ok: true }, createSaleClientKey());
@@ -395,7 +398,12 @@ function Register() {
           <Text style={styles.note}>{shopApiBaseUrl}</Text>
         </ScrollView>
       ) : null}
-      {mode === "live" && session && shopEnabled === null ? <Text style={[styles.note, styles.waiting]}>{t(locale, "catalog.searching")}</Text> : null}
+      {mode === "live" && session && shopEnabled === null && !accessBlocked ? <Text style={[styles.note, styles.waiting]}>{t(locale, "catalog.searching")}</Text> : null}
+      {accessBlocked ? (
+        <Pressable accessibilityRole="button" onPress={() => void enterLive()} style={[styles.button, styles.retry]} testID="access-retry">
+          <Text style={styles.buttonText}>{t(locale, "common.retry")}</Text>
+        </Pressable>
+      ) : null}
       {shopEnabled === false ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.productName}>{t(locale, "shop.disabled")}</Text>
@@ -573,6 +581,7 @@ const styles = StyleSheet.create({
   total: { fontSize: 24, fontWeight: "700", color: "#14213d", fontVariant: ["tabular-nums"] },
   note: { color: "#52607a", fontSize: 16 },
   waiting: { paddingHorizontal: 16 },
+  retry: { marginHorizontal: 16, marginTop: 8 },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 48 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   step: { minWidth: 48, minHeight: 48, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: "white", borderRadius: 8 },

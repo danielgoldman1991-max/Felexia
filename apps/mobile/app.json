@@ -19,6 +19,7 @@
     },
     "ios": {
       "supportsTablet": true,
+      "buildNumber": "1",
       "bundleIdentifier": "pro.felexia.shop",
       "associatedDomains": ["applinks:felexia.pro", "applinks:www.felexia.pro"],
       "infoPlist": {
@@ -38,6 +39,7 @@
     },
     "android": {
       "package": "pro.felexia.shop",
+      "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -68,6 +70,7 @@
     },
     "plugins": [
       "./plugins/with-bundled-debug.js",
+      "./plugins/with-android-camera-permission.js",
       [
         "expo-camera",
         {

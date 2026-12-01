@@ -176,6 +176,26 @@ export function readProductRpc(call: ShopRpcCall): ShopProductSuccess | ShopRpcF
   return { ok: true, id };
 }
 
+export type ShopAccessDecision =
+  | { state: "open"; organizationId: string | null }
+  | { state: "disabled"; organizationId: string | null }
+  | { state: "blocked"; code: string };
+
+/**
+ * The till opens only when shop_get_access confirms the company.
+ * SHOP_DISABLED is the closed-shop screen. Any other error stays closed and can be retried.
+ */
+export function readShopAccess(call: ShopRpcCall): ShopAccessDecision {
+  const body = record(call.data);
+  const code = trimmed(call.transportError) ?? trimmed(body?.error);
+  const organizationId = trimmed(body?.organizationId);
+  if (code && /SHOP_DISABLED/i.test(code)) return { state: "disabled", organizationId };
+  if (code) return { state: "blocked", code };
+  if (body?.enabled === false) return { state: "disabled", organizationId };
+  if (body?.enabled === true) return { state: "open", organizationId };
+  return { state: "blocked", code: "SHOP_ACCESS" };
+}
+
 /** French and Arabic copy for a shop code. Unknown codes stay on the generic retry sentence. */
 export function shopRpcNotice(locale: ShopLocale, code: string | null | undefined): string {
   const message = code ?? "";

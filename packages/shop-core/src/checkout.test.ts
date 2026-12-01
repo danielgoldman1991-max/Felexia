@@ -6,6 +6,7 @@ import {
   authSessionStore,
   readProductRpc,
   readRefundRpc,
+  readShopAccess,
   readTicketRpc,
   shopRpcNotice,
   barcodeLookupFilter,
@@ -124,6 +125,16 @@ const refused = saleStateAfterAttempt(cart, readTicketRpc({ data: { error: "SHOP
 same(refused.lines.length, 1, "A credit-limit payload does not clear the cart");
 same(refused.clientKey, cart.clientKey, "A credit-limit payload keeps the idempotent key");
 
+const org = "4b98f2cb-5277-4660-b661-e627e2d1ebb4";
+same(readShopAccess({ data: { enabled: true, organizationId: org } }), { state: "open", organizationId: org }, "A confirmed company opens the till");
+same(readShopAccess({ data: { enabled: false, organizationId: org } }), { state: "disabled", organizationId: org }, "A disabled company stays on the closed screen");
+same(readShopAccess({ transportError: "SHOP_DISABLED" }), { state: "disabled", organizationId: null }, "SHOP_DISABLED does not open the till");
+const blocked = readShopAccess({ transportError: "network down" });
+same(blocked, { state: "blocked", code: "network down" }, "A non-SHOP_DISABLED access error keeps the till closed");
+same(blocked.state === "open", false, "That error is not treated as access");
+same(readShopAccess({ data: { error: "SHOP_MEMBERSHIP_REQUIRED" } }).state, "blocked", "A membership error can be retried and does not open the till");
+same(readShopAccess({ data: null }).state, "blocked", "A missing access payload does not open the till");
+
 same(shopErrorCode("SHOP_DISABLED"), "disabled", "The server gate is a known error");
 same(shopErrorCode("Invalid login credentials"), "auth", "A rejected password is a login error");
 same(shopErrorCode("duplicate key"), "sale", "Any other database error stays on the sale");
@@ -160,6 +171,8 @@ same(followUp.includes("app_private.shop_allowed_organizations"), true, "Migrati
 same(followUp.includes("set search_path = ''"), true, "Migration 177 pins an empty search_path");
 
 const app = readFileSync("apps/mobile/App.tsx", "utf8");
+same(app.includes("readShopAccess"), true, "The till reads shop_get_access before opening");
+same(app.includes("access-retry"), true, "A failed access check offers a retry");
 same(app.includes("readTicketRpc"), true, "The till reads the ticket body before clearing the cart");
 same(app.includes("readProductRpc"), true, "Quick create reads an error field in the body");
 const supabase = readFileSync("apps/mobile/src/supabase.ts", "utf8");
@@ -185,5 +198,14 @@ same(manifest.includes("\"allowBackup\": false"), true, "Android backup stays of
 same(manifest.includes("#2454d8"), true, "The splash uses Felexia blue");
 same(manifest.includes("felexia.pro"), true, "Universal links use felexia.pro");
 same(manifest.includes("/shop"), true, "Universal links open /shop");
+same(manifest.includes("\"version\": \"0.1.0\""), true, "The app version stays 0.1.0");
+same(manifest.includes("\"versionCode\": 1"), true, "Android versionCode is set");
+same(manifest.includes("\"buildNumber\": \"1\""), true, "iOS buildNumber is set");
+const frenchLocale = readFileSync("apps/mobile/locales/fr.json", "utf8");
+const arabicLocale = readFileSync("apps/mobile/locales/ar.json", "utf8");
+same(frenchLocale.includes("expo_camera_permission"), true, "French Android camera permission text is in the locale file");
+same(arabicLocale.includes("expo_camera_permission"), true, "Arabic Android camera permission text is in the locale file");
+same(frenchLocale.includes("NSCameraUsageDescription"), true, "French iOS camera permission text stays");
+same(arabicLocale.includes("NSCameraUsageDescription"), true, "Arabic iOS camera permission text stays");
 
 console.log(`shop mobile checkout: ${assertions} assertions`);
