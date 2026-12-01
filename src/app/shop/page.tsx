@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Camera, ScanBarcode, Smartphone, Store } from "lucide-react";
-import { useSetShopLocale, useShopLocale } from "@/components/shop/shop-chrome";
+import { commitShopLocale, useSetShopLocale, useShopLocale } from "@/components/shop/shop-chrome";
 
 const copy = {
   fr: {
@@ -52,7 +52,7 @@ export default function ShopLandingPage() {
           <p className="text-lg font-semibold text-[#2454d8]">{text.name}</p>
           <div className="flex gap-2">
             {(["fr", "ar"] as const).map((value) => (
-              <button key={value} type="button" className={`h-12 rounded-2xl px-4 text-base font-semibold ${locale === value ? "bg-[#2454d8] text-white" : "border border-[#d6dbe8] bg-white"}`} aria-pressed={locale === value} onClick={() => setLocale(value)}>{value === "fr" ? "FR" : "ع"}</button>
+              <button key={value} type="button" className={`h-12 rounded-2xl px-4 text-base font-semibold ${locale === value ? "bg-[#2454d8] text-white" : "border border-[#d6dbe8] bg-white"}`} aria-pressed={locale === value} onClick={() => { setLocale(value); commitShopLocale(value); }}>{value === "fr" ? "FR" : "ع"}</button>
             ))}
           </div>
         </header>

@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ArrowLeft, BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Menu, Package, Receipt, Settings, Store, Users, X } from "lucide-react";
 import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVersionIsStale, t, type ShopLocale, type ShopPresetProfile, type ShopTillFeatures } from "@shop/core";
 import { useShopTillCart } from "@/components/shop/shop-deployment";
-import { parseShopLocale, shopLocaleCookie, SHOP_LOCALE_COOKIE, SHOP_LOCALE_STORAGE } from "@/lib/shop/locale";
+import { setShopLocaleAction } from "@/lib/shop/locale-action";
+import { clearLegacyShopLocaleCookie, parseShopLocale, shopLocaleCookie, SHOP_LOCALE_COOKIE, SHOP_LOCALE_STORAGE } from "@/lib/shop/locale";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
 const ShopLocaleSetterContext = createContext<((locale: ShopLocale) => void) | null>(null);
@@ -28,9 +29,11 @@ export function useSetShopLocale(): (locale: ShopLocale) => void {
   return useContext(ShopLocaleSetterContext) ?? (() => undefined);
 }
 
-function persistShopLocale(locale: ShopLocale) {
+export function commitShopLocale(locale: ShopLocale) {
   window.localStorage.setItem(SHOP_LOCALE_STORAGE, locale);
-  document.cookie = shopLocaleCookie(locale);
+  document.cookie = clearLegacyShopLocaleCookie();
+  document.cookie = shopLocaleCookie(locale, window.location.protocol === "https:");
+  void setShopLocaleAction(locale);
 }
 
 function shopLocaleCookiePresent(): boolean {
@@ -42,18 +45,15 @@ export function ShopLocaleFrame({ initialLocale, children }: { initialLocale: Sh
   const restored = useRef(false);
   const setLocale = useCallback((value: ShopLocale) => {
     setLocaleState(value);
-    persistShopLocale(value);
+    commitShopLocale(value);
   }, []);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    if (shopLocaleCookiePresent()) {
-      window.localStorage.setItem(SHOP_LOCALE_STORAGE, locale);
-      return;
-    }
+    if (shopLocaleCookiePresent()) return;
     const stored = parseShopLocale(window.localStorage.getItem(SHOP_LOCALE_STORAGE));
     if (!stored || stored === locale) return;
-    document.cookie = shopLocaleCookie(stored);
+    commitShopLocale(stored);
     window.location.reload();
   }, [locale]);
   return (
@@ -165,10 +165,11 @@ export function ShopChrome({
   const sharedLocale = useContext(ShopLocaleContext);
   const [ownLocale, setOwnLocale] = useState<ShopLocale>(initialLocale);
   const locale = sharedSet ? sharedLocale : ownLocale;
-  const setLocale = sharedSet ?? ((value: ShopLocale) => {
-    setOwnLocale(value);
-    window.localStorage.setItem(SHOP_LOCALE_STORAGE, value);
-  });
+  const setLocale = (value: ShopLocale) => {
+    if (sharedSet) sharedSet(value);
+    else setOwnLocale(value);
+    if (standalone) commitShopLocale(value);
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const owner = isShopOwnerRole(role);
   const service = profile != null && HOSPITALITY.has(profile.id);
@@ -177,9 +178,9 @@ export function ShopChrome({
     : LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen);
 
   useEffect(() => {
-    if (sharedSet) return;
+    if (standalone || sharedSet) return;
     window.localStorage.setItem(SHOP_LOCALE_STORAGE, locale);
-  }, [locale, sharedSet]);
+  }, [locale, sharedSet, standalone]);
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       const worker = standalone ? "/shop/sw.js" : "/boutique/sw.js";
