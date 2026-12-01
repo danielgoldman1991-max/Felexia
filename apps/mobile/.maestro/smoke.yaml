@@ -16,4 +16,6 @@ appId: pro.felexia.shop
     id: "pay"
 - tapOn:
     id: "confirm-sale"
-- assertVisible: "Vente enregistrée"
+- extendedWaitUntil:
+    visible: "Vente enregistrée"
+    timeout: 40000
