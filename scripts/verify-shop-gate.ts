@@ -1,0 +1,115 @@
+// Felexia Shop stays hidden unless the company is allowlisted or SHOP_PUBLIC=1.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { getVisibleNavigationSections } from "../src/components/layout/navigation-model";
+import {
+  DEFAULT_SHOP_ALLOWED_ORG_ID,
+  isShopEnabled,
+  isShopPublic,
+  shopAccessDecision,
+  shopAllowedOrganizationIds,
+  type ShopVisibilityEnv,
+} from "../src/lib/shop/visibility";
+
+const ATLAS = DEFAULT_SHOP_ALLOWED_ORG_ID;
+const OTHER = "11111111-1111-4111-8111-111111111111";
+const SECOND = "22222222-2222-4222-8222-222222222222";
+const closed: ShopVisibilityEnv = {};
+const listed: ShopVisibilityEnv = { SHOP_ALLOWED_ORG_IDS: ` ${SECOND.toUpperCase()} , ${OTHER} ` };
+const opened: ShopVisibilityEnv = { SHOP_PUBLIC: "1", SHOP_ALLOWED_ORG_IDS: OTHER };
+const fixture: ShopVisibilityEnv = { SHOP_PRINT_FIXTURE: "1" };
+
+let assertions = 0;
+function same(actual: unknown, expected: unknown, message: string) {
+  assert.equal(actual, expected, message);
+  assertions += 1;
+}
+
+same(ATLAS, "4b98f2cb-5277-4660-b661-e627e2d1ebb4", "Pilot company is ATLAS DISTRIBUTION");
+same(shopAllowedOrganizationIds(closed)[0], ATLAS, "Unset allowlist keeps the pilot company");
+same(shopAllowedOrganizationIds({ SHOP_ALLOWED_ORG_IDS: "   " })[0], ATLAS, "Blank allowlist keeps the pilot company");
+assert.deepEqual(shopAllowedOrganizationIds(listed), [SECOND, OTHER]);
+assertions += 1;
+assert.deepEqual(shopAllowedOrganizationIds({ SHOP_ALLOWED_ORG_IDS: "none, not-a-uuid" }), []);
+assertions += 1;
+
+same(isShopEnabled(ATLAS, closed), true, "Pilot company can open the shop");
+same(isShopEnabled({ organizationId: ATLAS.toUpperCase(), userId: "user" }, closed), true, "Organization ids are case-insensitive");
+same(isShopEnabled(OTHER, closed), false, "Another company stays hidden");
+same(isShopEnabled({ organizationId: OTHER, userId: ATLAS }, closed), false, "A user id never grants the shop");
+same(isShopEnabled(null, closed), false, "Anonymous visitors are hidden");
+same(isShopEnabled({ organizationId: "  " }, closed), false, "An empty company is hidden");
+same(isShopEnabled(ATLAS, listed), false, "An explicit list replaces the pilot company");
+same(isShopEnabled(SECOND, listed), true, "The first explicit company is allowed");
+same(isShopEnabled(OTHER, listed), true, "The second explicit company is allowed");
+same(isShopEnabled(OTHER, opened), true, "SHOP_PUBLIC=1 opens every company");
+same(isShopEnabled(null, opened), true, "SHOP_PUBLIC=1 does not require a company");
+same(isShopPublic(opened), true, "Only the exact value 1 is the public switch");
+for (const value of ["0", "true", "yes", "TRUE", ""]) {
+  same(isShopEnabled(OTHER, { SHOP_PUBLIC: value }), false, `SHOP_PUBLIC=${value || "blank"} stays closed`);
+}
+
+const pages = ["/boutique", "/boutique/", "/boutique/cuisine", "/boutique/parametres", "/boutique/apercu", "/boutique/demo", "/boutique/manifest.webmanifest", "/boutique/impression/abc/ticket"];
+for (const pathname of pages) {
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "dashboard", `${pathname} returns a signed-in company to the dashboard`);
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "not_found", `${pathname} is not found anonymously`);
+  same(shopAccessDecision({ pathname, method: "POST", organizationId: OTHER, env: closed }), "not_found", `${pathname} mutations are not found`);
+  same(shopAccessDecision({ pathname, organizationId: ATLAS, userId: "cashier", env: closed }), "allow", `${pathname} stays open for the pilot`);
+}
+for (const pathname of ["/api/shop", "/api/shop/tickets", "/api/shop/tickets/"]) {
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "not_found", `${pathname} is not found`);
+  same(shopAccessDecision({ pathname, method: "GET", organizationId: OTHER, env: closed }), "not_found", `${pathname} does not redirect`);
+  same(shopAccessDecision({ pathname, organizationId: ATLAS, env: closed }), "allow", `${pathname} stays open for the pilot`);
+}
+same(shopAccessDecision({ pathname: "/api/shopify", organizationId: OTHER, env: closed }), "allow", "Unrelated API names stay untouched");
+same(shopAccessDecision({ pathname: "/dashboard", organizationId: OTHER, env: closed }), "allow", "The dashboard stays available");
+same(shopAccessDecision({ pathname: "/facturation/factures", organizationId: OTHER, env: closed }), "allow", "Invoices stay available");
+same(shopAccessDecision({ pathname: "/stock", organizationId: OTHER, env: closed }), "allow", "Stock stays available");
+same(shopAccessDecision({ pathname: "/boutique/apercu?vue=caisse", organizationId: null, env: opened }), "allow", "The public switch opens the preview");
+same(shopAccessDecision({ pathname: "/boutique/impression/fixture/ticket", organizationId: null, env: fixture }), "allow", "The print fixture stays available");
+same(shopAccessDecision({ pathname: "/boutique/apercu", organizationId: null, env: fixture }), "allow", "The print harness can open the preview");
+same(shopAccessDecision({ pathname: "/boutique", organizationId: OTHER, env: fixture }), "dashboard", "The print fixture does not open the register");
+
+const previous = {
+  SHOP_PUBLIC: process.env.SHOP_PUBLIC,
+  SHOP_ALLOWED_ORG_IDS: process.env.SHOP_ALLOWED_ORG_IDS,
+  SHOP_PRINT_FIXTURE: process.env.SHOP_PRINT_FIXTURE,
+};
+delete process.env.SHOP_PUBLIC;
+delete process.env.SHOP_ALLOWED_ORG_IDS;
+delete process.env.SHOP_PRINT_FIXTURE;
+try {
+  same(isShopEnabled(ATLAS), true, "The process environment defaults to the pilot company");
+  same(isShopEnabled(OTHER), false, "The process environment hides other companies");
+} finally {
+  for (const [key, value] of Object.entries(previous)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
+
+const menu = { fullAccess: false, operator: false, showWelcomeGuide: false, shopCashier: false };
+same(getVisibleNavigationSections(menu).some((section) => section.key === "shop"), false, "The default menu has no Felexia Shop entry");
+same(getVisibleNavigationSections({ ...menu, fullAccess: true, shopEnabled: true }).some((section) => section.key === "shop"), true, "An enabled company sees Felexia Shop");
+const cashierClosed = getVisibleNavigationSections({ ...menu, shopCashier: true });
+same(cashierClosed.some((section) => section.key === "shop"), false, "A cashier outside the allowlist does not see the shop");
+same(cashierClosed.some((section) => section.key === "ventes"), true, "A cashier outside the allowlist is not trapped on the shop");
+const cashierOpen = getVisibleNavigationSections({ ...menu, fullAccess: true, shopCashier: true, shopEnabled: true });
+assert.deepEqual(cashierOpen.map((section) => section.key), ["dashboard", "shop"]);
+assertions += 1;
+same(cashierOpen.find((section) => section.key === "shop")?.items?.some((item) => item.href === "/boutique/parametres"), false, "Cashiers still cannot open shop settings");
+
+const shell = readFileSync("src/components/layout/app-shell.tsx", "utf8");
+const sidebar = readFileSync("src/components/layout/sidebar.tsx", "utf8");
+const middleware = readFileSync("src/lib/supabase/middleware.ts", "utf8");
+const proxy = readFileSync("src/proxy.ts", "utf8");
+const layout = readFileSync("src/app/boutique/layout.tsx", "utf8");
+same(shell.includes("isShopEnabled"), true, "The server shell decides the menu");
+same(sidebar.includes("isShopEnabled"), false, "The browser menu does not read the allowlist");
+same(middleware.includes("shopAccessDecision"), true, "The session middleware uses the gate");
+same(proxy.includes("\"/api/shop\""), true, "Shop APIs pass through the middleware matcher");
+same(layout.includes("notFound()"), true, "A hidden page renders not found");
+same(layout.includes("redirect(\"/dashboard\")"), true, "A signed-in company returns to the dashboard");
+same(readFileSync("src/components/layout/sidebar-data.ts", "utf8").includes("label: \"Felexia Shop\""), true, "The shop section remains defined for allowlisted companies");
+
+console.log(JSON.stringify({ passed: true, assertions }));

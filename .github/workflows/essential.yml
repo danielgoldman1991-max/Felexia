@@ -51,6 +51,7 @@ jobs:
           npx tsx scripts/verify-navigation.ts
           node scripts/verify-navigation-drawer.cjs
           npx tsx scripts/verify-shop.ts
+          npx tsx scripts/verify-shop-gate.ts
           npx tsx scripts/verify-signup-errors.ts
       - run: npm run test:e-invoicing
       - run: npx tsx training/e-invoicing/20261031/verify-pdf.ts

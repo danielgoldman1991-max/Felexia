@@ -9,7 +9,7 @@ import { NotificationDropdown } from "@/components/notifications/notification-dr
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getVisibleNavigationSections, resolveNavigationLocation } from "./navigation-model";
 
-export function Topbar({ onOpenMenu, fullAccess = false, navigationFullAccess = fullAccess, readOnly = false, operator = false, enabledModules, showWelcomeGuide = false, mobileOpen = false }: {
+export function Topbar({ onOpenMenu, fullAccess = false, navigationFullAccess = fullAccess, readOnly = false, operator = false, enabledModules, showWelcomeGuide = false, mobileOpen = false, shopEnabled = false }: {
   onOpenMenu: () => void;
   fullAccess?: boolean;
   navigationFullAccess?: boolean;
@@ -18,10 +18,11 @@ export function Topbar({ onOpenMenu, fullAccess = false, navigationFullAccess = 
   enabledModules?: readonly string[];
   showWelcomeGuide?: boolean;
   mobileOpen?: boolean;
+  shopEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const search = useSearchParams()?.toString() ?? "";
-  const visibleSections = getVisibleNavigationSections({ fullAccess: navigationFullAccess, operator, showWelcomeGuide, enabledModules });
+  const visibleSections = getVisibleNavigationSections({ fullAccess: navigationFullAccess, operator, showWelcomeGuide, enabledModules, shopEnabled });
   const location = resolveNavigationLocation(visibleSections, pathname, search);
   const sectionLabel = location.section?.label ?? "Espace de travail";
   const itemLabel = location.item?.label;

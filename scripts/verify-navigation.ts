@@ -19,7 +19,7 @@ function same(actual: unknown, expected: unknown, message: string) {
 type VisibilityOptions = Parameters<typeof getVisibleNavigationSections>[0];
 
 // Baseline is the published Sidebar visibility logic, independent of the new helper.
-function publishedVisibility({ fullAccess, operator, showWelcomeGuide, enabledModules }: VisibilityOptions) {
+function publishedVisibility({ fullAccess, operator, showWelcomeGuide, enabledModules, shopEnabled = false }: VisibilityOptions) {
   return (fullAccess ? sections : lightSections).map((section) => {
     const items = section.items?.filter((item) => !operator || isOperatorPathAllowed(item.href));
     const href = operator && items?.length && !isOperatorPathAllowed(section.href) ? items[0].href : section.href;
@@ -28,6 +28,7 @@ function publishedVisibility({ fullAccess, operator, showWelcomeGuide, enabledMo
       : { ...section, href, items };
   }).filter((section) => {
     if (section.hidden) return false;
+    if (section.key === "shop" && !shopEnabled) return false;
     if (operator && !isOperatorPathAllowed(section.href) && !(section.items?.length)) return false;
     if (section.key === "welcome") return showWelcomeGuide;
     if (!section.moduleKey) return true;
@@ -80,10 +81,14 @@ const light = getVisibleNavigationSections({ fullAccess: false, operator: false,
 const operator = getVisibleNavigationSections({ fullAccess: true, operator: true, showWelcomeGuide: true, enabledModules: allModules });
 
 // Concrete registry expectations catch policy drift even if both implementations change.
-equal(full.map((section) => section.key), ["dashboard", "welcome", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Full ERP section inventory");
-equal(light.map((section) => section.key), ["dashboard", "shop", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
-equal(operator.map((section) => section.key), ["dashboard", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "comptabilite", "settings"], "Operator section inventory");
-equal(getVisibleNavigationSections({ fullAccess: true, operator: false, showWelcomeGuide: false }).map((section) => section.key), ["dashboard", "shop", "settings"], "Full ERP without enabled modules exposes only common sections");
+equal(full.map((section) => section.key), ["dashboard", "welcome", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Full ERP section inventory");
+equal(light.map((section) => section.key), ["dashboard", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
+equal(operator.map((section) => section.key), ["dashboard", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "comptabilite", "settings"], "Operator section inventory");
+equal(getVisibleNavigationSections({ fullAccess: true, operator: false, showWelcomeGuide: false }).map((section) => section.key), ["dashboard", "settings"], "Full ERP without enabled modules exposes only common sections");
+equal(full.some((section) => section.key === "shop"), false, "Felexia Shop stays out of the default menu");
+const shopMenuOptions = { fullAccess: true, operator: false, showWelcomeGuide: true, enabledModules: allModules, shopEnabled: true };
+equal(getVisibleNavigationSections(shopMenuOptions), publishedVisibility(shopMenuOptions), "Allowlisted shop menu matches the published registry");
+equal(getVisibleNavigationSections(shopMenuOptions).map((section) => section.key), ["dashboard", "welcome", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Allowlisted companies keep Felexia Shop");
 equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/electronique", "/tiers/clients", "/facturation/paiements"], "ESSENTIEL sales destinations remain available");
 equal(operator.find((section) => section.key === "comptabilite")?.items?.map((item) => item.href), ["/comptabilite/ecritures", "/comptabilite/journaux"], "Operator accounting destinations stay limited");
 equal(operator.find((section) => section.key === "achats")?.href, "/achats/fournisseurs", "Operator purchase entry uses its first allowed destination");

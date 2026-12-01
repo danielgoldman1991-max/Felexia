@@ -7,6 +7,7 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
+import { isShopEnabled, isShopFixturePath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision } from "@/lib/shop/visibility";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
@@ -28,16 +29,74 @@ function redirectWithSession(
   return response;
 }
 
+function hiddenShopResponse(
+  request: NextRequest,
+  sessionResponse: NextResponse,
+  decision: "not_found" | "dashboard",
+): NextResponse {
+  if (decision === "dashboard") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
+    return redirectWithSession(url, sessionResponse);
+  }
+  const api = request.nextUrl.pathname.startsWith("/api/");
+  const response = api
+    ? NextResponse.json({ error: "Introuvable." }, { status: 404, headers: { "Cache-Control": "no-store" } })
+    : new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  sessionResponse.cookies.getAll().forEach((cookie) => {
+    response.cookies.set(cookie);
+  });
+  SESSION_CACHE_HEADERS.forEach((headerName) => {
+    const value = sessionResponse.headers.get(headerName);
+    if (value) response.headers.set(headerName, value);
+  });
+  return response;
+}
+
+/** Public previews and the print fixture stay session-free only while the gate allows them. */
+function shopSkipsSession(pathname: string): boolean {
+  if (shopAccessDecision({ pathname, organizationId: null }) !== "allow") return false;
+  return isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname);
+}
+
+/** Anonymous shop pages use the normal missing-page screen. APIs and mutations stop first. */
+function hiddenAnonymousShop(request: NextRequest, sessionResponse: NextResponse): NextResponse | null {
+  const hidden = shopAccessDecision({
+    pathname: request.nextUrl.pathname,
+    method: request.method,
+    organizationId: null,
+  });
+  if (hidden !== "not_found") return null;
+  const method = request.method.toUpperCase();
+  if (request.nextUrl.pathname.startsWith("/api/") || (method !== "GET" && method !== "HEAD")) {
+    return hiddenShopResponse(request, sessionResponse, "not_found");
+  }
+  const url = request.nextUrl.clone();
+  url.pathname = "/__felexia-shop-hidden";
+  url.search = "";
+  const response = NextResponse.rewrite(url);
+  sessionResponse.cookies.getAll().forEach((cookie) => {
+    response.cookies.set(cookie);
+  });
+  SESSION_CACHE_HEADERS.forEach((headerName) => {
+    const value = sessionResponse.headers.get(headerName);
+    if (value) response.headers.set(headerName, value);
+  });
+  return response;
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   // The public home must not initialize Auth: an expired cookie can otherwise
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/" || pathname.startsWith("/boutique/apercu") || pathname.startsWith("/boutique/demo") || pathname === "/boutique/manifest.webmanifest") return supabaseResponse;
-  if (pathname === "/boutique/impression/fixture/ticket" && process.env.SHOP_PRINT_FIXTURE === "1") return supabaseResponse;
+  if (pathname === "/" || shopSkipsSession(pathname)) return supabaseResponse;
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
+    // Without a session there is no company to allow, so the unfinished shop stays hidden.
+    if (isShopSurfacePath(pathname)) return hiddenAnonymousShop(request, supabaseResponse) ?? supabaseResponse;
     return supabaseResponse;
   }
 
@@ -67,6 +126,8 @@ export async function updateSession(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user && pathname !== "/login") {
+      const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
+      if (hiddenShop) return hiddenShop;
       if (pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: "Non authentifié." }, { status: 401, headers: { "Cache-Control": "no-store" } });
         supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
@@ -83,7 +144,20 @@ export async function updateSession(request: NextRequest) {
       .limit(1).maybeSingle() : { data: null, error: null };
     const activeRole = Array.isArray(activeMembership?.role) ? activeMembership.role[0] : activeMembership?.role;
     const requestedPath = `${pathname}${request.nextUrl.search}`;
-    if (user && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
+    const shopEnabled = Boolean(user) && isShopEnabled({
+      organizationId: activeMembership?.organization_id ?? null,
+      userId: user?.id ?? null,
+    });
+    if (user) {
+      const hidden = shopAccessDecision({
+        pathname,
+        method: request.method,
+        organizationId: activeMembership?.organization_id ?? null,
+        userId: user.id,
+      });
+      if (hidden !== "allow") return hiddenShopResponse(request, supabaseResponse, hidden);
+    }
+    if (shopEnabled && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: "Ce profil caissier reste sur la caisse.", code: "CASHIER_ACCESS_DENIED" },
           { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -181,6 +255,8 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   } catch {
     if (pathname !== "/login") {
+      const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
+      if (hiddenShop) return hiddenShop;
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.search = `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`;

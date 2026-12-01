@@ -4,6 +4,7 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
+import { isShopEnabled } from "@/lib/shop/visibility";
 
 export async function AppShell({ children }: { children: ReactNode }) {
   await getUserOnboardingStatus();
@@ -18,8 +19,10 @@ export async function AppShell({ children }: { children: ReactNode }) {
     showWelcomeGuide = true;
   }
 
+  const shopEnabled = isShopEnabled({ organizationId: workspace.organization.id, userId: workspace.userId });
+
   return (
-    <AppShellClient workspace={workspace} showWelcomeGuide={showWelcomeGuide} fullAccess={fullAccess}>
+    <AppShellClient workspace={workspace} showWelcomeGuide={showWelcomeGuide} fullAccess={fullAccess} shopEnabled={shopEnabled}>
       {children}
     </AppShellClient>
   );
