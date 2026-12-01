@@ -19,11 +19,13 @@ export function AppShellClient({
   workspace,
   showWelcomeGuide,
   fullAccess = false,
+  shopEnabled = false,
 }: {
   children: ReactNode;
   workspace: ActiveWorkspace;
   showWelcomeGuide: boolean;
   fullAccess?: boolean;
+  shopEnabled?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const desktop = useDesktopNavigation();
@@ -43,10 +45,11 @@ export function AppShellClient({
         showWelcomeGuide={!readOnly && !operator && showWelcomeGuide}
         fullAccess={fullAccess}
         desktop={desktop}
+        shopEnabled={shopEnabled}
       /></Suspense>
 
       <div inert={mobileOpen && !desktop} className="app-main-workspace min-h-screen min-w-0 max-w-full overflow-x-clip transition-[padding] duration-300 lg:pl-[272px]">
-        <Suspense fallback={<div className="app-topbar-fallback" aria-hidden="true" />}><Topbar onOpenMenu={() => setMobileOpen(true)} mobileOpen={mobileOpen && !desktop} fullAccess={fullAccess && !operator} navigationFullAccess={fullAccess} readOnly={readOnly} operator={operator} enabledModules={workspace.enabledModules} showWelcomeGuide={!readOnly && !operator && showWelcomeGuide} /></Suspense>
+        <Suspense fallback={<div className="app-topbar-fallback" aria-hidden="true" />}><Topbar onOpenMenu={() => setMobileOpen(true)} mobileOpen={mobileOpen && !desktop} fullAccess={fullAccess && !operator} navigationFullAccess={fullAccess} readOnly={readOnly} operator={operator} enabledModules={workspace.enabledModules} showWelcomeGuide={!readOnly && !operator && showWelcomeGuide} shopEnabled={shopEnabled} /></Suspense>
         <main className="app-content mx-auto min-w-0 w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="page-shell">
             {readOnly ? (

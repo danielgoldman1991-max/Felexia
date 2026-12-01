@@ -1,0 +1,109 @@
+/**
+ * Felexia Shop stays hidden until it is finished.
+ * SHOP_PUBLIC=1 opens it for every company. Otherwise only the organization
+ * ids in SHOP_ALLOWED_ORG_IDS can see it. An unset or blank allowlist keeps
+ * the ATLAS DISTRIBUTION pilot.
+ */
+
+export const DEFAULT_SHOP_ALLOWED_ORG_ID = "4b98f2cb-5277-4660-b661-e627e2d1ebb4";
+
+const ORG_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type ShopVisibilityEnv = {
+  SHOP_PUBLIC?: string;
+  SHOP_ALLOWED_ORG_IDS?: string;
+  SHOP_PRINT_FIXTURE?: string;
+};
+
+export type ShopVisibilitySubject = {
+  organizationId?: string | null;
+  userId?: string | null;
+};
+
+export type ShopAccessDecision = "allow" | "not_found" | "dashboard";
+
+function envOf(env?: ShopVisibilityEnv): ShopVisibilityEnv {
+  if (env) return env;
+  return {
+    SHOP_PUBLIC: process.env.SHOP_PUBLIC,
+    SHOP_ALLOWED_ORG_IDS: process.env.SHOP_ALLOWED_ORG_IDS,
+    SHOP_PRINT_FIXTURE: process.env.SHOP_PRINT_FIXTURE,
+  };
+}
+
+function cleanPath(pathname: string): string {
+  const withoutQuery = pathname.split("?")[0]?.split("#")[0] ?? "";
+  if (!withoutQuery.startsWith("/") || withoutQuery.startsWith("//")) return "/";
+  return withoutQuery.replace(/\/+$/, "") || "/";
+}
+
+export function shopAllowedOrganizationIds(env?: ShopVisibilityEnv): string[] {
+  const raw = envOf(env).SHOP_ALLOWED_ORG_IDS;
+  if (raw === undefined || raw.trim() === "") return [DEFAULT_SHOP_ALLOWED_ORG_ID];
+  return [...new Set(raw.split(",").map((id) => id.trim().toLowerCase()).filter((id) => ORG_ID.test(id)))];
+}
+
+/** True for the public kill switch or an allowlisted company. The user id is accepted and unused. */
+export function isShopEnabled(subject?: ShopVisibilitySubject | string | null, env?: ShopVisibilityEnv): boolean {
+  const source = envOf(env);
+  if (source.SHOP_PUBLIC === "1") return true;
+  const organizationId = (typeof subject === "string" ? subject : subject?.organizationId)?.trim().toLowerCase() ?? "";
+  if (!ORG_ID.test(organizationId)) return false;
+  return shopAllowedOrganizationIds(source).includes(organizationId);
+}
+
+export function isShopPublic(env?: ShopVisibilityEnv): boolean {
+  return envOf(env).SHOP_PUBLIC === "1";
+}
+
+export function isShopPagePath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/boutique" || path.startsWith("/boutique/");
+}
+
+export function isShopApiPath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/api/shop" || path.startsWith("/api/shop/");
+}
+
+export function isShopSurfacePath(pathname: string): boolean {
+  return isShopPagePath(pathname) || isShopApiPath(pathname);
+}
+
+export function isShopPublicPreviewPath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/boutique/apercu" || path.startsWith("/boutique/apercu/")
+    || path === "/boutique/demo" || path.startsWith("/boutique/demo/")
+    || path === "/boutique/manifest.webmanifest";
+}
+
+export function isShopFixturePath(pathname: string): boolean {
+  return cleanPath(pathname) === "/boutique/impression/fixture/ticket";
+}
+
+/**
+ * Pages of a signed-in company outside the allowlist go back to the dashboard.
+ * Anonymous visitors and /api/shop* receive a not-found. SHOP_PRINT_FIXTURE
+ * keeps the local ticket harness reachable.
+ */
+export function shopAccessDecision(input: {
+  pathname: string;
+  method?: string;
+  organizationId?: string | null;
+  userId?: string | null;
+  env?: ShopVisibilityEnv;
+}): ShopAccessDecision {
+  const source = envOf(input.env);
+  const path = cleanPath(input.pathname);
+  if (!isShopSurfacePath(path)) return "allow";
+  if (source.SHOP_PRINT_FIXTURE === "1" && (
+    isShopFixturePath(path)
+    || path === "/boutique/apercu" || path.startsWith("/boutique/apercu/")
+    || path === "/boutique/demo" || path.startsWith("/boutique/demo/")
+  )) return "allow";
+  if (isShopEnabled({ organizationId: input.organizationId, userId: input.userId }, source)) return "allow";
+  if (isShopApiPath(path)) return "not_found";
+  const method = (input.method ?? "GET").toUpperCase();
+  if (input.organizationId && (method === "GET" || method === "HEAD")) return "dashboard";
+  return "not_found";
+}

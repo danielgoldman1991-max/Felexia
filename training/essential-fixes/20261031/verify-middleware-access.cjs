@@ -15,7 +15,7 @@ function load(file) {
   const absolute = path.isAbsolute(file) ? file : path.join(root, file);
   const moduleState = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(absolute, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
-  vm.runInNewContext(code, { module: moduleState, exports: moduleState.exports, URL, Date, console, require(name) {
+  vm.runInNewContext(code, { module: moduleState, exports: moduleState.exports, URL, Date, console, process: { env: {} }, require(name) {
     if (name === '@/lib/env') return { getEnv: () => ({ supabaseUrl: 'https://fixture.example', supabaseAnonKey: 'fixture-publishable' }) };
     if (name === '@/lib/launch-access') return { hasFullErpAccess: async () => false };
     if (name === '@supabase/ssr') return { createServerClient: (_url, _key, options) => ({

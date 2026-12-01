@@ -7,6 +7,8 @@ type NavigationVisibility = {
   showWelcomeGuide: boolean;
   enabledModules?: readonly string[] | null;
   shopCashier?: boolean;
+  /** Felexia Shop stays out of the menu until isShopEnabled says otherwise. */
+  shopEnabled?: boolean;
 };
 
 export type NavigationLocation = {
@@ -24,6 +26,7 @@ export function getVisibleNavigationSections({
   showWelcomeGuide,
   enabledModules,
   shopCashier = false,
+  shopEnabled = false,
 }: NavigationVisibility): SidebarSection[] {
   const visible = (fullAccess ? sections : lightSections)
     .map((section) => {
@@ -35,12 +38,13 @@ export function getVisibleNavigationSections({
     })
     .filter((section) => {
       if (section.hidden) return false;
+      if (section.key === "shop" && !shopEnabled) return false;
       if (operator && !isOperatorPathAllowed(section.href) && !section.items?.length) return false;
       if (section.key === "welcome") return showWelcomeGuide;
       if (!section.moduleKey) return true;
       return enabledModules?.includes(section.moduleKey) ?? false;
     });
-  if (!shopCashier) return visible;
+  if (!shopCashier || !shopEnabled) return visible;
   return visible
     .filter((section) => section.key === "shop" || section.key === "dashboard")
     .map((section) => section.key === "shop"
