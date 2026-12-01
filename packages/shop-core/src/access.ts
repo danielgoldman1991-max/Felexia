@@ -27,18 +27,27 @@ function shopOperations(path: string): boolean {
   return /^\/boutique(?:\/(?!parametres(?:\/|$)).*)?$/.test(path);
 }
 
+/** /shop/app uses the same limits as /boutique, without leaving the shop. */
+function shopSurface(path: string): string {
+  if (path === "/shop/app") return "/boutique";
+  if (path.startsWith("/shop/app/")) return `/boutique${path.slice("/shop/app".length)}`;
+  return path;
+}
+
 /** Cashiers stay on the register, their tickets and the drawer close. */
 export function isCashierPathAllowed(href: string, method = "GET"): boolean {
   const path = normalizedPath(href);
   if (!path) return false;
+  const surface = shopSurface(path);
   const read = method === "GET" || method === "HEAD";
   if (["/parametres/profil", "/parametres/preferences", "/parametres/securite"].includes(path)) return true;
   if (path === "/dashboard" || path === "/api/notifications" || path === "/api/global-search") return read;
   if (["/api/notifications/read", "/api/notifications/read-all"].includes(path)) return true;
-  if (path === "/boutique/parametres") return false;
-  return shopOperations(path);
+  if (surface === "/boutique/parametres") return false;
+  return shopOperations(surface);
 }
 
 export function isOperatorShopPath(path: string): boolean {
-  return path !== "/boutique/parametres" && shopOperations(path);
+  const surface = shopSurface(path);
+  return surface !== "/boutique/parametres" && shopOperations(surface);
 }

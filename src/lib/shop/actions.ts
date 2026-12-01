@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+
+function revalidateShopPath(path: "/boutique" | `/boutique/${string}`) {
+  revalidatePath(path);
+  revalidatePath(path === "/boutique" ? "/shop/app" : `/shop/app${path.slice("/boutique".length)}`);
+}
 import { createClient } from "@/lib/supabase/server";
 import { requireSupabasePublicEnv } from "@/lib/env";
 import { requireActiveWorkspace } from "@/lib/auth";
@@ -180,7 +185,7 @@ async function insertShopProduct(workspace: Awaited<ReturnType<typeof requireAct
     });
     if (variantError) return failure(variantError, "La variante n'a pas été créée.");
   } else if (stockResult.error) return failure(stockResult.error, "Le stock initial n'a pas été enregistré.");
-  if (revalidate) revalidatePath("/boutique/produits");
+  if (revalidate) revalidateShopPath("/boutique/produits");
   return { ok: true, id: createdId, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
 
@@ -199,7 +204,7 @@ export async function setShopProductImage(productId: string, path: string): Prom
     updated_at: new Date().toISOString(),
   }).eq("id", productId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La photo n'a pas été enregistrée.");
-  revalidatePath("/boutique/produits");
+  revalidateShopPath("/boutique/produits");
   return { ok: true, url: imageUrl };
 }
 
@@ -251,8 +256,8 @@ export async function updateShopProduct(productId: string, formData: FormData): 
     }
   }
   if (formData.get("skipRevalidate") !== "1") {
-    revalidatePath("/boutique/produits");
-    revalidatePath("/boutique/stock");
+    revalidateShopPath("/boutique/produits");
+    revalidateShopPath("/boutique/stock");
   }
   return { ok: true, categoryId: category?.id ?? null, category: category?.name ?? null };
 }
@@ -263,7 +268,7 @@ export async function createShopCategory(name: string): Promise<{ ok: boolean; e
   const supabase = await createClient();
   const category = await ensureShopCategory(supabase, workspace.organization.id, workspace.userId, name);
   if (!category) return { ok: false, error: "La catégorie n'a pas été créée." };
-  revalidatePath("/boutique/produits");
+  revalidateShopPath("/boutique/produits");
   return { ok: true, id: category.id, name: category.name };
 }
 
@@ -367,8 +372,8 @@ export async function importShopProductBatch(rows: CsvProductRow[], pricesInclud
     else result.created += 1;
   }
   if (result.created + result.updated > 0) {
-    revalidatePath("/boutique/produits");
-    revalidatePath("/boutique/stock");
+    revalidateShopPath("/boutique/produits");
+    revalidateShopPath("/boutique/stock");
   }
   return result;
 }
@@ -378,7 +383,7 @@ export async function importShopProducts(csv: string, pricesIncludeTax: boolean)
   if (parsed.rows.length === 0) return { ok: false, created: 0, updated: 0, skipped: 0, errors: [{ line: 1, message: parsed.errors[0] ?? "Aucune ligne." }] };
   const result = await importShopProductBatch(parsed.rows, pricesIncludeTax, 2);
   result.errors = [...parsed.errors.map((message, index) => ({ line: index + 1, message })), ...result.errors];
-  if (result.created + result.updated > 0) revalidatePath("/boutique/produits");
+  if (result.created + result.updated > 0) revalidateShopPath("/boutique/produits");
   return result;
 }
 
@@ -411,7 +416,7 @@ const STARTER_CATALOGS: Record<string, CsvProductRow[]> = {
 export async function seedShopStarterCatalog(kind: string): Promise<ShopImportResult> {
   const rows = STARTER_CATALOGS[kind] ?? STARTER_CATALOGS.grocery;
   const result = await importShopProductBatch(rows, true, 1);
-  if (result.created + result.updated > 0) revalidatePath("/boutique/produits");
+  if (result.created + result.updated > 0) revalidateShopPath("/boutique/produits");
   return result;
 }
 
@@ -427,7 +432,7 @@ export async function receiveShopStock(productId: string, variantId: string | nu
     p_quantity_milli: Math.round(qty * 1000),
   });
   if (rpcError) return failure(rpcError, "La réception n'a pas été enregistrée.");
-  revalidatePath("/boutique/stock");
+  revalidateShopPath("/boutique/stock");
   return { ok: true };
 }
 
@@ -443,7 +448,7 @@ export async function createShopCustomer(formData: FormData): Promise<{ ok: bool
     p_limit_centimes: limit,
   });
   if (rpcError) return failure(rpcError, "Le client n'a pas été créé.");
-  revalidatePath("/boutique/clients");
+  revalidateShopPath("/boutique/clients");
   return { ok: true };
 }
 
@@ -460,7 +465,7 @@ export async function collectShopCredit(customerId: string, amount: string, meth
     p_note: "Règlement carnet",
   });
   if (rpcError) return failure(rpcError, "Le règlement n'a pas été enregistré.");
-  revalidatePath("/boutique/clients");
+  revalidateShopPath("/boutique/clients");
   return { ok: true };
 }
 
@@ -491,8 +496,8 @@ export async function closeShopSession(counted: string, notes: string, managerPi
     const { data, error: rpcError } = await supabase.rpc("shop_close_session", { p_counted_centimes: centimes, p_notes: notes, p_manager_pin: managerPin });
     if (rpcError) return failure(rpcError, "close.failed");
     if (data && typeof data === "object" && "error" in data && data.error) return failure({ message: String(data.error) }, "close.failed");
-    revalidatePath("/boutique");
-    revalidatePath("/boutique/cloture");
+    revalidateShopPath("/boutique");
+    revalidateShopPath("/boutique/cloture");
     const summary = (data ?? {}) as { sessionId?: string; openingCentimes?: number; expectedCentimes?: number; countedCentimes?: number; differenceCentimes?: number };
     const report = await loadCloseReport(supabase, workspace.organization.id, summary.sessionId);
     return {
@@ -538,8 +543,8 @@ export async function saveShopIdentity(input: { legalName: string; address: stri
   if (nameError) {
     await supabase.from("organizations").update({ name: legalName }).eq("id", workspace.organization.id);
   }
-  revalidatePath("/boutique");
-  revalidatePath("/boutique/parametres");
+  revalidateShopPath("/boutique");
+  revalidateShopPath("/boutique/parametres");
   return { ok: true };
 }
 
@@ -646,8 +651,8 @@ export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean
     p_rates: rates,
   });
   if (rpcError) return failure(rpcError, "Les paramètres n'ont pas été enregistrés.");
-  revalidatePath("/boutique/parametres");
-  revalidatePath("/boutique");
+  revalidateShopPath("/boutique/parametres");
+  revalidateShopPath("/boutique");
   return { ok: true };
 }
 
@@ -668,10 +673,10 @@ export async function applyShopPreset(kind: string, withSamples = false): Promis
     }
     return failure(presetError, "Le type de commerce n'a pas été enregistré.");
   }
-  revalidatePath("/boutique");
-  revalidatePath("/boutique/parametres");
-  revalidatePath("/boutique/produits");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique");
+  revalidateShopPath("/boutique/parametres");
+  revalidateShopPath("/boutique/produits");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -691,8 +696,8 @@ export async function saveShopStaff(name: string, role: "cashier" | "server" | "
     if ((rpcError.message ?? "").includes("SHOP_STAFF_EXISTS")) return { ok: false, error: "Ce nom est déjà dans l'équipe." };
     return failure(rpcError, "Le code n'a pas été enregistré.");
   }
-  revalidatePath("/boutique/parametres");
-  revalidatePath("/boutique");
+  revalidateShopPath("/boutique/parametres");
+  revalidateShopPath("/boutique");
   return { ok: true };
 }
 
@@ -718,7 +723,7 @@ export async function createShopTable(zone: string, name: string): Promise<{ ok:
   const supabase = await createClient();
   const { error: insertError } = await supabase.from("shop_tables").insert({ organization_id: workspace.organization.id, zone, name: name.trim(), status: "free" });
   if (insertError) return failure(insertError, "La table n'a pas été créée.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -729,7 +734,7 @@ export async function renameShopTable(tableId: string, name: string): Promise<{ 
   const supabase = await createClient();
   const { error: updateError } = await supabase.from("shop_tables").update({ name: name.trim() }).eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La table n'a pas été renommée.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -739,7 +744,7 @@ export async function deleteShopTable(tableId: string): Promise<{ ok: boolean; e
   const supabase = await createClient();
   const { error: deleteError } = await supabase.from("shop_tables").delete().eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (deleteError) return failure(deleteError, "La table n'a pas été supprimée.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -751,7 +756,7 @@ export async function setKitchenOrderStatus(orderId: string, status: "queued" | 
   const patch = status === "queued" ? { status, created_at: new Date().toISOString() } : { status };
   const { error: updateError } = await supabase.from("shop_kitchen_orders").update(patch).eq("id", orderId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La commande cuisine n'a pas été mise à jour.");
-  revalidatePath("/boutique/cuisine");
+  revalidateShopPath("/boutique/cuisine");
   return { ok: true };
 }
 
@@ -761,7 +766,7 @@ export async function clearKitchenOrders(): Promise<{ ok: boolean; error?: strin
   const supabase = await createClient();
   const { error: updateError } = await supabase.from("shop_kitchen_orders").update({ status: "done" }).eq("organization_id", workspace.organization.id).eq("status", "queued");
   if (updateError) return failure(updateError, "Les commandes n'ont pas été retirées.");
-  revalidatePath("/boutique/cuisine");
+  revalidateShopPath("/boutique/cuisine");
   return { ok: true };
 }
 
@@ -773,7 +778,7 @@ export async function closeShopTab(tableId: string): Promise<{ ok: boolean; erro
   if (closed.error) return failure(closed.error, "L'addition n'a pas été fermée.");
   const freed = await supabase.from("shop_tables").update({ status: "free" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (freed.error) return failure(freed.error, "La table n'a pas été libérée.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -790,7 +795,7 @@ export async function saveOpenTab(tableId: string, note: string, lines?: unknown
   if (write.error) return failure(write.error, "L'addition n'a pas été ouverte.");
   const occupied = await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (occupied.error) return failure(occupied.error, "La table n'a pas été marquée occupée.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -805,7 +810,7 @@ export async function sendShopCourse(tableId: string, destination: "kitchen" | "
   const since = new Date(Date.now() - 120000).toISOString();
   const recent = await supabase.from("shop_kitchen_orders").select("lines").eq("organization_id", workspace.organization.id).eq("table_id", tableId).eq("destination", destination).eq("status", "queued").gte("created_at", since).order("created_at", { ascending: false }).limit(5);
   if (!recent.error && (recent.data ?? []).some((order) => JSON.stringify(order.lines) === JSON.stringify(course))) {
-    revalidatePath("/boutique/cuisine");
+    revalidateShopPath("/boutique/cuisine");
     return { ok: true };
   }
   const { error: insertError } = await supabase.from("shop_kitchen_orders").insert({
@@ -816,7 +821,7 @@ export async function sendShopCourse(tableId: string, destination: "kitchen" | "
     lines: course,
   });
   if (insertError) return failure(insertError, "L'envoi cuisine n'a pas abouti.");
-  revalidatePath("/boutique/cuisine");
+  revalidateShopPath("/boutique/cuisine");
   return { ok: true };
 }
 
@@ -846,7 +851,7 @@ export async function transferShopTable(fromId: string, toId: string): Promise<{
   if (freed.error) return failure(freed.error, "Le transfert n'a pas abouti.");
   const occupied = await supabase.from("shop_tables").update({ status: "occupied" }).eq("id", toId).eq("organization_id", org);
   if (occupied.error) return failure(occupied.error, "Le transfert n'a pas abouti.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }
 
@@ -856,6 +861,6 @@ export async function setShopTableStatus(tableId: string, status: "free" | "occu
   const supabase = await createClient();
   const { error: updateError } = await supabase.from("shop_tables").update({ status, server_name: serverName || null }).eq("id", tableId).eq("organization_id", workspace.organization.id);
   if (updateError) return failure(updateError, "La table n'a pas été mise à jour.");
-  revalidatePath("/boutique/salle");
+  revalidateShopPath("/boutique/salle");
   return { ok: true };
 }

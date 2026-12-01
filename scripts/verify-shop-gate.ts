@@ -2,12 +2,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { getVisibleNavigationSections } from "../src/components/layout/navigation-model";
+import { isCashierPathAllowed, isOperatorShopPath } from "@shop/core";
+import { getLaunchDestination, isLaunchPathAvailable } from "../src/lib/launch-profile";
+import { isOperatorPathAllowed } from "../src/lib/auth/operator-access";
 import {
   DEFAULT_SHOP_ALLOWED_ORG_ID,
   isShopEnabled,
+  isShopErpModuleEnabled,
+  isShopOnlyProduct,
   isShopPublic,
   shopAccessDecision,
   shopAllowedOrganizationIds,
+  shopCompanyMustLeaveErp,
+  shopOnlyDestination,
   type ShopVisibilityEnv,
 } from "../src/lib/feature-flags/shop";
 
@@ -49,7 +56,7 @@ for (const value of ["0", "true", "yes", "TRUE", ""]) {
   same(isShopEnabled(OTHER, { SHOP_PUBLIC: value }), false, `SHOP_PUBLIC=${value || "blank"} stays closed`);
 }
 
-const pages = ["/boutique", "/boutique/", "/boutique/cuisine", "/boutique/parametres", "/boutique/apercu", "/boutique/demo", "/boutique/manifest.webmanifest", "/boutique/impression/abc/ticket"];
+const pages = ["/boutique", "/boutique/", "/boutique/cuisine", "/boutique/parametres", "/boutique/apercu", "/boutique/demo", "/boutique/impression/abc/ticket"];
 for (const pathname of pages) {
   same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "dashboard", `${pathname} returns a signed-in company to the dashboard`);
   same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "not_found", `${pathname} is not found anonymously`);
@@ -69,6 +76,61 @@ same(shopAccessDecision({ pathname: "/boutique/apercu?vue=caisse", organizationI
 same(shopAccessDecision({ pathname: "/boutique/impression/fixture/ticket", organizationId: null, env: fixture }), "allow", "The print fixture stays available");
 same(shopAccessDecision({ pathname: "/boutique/apercu", organizationId: null, env: fixture }), "allow", "The print harness can open the preview");
 same(shopAccessDecision({ pathname: "/boutique", organizationId: OTHER, env: fixture }), "dashboard", "The print fixture does not open the register");
+for (const pathname of ["/shop", "/shop/connexion", "/shop/inscription", "/shop/app", "/shop/app/produits"]) {
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "not_found", `${pathname} stays hidden for visitors`);
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "not_found", `${pathname} stays hidden for another company`);
+  same(shopAccessDecision({ pathname, organizationId: ATLAS, env: closed }), "allow", `${pathname} is visible for the pilot`);
+}
+same(shopAccessDecision({ pathname: "/shopping", organizationId: null, env: closed }), "allow", "A different /shopping path is not Felexia Shop");
+for (const pathname of ["/manifest.webmanifest", "/sw.js", "/boutique/manifest.webmanifest", "/boutique/sw.js", "/shop/manifest.webmanifest", "/shop/sw.js", "/shop/starters/grocery/cafe.svg"]) {
+  same(shopAccessDecision({ pathname, organizationId: null, env: closed }), "allow", `${pathname} is a public asset`);
+  same(shopAccessDecision({ pathname, organizationId: OTHER, env: closed }), "allow", `${pathname} is not hidden from another company`);
+}
+same(isShopOnlyProduct("shop"), true, "shop is the standalone product");
+same(isShopOnlyProduct("erp"), false, "erp stays the ERP product");
+same(isShopErpModuleEnabled({ gate: true }), true, "A missing product column keeps Boutique in the ERP menu");
+same(isShopErpModuleEnabled({ gate: false, shopAddon: true }), false, "The launch gate still hides the add-on");
+same(isShopErpModuleEnabled({ gate: true, product: "erp", shopAddon: false }), true, "An ERP company keeps Boutique while the gate is open");
+same(isShopErpModuleEnabled({ gate: true, product: "shop", shopAddon: false }), false, "A shop-only company does not use the ERP menu");
+same(isShopErpModuleEnabled({ gate: true, product: "erp", shopAddon: true }), true, "The add-on flag enables Boutique inside the ERP");
+same(shopOnlyDestination("/dashboard"), "/shop/app", "Shop-only users leave the ERP dashboard");
+same(shopOnlyDestination("/boutique/produits"), "/shop/app/produits", "Shop-only boutique links stay in the shop shell");
+same(shopOnlyDestination("/boutique/impression/abc/ticket"), null, "Printed tickets stay on their route");
+same(shopOnlyDestination("/shop/app"), null, "The shop shell is not redirected to itself");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: false }), true, "A shop company must leave the ERP");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: null }), true, "A missing add-on flag still leaves the ERP");
+same(shopCompanyMustLeaveErp({ product: "shop", shopAddon: true }), true, "The add-on flag does not keep a shop company in the ERP");
+same(shopCompanyMustLeaveErp({ product: "erp", shopAddon: true }), false, "An ERP company with the shop add-on stays in the ERP");
+for (const root of ["/dashboard", "/stock", "/factures", "/parametres", "/clients", "/vente", "/onboarding", "/abonnement", "/essentiel", "/pro", "/supervision"]) {
+  same(shopOnlyDestination(root), "/shop/app", `${root} sends a shop company to the register`);
+  same(readFileSync("src/proxy.ts", "utf8").includes(`"${root}",`), true, `${root} is an exact middleware root`);
+}
+same(readFileSync("src/lib/auth.ts", "utf8").includes("redirectShopOnlyCompany"), true, "The workspace guard sends a shop company back to the shop");
+same(readFileSync("src/components/layout/app-shell.tsx", "utf8").includes("redirectShopOnlyCompany"), true, "The ERP shell sends a shop company back to the shop");
+same(readFileSync("src/components/erp/module-guard-layout.tsx", "utf8").includes("redirectShopOnlyCompany"), true, "Module pages send a shop company back to the shop");
+const migration175 = readFileSync("supabase/migrations/175_shop_product_lock.sql", "utf8");
+same(migration175.includes("set search_path = ''"), true, "The shop product guard sets an empty search path");
+same(migration175.includes("SHOP_PRODUCT_LOCKED"), true, "An admin cannot change the shop product columns");
+same(migration175.split("actor = 'none'").length - 1 === 2, true, "A postgres session whose role is none is not locked out");
+same(migration175.includes("execute function app_private.guard_shop_product_columns()"), true, "The guard is a before update trigger");
+same(migration175.includes("create_shop_organization"), true, "A shop company is created with its product already set");
+same(!readFileSync("supabase/migrations/174_shop_product.sql", "utf8").includes("guard_shop_product_columns"), true, "Applied migration 174 is unchanged");
+same(readFileSync("src/app/shop/onboarding/page.tsx", "utf8").includes('product !== "shop"'), true, "Shop onboarding refuses an ERP membership");
+same(readFileSync("src/lib/actions/create-shop-organization.ts", "utf8").includes("isShopPublic()"), true, "Shop signup checks the gate");
+same(readFileSync("src/lib/actions/create-shop-organization.ts", "utf8").includes("organization_members"), true, "Shop signup refuses an existing company");
+same(readFileSync("src/lib/shop/actions.ts", "utf8").includes('revalidatePath(path === "/boutique" ? "/shop/app"'), true, "Shop edits refresh the standalone pages");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/salle"'), true, "A hospitality preset can open the floor plan");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cuisine"'), true, "A hospitality preset can open the kitchen");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/cloture"'), true, "A hospitality preset can open the Z close");
+same(readFileSync("src/components/shop/shop-chrome.tsx", "utf8").includes('"/shop/app/devis"'), true, "A hospitality preset can open quotes");
+same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: closed }), "not_found", "Shop password recovery stays hidden while the gate is closed");
+same(shopAccessDecision({ pathname: "/shop/mot-de-passe-oublie", organizationId: null, env: fixture }), "allow", "The fixture can open shop password recovery");
+same(getLaunchDestination("/shop/app"), null, "Shop is not sent to an Essentiel or Pro module page");
+same(isLaunchPathAvailable("/shop/connexion"), true, "Shop sign-in stays available without the ERP");
+same(isCashierPathAllowed("/shop/app"), true, "A cashier stays on the shop register");
+same(isOperatorShopPath("/shop/app/clients"), true, "Shop clients count as shop work");
+same(isOperatorPathAllowed("/shop/app/rapports"), true, "An operator is not bounced from shop reports");
+same(readFileSync("src/lib/supabase/middleware.ts", "utf8").includes('shopEntry(pathname) ? "/shop/connexion" : "/login"'), true, "An anonymous shop visit opens the shop sign-in");
 
 const previous = {
   SHOP_PUBLIC: process.env.SHOP_PUBLIC,

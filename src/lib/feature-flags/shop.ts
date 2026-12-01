@@ -63,13 +63,65 @@ export function isShopPagePath(pathname: string): boolean {
   return path === "/boutique" || path.startsWith("/boutique/");
 }
 
+/** Standalone Felexia Shop at /shop. /shopping is not this product. */
+export function isShopPlatformPath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/shop" || path.startsWith("/shop/");
+}
+
+/** Landing, sign-in and the manifest. The register itself stays behind a session. */
+export function isShopPlatformPublicPath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/shop" || path === "/shop/connexion" || path === "/shop/inscription" || path === "/shop/mot-de-passe-oublie" || path === "/shop/manifest.webmanifest";
+}
+
+export type OrganizationProduct = "erp" | "shop";
+
+export function normalizeOrganizationProduct(value: unknown): OrganizationProduct {
+  return value === "shop" ? "shop" : "erp";
+}
+
+export function isShopOnlyProduct(value: unknown): boolean {
+  return normalizeOrganizationProduct(value) === "shop";
+}
+
+/**
+ * product 'shop' leaves the ERP. shop_addon is only the ERP add-on:
+ * it keeps an ERP company in the ERP and does not keep a shop company there.
+ */
+export function shopCompanyMustLeaveErp(input: { product?: unknown; shopAddon?: boolean | null }): boolean {
+  return isShopOnlyProduct(input.product);
+}
+
+/**
+ * ERP menu entry for Boutique. The launch gate still wins.
+ * A missing product column keeps today's menu. shop_addon turns the module on
+ * for an ERP company without sending them through /shop.
+ */
+export function isShopErpModuleEnabled(input: { gate: boolean; product?: unknown; shopAddon?: boolean | null }): boolean {
+  if (!input.gate) return false;
+  if (input.shopAddon === true) return true;
+  if (input.product == null && input.shopAddon == null) return true;
+  return !isShopOnlyProduct(input.product);
+}
+
+/** Shop-only companies leave the ERP and land in the standalone register. */
+export function shopOnlyDestination(pathname: string): string | null {
+  const path = cleanPath(pathname);
+  if (path === "/shop" || path.startsWith("/shop/") || path.startsWith("/auth/") || path === "/login") return null;
+  if (path.startsWith("/boutique/impression") || path.startsWith("/boutique/apercu") || path === "/boutique/manifest.webmanifest") return null;
+  if (path === "/boutique") return "/shop/app";
+  if (path.startsWith("/boutique/")) return `/shop/app${path.slice("/boutique".length)}`;
+  return "/shop/app";
+}
+
 export function isShopApiPath(pathname: string): boolean {
   const path = cleanPath(pathname);
   return path === "/api/shop" || path.startsWith("/api/shop/");
 }
 
 export function isShopSurfacePath(pathname: string): boolean {
-  return isShopPagePath(pathname) || isShopApiPath(pathname);
+  return isShopPagePath(pathname) || isShopApiPath(pathname) || isShopPlatformPath(pathname);
 }
 
 export function isShopPublicPreviewPath(pathname: string): boolean {
@@ -81,6 +133,18 @@ export function isShopPublicPreviewPath(pathname: string): boolean {
 
 export function isShopFixturePath(pathname: string): boolean {
   return cleanPath(pathname) === "/boutique/impression/fixture/ticket";
+}
+
+/** Manifests and service workers carry no tenant data. They stay reachable when the gate is closed. */
+export function isShopStaticAssetPath(pathname: string): boolean {
+  const path = cleanPath(pathname);
+  return path === "/manifest.webmanifest"
+    || path === "/sw.js"
+    || path === "/boutique/manifest.webmanifest"
+    || path === "/boutique/sw.js"
+    || path === "/shop/manifest.webmanifest"
+    || path === "/shop/sw.js"
+    || path.startsWith("/shop/starters/");
 }
 
 /**
@@ -97,7 +161,13 @@ export function shopAccessDecision(input: {
 }): ShopAccessDecision {
   const source = envOf(input.env);
   const path = cleanPath(input.pathname);
+  if (isShopStaticAssetPath(path)) return "allow";
   if (!isShopSurfacePath(path)) return "allow";
+  if (isShopPlatformPath(path)) {
+    if (source.SHOP_PRINT_FIXTURE === "1" && (isShopPlatformPublicPath(path) || path === "/shop/app" || path.startsWith("/shop/app/") || path === "/shop/onboarding")) return "allow";
+    if (isShopEnabled({ organizationId: input.organizationId, userId: input.userId }, source)) return "allow";
+    return "not_found";
+  }
   if (source.SHOP_PRINT_FIXTURE === "1" && (
     isShopFixturePath(path)
     || path === "/boutique/apercu" || path.startsWith("/boutique/apercu/")

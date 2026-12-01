@@ -39,6 +39,7 @@ export function isLaunchPathAvailable(href: string, fullAccess = false): boolean
   if (!path) return false;
   if (fullAccess) return true;
   if (path === "/tiers/new" && new URL(href, "https://felexia.internal").searchParams.get("type") === "prospect") return false;
+  if (path === "/shop" || path.startsWith("/shop/")) return true;
   if (["/", "/login", "/pricing", "/tresorerie", "/mentions-legales", "/conditions", "/confidentialite"].includes(path)) return true;
   if (path === "/onboarding" || path.startsWith("/onboarding/") || path.startsWith("/auth/") || path.startsWith("/invitation")) return true;
   if (LIGHT_ROOTS.some((root) => path === root || path.startsWith(`${root}/`))) return true;

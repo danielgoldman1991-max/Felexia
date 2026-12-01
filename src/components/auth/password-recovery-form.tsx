@@ -8,7 +8,7 @@ import { requestPasswordRecovery, completePasswordRecovery, type PasswordRecover
 
 const initialState: PasswordRecoveryState = { error: null };
 
-export function PasswordRecoveryForm({ complete = false }: { complete?: boolean }) {
+export function PasswordRecoveryForm({ complete = false, returnHref = "/login" }: { complete?: boolean; returnHref?: string }) {
   const [state, formAction, pending] = useActionState(complete ? completePasswordRecovery : requestPasswordRecovery, initialState);
   return <form action={formAction} className="space-y-5">
     {state.sent ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">Si un compte correspond à cette adresse, vous recevrez un lien de récupération. Consultez également vos courriers indésirables. Le lien doit être ouvert dans ce navigateur.</div> : <>
@@ -20,6 +20,6 @@ export function PasswordRecoveryForm({ complete = false }: { complete?: boolean 
       <Button type="submit" className="w-full" disabled={pending}>{pending ? "Veuillez patienter…" : complete ? "Enregistrer mon nouveau mot de passe" : "Recevoir le lien de récupération"}</Button>
     </>}
     {state.error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{state.error}</p> : null}
-    <Link href="/login" className="block text-center text-sm font-medium text-[var(--primary)]">Retour à la connexion</Link>
+    <Link href={returnHref} className="block text-center text-sm font-medium text-[var(--primary)]">Retour à la connexion</Link>
   </form>;
 }

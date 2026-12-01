@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveWorkspace, hasSupabaseConfig } from "@/lib/auth";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { getCompanyOnboardingPath, getPostOnboardingPath } from "@/lib/auth/onboarding-continuation";
+import { isShopOnlyProduct } from "@/lib/feature-flags/shop";
 
 export type LoginState = {
   error: string | null;
@@ -72,6 +73,10 @@ export async function loginAction(
   const status = await getUserOnboardingStatus();
   if (!status.hasOrganization) {
     redirect(getCompanyOnboardingPath(safeNext));
+  }
+  if (status.organizationId) {
+    const { data: organization, error: productError } = await supabase.from("organizations").select("product").eq("id", status.organizationId).maybeSingle();
+    if (!productError && isShopOnlyProduct(organization?.product)) redirect(safeNext.startsWith("/shop/") ? safeNext : "/shop/app");
   }
   if (safeNext !== "/dashboard") {
     redirect(safeNext);

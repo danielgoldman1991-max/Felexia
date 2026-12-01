@@ -1,12 +1,23 @@
 import type { ReactNode } from "react";
 import { AppShellClient } from "@/components/layout/app-shell-client";
-import { requireActiveWorkspace } from "@/lib/auth";
+import { redirectShopOnlyCompany, requireActiveWorkspace } from "@/lib/auth";
 import { getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
-import { isShopEnabled } from "@/lib/feature-flags/shop";
+import { isShopEnabled, isShopErpModuleEnabled } from "@/lib/feature-flags/shop";
 import { createClient } from "@/lib/supabase/server";
 import { parseShopPresetProfile, shopTillFeatures } from "@shop/core";
+
+async function shopProductFlags(organizationId: string): Promise<{ product?: string | null; shopAddon?: boolean | null }> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
+    if (error || !data) return {};
+    return { product: data.product, shopAddon: data.shop_addon };
+  } catch {
+    return {};
+  }
+}
 
 async function shopMenuModules(enabled: boolean, organizationId: string): Promise<{ floor: boolean; kitchen: boolean }> {
   if (!enabled) return { floor: true, kitchen: true };
@@ -24,6 +35,7 @@ async function shopMenuModules(enabled: boolean, organizationId: string): Promis
 export async function AppShell({ children }: { children: ReactNode }) {
   await getUserOnboardingStatus();
   const workspace = await requireActiveWorkspace();
+  await redirectShopOnlyCompany(workspace.organization.id);
   const fullAccess = await hasFullErpAccess(workspace.organization.id);
   let showWelcomeGuide = true;
 
@@ -34,7 +46,8 @@ export async function AppShell({ children }: { children: ReactNode }) {
     showWelcomeGuide = true;
   }
 
-  const shopEnabled = isShopEnabled({ organizationId: workspace.organization.id, userId: workspace.userId });
+  const gate = isShopEnabled({ organizationId: workspace.organization.id, userId: workspace.userId });
+  const shopEnabled = isShopErpModuleEnabled({ gate, ...(await shopProductFlags(workspace.organization.id)) });
   const shopMenu = await shopMenuModules(shopEnabled, workspace.organization.id);
 
   return (

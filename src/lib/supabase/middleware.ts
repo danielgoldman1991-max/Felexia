@@ -7,9 +7,21 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { getOperatorDestination, isOperatorPathAllowed, isOperatorRole, OPERATOR_ACCESS_ERROR } from "@/lib/auth/operator-access";
 import { isCashierPathAllowed, isShopCashierRole } from "@shop/core";
 import { hasValidSubscriptionAccess, SUBSCRIPTION_READ_ONLY_MESSAGE } from "@/lib/subscriptions/subscription-access";
-import { isShopEnabled, isShopFixturePath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision } from "@/lib/feature-flags/shop";
+import { isShopEnabled, isShopFixturePath, isShopPlatformPublicPath, isShopPublicPreviewPath, isShopSurfacePath, shopAccessDecision, shopCompanyMustLeaveErp, shopOnlyDestination } from "@/lib/feature-flags/shop";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
+
+async function shopOnlyRedirect(supabase: ReturnType<typeof createServerClient>, organizationId: string | null, pathname: string): Promise<string | null> {
+  if (!organizationId) return null;
+  try {
+    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
+    if (error || !shopCompanyMustLeaveErp({ product: data?.product, shopAddon: data?.shop_addon })) return null;
+    return shopOnlyDestination(pathname);
+  } catch {
+    // A missing product column or an unreadable company row must not send ERP users away.
+    return null;
+  }
+}
 
 function redirectWithSession(
   url: URL,
@@ -54,10 +66,17 @@ function hiddenShopResponse(
   return response;
 }
 
-/** Public previews and the print fixture stay session-free only while the gate allows them. */
+function shopEntry(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return path === "/shop" || path.startsWith("/shop/");
+}
+
+/** Public previews, the print fixture and the open Shop marketing pages stay session-free. */
 function shopSkipsSession(pathname: string): boolean {
   if (shopAccessDecision({ pathname, organizationId: null }) !== "allow") return false;
-  return isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname);
+  if (isShopPublicPreviewPath(pathname) || isShopFixturePath(pathname) || isShopPlatformPublicPath(pathname)) return true;
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return process.env.SHOP_PRINT_FIXTURE === "1" && (path === "/shop/app" || path.startsWith("/shop/app/") || path === "/shop/onboarding");
 }
 
 /** Anonymous shop pages use the normal missing-page screen. APIs and mutations stop first. */
@@ -87,10 +106,11 @@ function hiddenAnonymousShop(request: NextRequest, sessionResponse: NextResponse
 }
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
   // The public home must not initialize Auth: an expired cookie can otherwise
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
+  request.headers.set("x-felexia-path", pathname);
+  let supabaseResponse = NextResponse.next({ request });
   if (pathname === "/" || shopSkipsSession(pathname)) return supabaseResponse;
   const env = getEnv();
 
@@ -134,7 +154,7 @@ export async function updateSession(request: NextRequest) {
         return response;
       }
       const url = request.nextUrl.clone();
-      url.pathname = "/login";
+      url.pathname = shopEntry(pathname) ? "/shop/connexion" : "/login";
       url.search = `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`;
       return redirectWithSession(url, supabaseResponse);
     }
@@ -156,6 +176,13 @@ export async function updateSession(request: NextRequest) {
         userId: user.id,
       });
       if (hidden !== "allow") return hiddenShopResponse(request, supabaseResponse, hidden);
+      const destination = await shopOnlyRedirect(supabase, activeMembership?.organization_id ?? null, pathname);
+      if (destination) {
+        const url = request.nextUrl.clone();
+        url.pathname = destination;
+        url.search = "";
+        return redirectWithSession(url, supabaseResponse);
+      }
     }
     if (shopEnabled && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
@@ -165,7 +192,7 @@ export async function updateSession(request: NextRequest) {
         return response;
       }
       const url = request.nextUrl.clone();
-      url.pathname = "/boutique";
+      url.pathname = shopEntry(pathname) ? "/shop/app" : "/boutique";
       url.search = "";
       return redirectWithSession(url, supabaseResponse);
     }
@@ -177,7 +204,7 @@ export async function updateSession(request: NextRequest) {
         return response;
       }
       const url = request.nextUrl.clone();
-      url.pathname = getOperatorDestination(requestedPath) ?? "/dashboard";
+      url.pathname = shopEntry(pathname) ? "/shop/app" : (getOperatorDestination(requestedPath) ?? "/dashboard");
       url.search = "";
       return redirectWithSession(url, supabaseResponse);
     }
@@ -199,7 +226,7 @@ export async function updateSession(request: NextRequest) {
           return response;
         }
         const url = request.nextUrl.clone();
-        url.pathname = "/dashboard";
+        url.pathname = shopEntry(pathname) ? "/shop/app" : "/dashboard";
         url.search = "";
         return redirectWithSession(url, supabaseResponse);
       }
@@ -258,7 +285,7 @@ export async function updateSession(request: NextRequest) {
       const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
       if (hiddenShop) return hiddenShop;
       const url = request.nextUrl.clone();
-      url.pathname = "/login";
+      url.pathname = shopEntry(pathname) ? "/shop/connexion" : "/login";
       url.search = `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`;
       return redirectWithSession(url, supabaseResponse);
     }

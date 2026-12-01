@@ -27,6 +27,7 @@ function load(file) {
         calls.push(table);
         const q = { select() { return q; }, eq() { return q; }, limit() { return q; }, order() { return q; }, async maybeSingle() {
           if (table === 'organization_members') return { data: { organization_id: 'fixture-company', role: scenario.arrayRole ? [{ name: scenario.role }] : { name: scenario.role } }, error: scenario.membershipError ? { code: 'fixture_unavailable' } : null };
+          if (table === 'organizations') return { data: { product: scenario.product ?? 'erp' }, error: null };
           if (table === 'organization_subscriptions') return { data: { status: 'trialing', trial_ends_at: new Date(Date.now() + (scenario.expired ? -1 : 1) * 86400000).toISOString() }, error: scenario.subscriptionError ? { code: 'fixture_unavailable' } : null };
           throw new Error('Unexpected middleware read: ' + table);
         } };

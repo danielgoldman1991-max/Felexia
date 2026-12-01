@@ -5,7 +5,7 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: "shop-ticket-print.spec.ts",
+  testMatch: ["shop-ticket-print.spec.ts", "shop-standalone.spec.ts"],
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

@@ -7,6 +7,16 @@ import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVer
 import { useShopTillCart } from "@/components/shop/shop-deployment";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
+const ShopPathContext = createContext({
+  produits: "/boutique/produits",
+  parametres: "/boutique/parametres",
+  home: "/boutique",
+  print: (id: string) => `/boutique/impression/${id}/ticket`,
+});
+
+export function useShopPaths(): { produits: string; parametres: string; home: string; print: (id: string) => string } {
+  return useContext(ShopPathContext);
+}
 
 export function useShopLocale(): ShopLocale {
   return useContext(ShopLocaleContext);
@@ -67,6 +77,25 @@ const LINKS = [
   { href: "/boutique/parametres", key: "nav.settings", icon: Settings, owner: true },
 ] as const;
 
+const HOSPITALITY = new Set(["cafe", "restaurant", "bar", "hotel"]);
+
+const STANDALONE_LINKS = [
+  { href: "/shop/app", key: "nav.caisse", icon: Store },
+  { href: "/shop/app/salle", key: "nav.floor", icon: LayoutGrid, when: "floor" },
+  { href: "/shop/app/cuisine", key: "nav.kitchen", icon: ChefHat, when: "kitchen" },
+  { href: "/shop/app/tickets", key: "nav.tickets", icon: Receipt },
+  { href: "/shop/app/devis", key: "nav.quotes", icon: FileText, when: "service" },
+  { href: "/shop/app/produits", key: "nav.products", icon: Package },
+  { href: "/shop/app/produits", key: "nav.categories", icon: LayoutGrid },
+  { href: "/shop/app/stock", key: "nav.stock", icon: Boxes },
+  { href: "/shop/app/clients", key: "nav.customers", icon: Users },
+  { href: "/shop/app/rapports", key: "nav.reports", icon: BarChart3 },
+  { href: "/shop/app/cloture", key: "nav.close", icon: Landmark, when: "service" },
+  { href: "/shop/app/parametres", key: "nav.staff", icon: Users },
+  { href: "/shop/app/parametres", key: "nav.shopSettings", icon: Settings },
+  { href: "/shop/app/abonnement", key: "nav.subscription", icon: Landmark },
+] as const;
+
 export function ShopChrome({
   children,
   organization,
@@ -75,6 +104,7 @@ export function ShopChrome({
   preview = false,
   deploymentId = "local",
   profile = null,
+  standalone = false,
 }: {
   children: ReactNode;
   organization: string;
@@ -83,27 +113,34 @@ export function ShopChrome({
   preview?: boolean;
   deploymentId?: string;
   profile?: ShopPresetProfile | null;
+  standalone?: boolean;
 }) {
   const till: ShopTillFeatures = shopTillFeatures(profile);
   const [locale, setLocale] = useState<ShopLocale>(initialLocale);
   const [menuOpen, setMenuOpen] = useState(false);
   const owner = isShopOwnerRole(role);
-  const links = LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen);
+  const service = profile != null && HOSPITALITY.has(profile.id);
+  const links = standalone
+    ? STANDALONE_LINKS.filter((link) => !("when" in link) || (link.when === "floor" ? profile != null && till.floor : link.when === "kitchen" ? profile != null && till.kitchen : service))
+    : LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen);
 
   useEffect(() => {
     window.localStorage.setItem("felexia-shop-locale", locale);
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      const worker = standalone ? "/shop/sw.js" : "/boutique/sw.js";
+      const scope = standalone ? "/shop/" : "/boutique/";
+      navigator.serviceWorker.register(worker, { scope }).catch(() => undefined);
     }
     const link = document.createElement("link");
     link.rel = "manifest";
-    link.href = "/boutique/manifest.webmanifest";
+    link.href = standalone ? "/shop/manifest.webmanifest" : "/boutique/manifest.webmanifest";
     document.head.appendChild(link);
     return () => link.remove();
-  }, [locale]);
+  }, [locale, standalone]);
 
   return (
     <ShopLocaleContext.Provider value={locale}>
+    <ShopPathContext.Provider value={standalone ? { produits: "/shop/app/produits", parametres: "/shop/app/parametres", home: "/shop/app", print: (id: string) => `/shop/app/impression/${id}/ticket` } : { produits: "/boutique/produits", parametres: "/boutique/parametres", home: "/boutique", print: (id: string) => `/boutique/impression/${id}/ticket` }}>
       <div dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale === "ar" ? "ar" : "fr"} className="shop-root shop-loyverse">
         <header className="flex items-center gap-3">
           <button type="button" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--card)]" aria-label={t(locale, "app.name")} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
@@ -132,18 +169,19 @@ export function ShopChrome({
               </div>
               {links.map((link) => {
                 const Icon = link.icon;
-                const label = link.href === "/boutique" ? t(locale, "nav.sales") : link.href === "/boutique/tickets" ? t(locale, "nav.receipts") : link.href === "/boutique/cloture" ? t(locale, "nav.shift") : link.href === "/boutique/produits" ? t(locale, "nav.items") : t(locale, link.key);
+                const label = standalone ? t(locale, link.key) : link.href === "/boutique" ? t(locale, "nav.sales") : link.href === "/boutique/tickets" ? t(locale, "nav.receipts") : link.href === "/boutique/cloture" ? t(locale, "nav.shift") : link.href === "/boutique/produits" ? t(locale, "nav.items") : t(locale, link.key);
                 const className = "inline-flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-semibold text-[var(--foreground)]";
                 const body = <><Icon className="h-5 w-5 text-[#2454d8]" aria-hidden="true" />{label}</>;
-                return preview ? <span key={link.href} className={className}>{body}</span> : <Link key={link.href} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
+                return preview && !standalone ? <span key={link.key} className={className}>{body}</span> : <Link key={link.key} href={link.href} className={className} onClick={() => setMenuOpen(false)}>{body}</Link>;
               })}
-              {preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
+              {standalone ? null : preview ? <span className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold"><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</span> : <Link href="/dashboard" className="mt-auto inline-flex min-h-12 items-center gap-3 px-3 text-base font-semibold" onClick={() => setMenuOpen(false)}><ArrowLeft className="shop-mirror h-5 w-5" aria-hidden="true" />{t(locale, "nav.backPro")}</Link>}
             </nav>
             <button type="button" className="h-full flex-1 bg-black/40" aria-label={t(locale, "common.back")} onClick={() => setMenuOpen(false)} />
           </div>
         ) : null}
         {children}
       </div>
+    </ShopPathContext.Provider>
     </ShopLocaleContext.Provider>
   );
 }
