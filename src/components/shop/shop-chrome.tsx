@@ -3,12 +3,54 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Package, Receipt, Settings, Store, Users } from "lucide-react";
-import { isRtl, isShopOwnerRole, t, type ShopLocale } from "@shop/core";
+import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopVersionIsStale, t, type ShopLocale } from "@shop/core";
+import { useShopTillCart } from "@/components/shop/shop-deployment";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
 
 export function useShopLocale(): ShopLocale {
   return useContext(ShopLocaleContext);
+}
+
+function ShopDeploymentBanner({ initialId }: { initialId: string }) {
+  const locale = useShopLocale();
+  const till = useShopTillCart();
+  const [latest, setLatest] = useState(initialId);
+  const stale = shopVersionIsStale(initialId, latest);
+  useEffect(() => {
+    if (initialId === "local") return;
+    let cancelled = false;
+    const check = () => {
+      void fetch("/api/version", { cache: "no-store", credentials: "omit" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body: { id?: string } | null) => {
+          const id = body?.id?.trim();
+          if (!cancelled && id) setLatest(id);
+        })
+        .catch(() => undefined);
+    };
+    check();
+    const timer = window.setInterval(check, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [initialId]);
+  useEffect(() => {
+    if (!shopShouldReloadTill(stale, till.onTill, till.lines)) return;
+    window.location.reload();
+  }, [stale, till.onTill, till.lines]);
+  if (!stale) return null;
+  return (
+    <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius-md)] border border-[var(--primary)] bg-[var(--card)] px-3 text-sm font-semibold text-[var(--primary)]" onClick={() => window.location.reload()}>
+      {t(locale, "shop.version")}
+    </button>
+  );
 }
 
 const LINKS = [
@@ -31,12 +73,14 @@ export function ShopChrome({
   role,
   initialLocale = "fr",
   preview = false,
+  deploymentId = "local",
 }: {
   children: ReactNode;
   organization: string;
   role: string | null;
   initialLocale?: ShopLocale;
   preview?: boolean;
+  deploymentId?: string;
 }) {
   const [locale, setLocale] = useState<ShopLocale>(initialLocale);
   const owner = isShopOwnerRole(role);
@@ -71,6 +115,7 @@ export function ShopChrome({
           </div>
         </header>
         {preview ? <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)]">{t(locale, "common.preview")}</p> : null}
+        <ShopDeploymentBanner initialId={deploymentId} />
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label={t(locale, "app.name")}>
           {LINKS.filter((link) => owner || !("owner" in link)).map((link) => {
             const Icon = link.icon;

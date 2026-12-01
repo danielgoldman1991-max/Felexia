@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
 import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
@@ -439,11 +439,16 @@ export function CloseScreen({ missing, session }: { missing: boolean; session: S
       const result = await closeShopSession(String(formData.get("counted") ?? ""), String(formData.get("notes") ?? ""), trimmed);
       if (!result.ok) {
         const code = result.error ?? "";
-        if (code === "lock.locked" || code.startsWith("lock.locked")) {
+        const kind = managerPromptForError(code, true);
+        if (kind === "locked") {
           setManagerPrompt(t(locale, "lock.locked"));
           return;
         }
-        if (code.startsWith("lock.invalid") || code === "lock.manager") {
+        if (kind === "confirm") {
+          setManagerPrompt(t(locale, "lock.manager"));
+          return;
+        }
+        if (kind === "invalid") {
           const left = code.split(":")[1];
           setManagerPrompt(left ? `${t(locale, "lock.managerInvalid")} ${t(locale, "lock.remaining")} : ${left}.` : t(locale, "lock.managerInvalid"));
           return;

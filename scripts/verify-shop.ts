@@ -30,6 +30,8 @@ import {
   creditExceedsLimit,
   creditToPostCentimes,
   managerPromptForError,
+  shopShouldReloadTill,
+  shopVersionIsStale,
   importBatchSpans,
   importSummaryLine,
   vatLegend,
@@ -273,6 +275,18 @@ assert.equal(saleNeedsManagerPin({ totalCentimes: 4000, lines: [cafe], ticketRat
 assert.equal(managerPromptForError("sale.limit", false), "confirm");
 assert.equal(managerPromptForError("lock.invalid:4", false), "confirm");
 assert.equal(managerPromptForError("lock.invalid:3", true), "invalid");
+assert.equal(managerPromptForError("lock.manager", false), "confirm");
+assert.equal(managerPromptForError("lock.manager", true), "confirm");
+assert.equal(shopErrorKey("SHOP_MANAGER_REQUIRED"), "lock.manager");
+assert.equal(shopVersionIsStale("dpl_old", "dpl_new"), true);
+assert.equal(shopVersionIsStale("dpl_same", "dpl_same"), false);
+assert.equal(shopVersionIsStale("local", "dpl_new"), false);
+assert.equal(shopShouldReloadTill(true, true, 0), true);
+assert.equal(shopShouldReloadTill(true, true, 2), false);
+assert.equal(shopShouldReloadTill(true, false, 0), false);
+assert.equal(readFileSync("supabase/migrations/169_shop_manager_pin_empty.sql", "utf8").includes("SHOP_MANAGER_REQUIRED"), true);
+assert.equal(readFileSync("supabase/migrations/169_shop_manager_pin_empty.sql", "utf8").includes("begin;"), false);
+assert.equal(readFileSync("scripts/verify-shop-pin.sql", "utf8").includes("SHOP_MANAGER_REQUIRED"), true);
 assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("creditToPostCentimes(sale.totalCentimes, parsedPayments)"), true);
 assert.equal(readFileSync("scripts/verify-shop-pin.sql", "utf8").includes("SHOP_MANAGER_PIN"), false);
 assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("saleNeedsManagerPin({"), true);

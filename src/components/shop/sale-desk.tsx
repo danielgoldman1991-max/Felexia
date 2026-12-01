@@ -34,6 +34,7 @@ import {
 } from "@shop/core";
 import type { DeskCustomer, DeskProduct, ShopRate, ShopSessionInfo } from "@/lib/shop/queries";
 import { createScannedProduct, verifyShopPin } from "@/lib/shop/actions";
+import { setShopTillCart } from "@/components/shop/shop-deployment";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { Check, ChefHat, Minus, Pause, Plus, Receipt, Trash2, Users, Wine } from "lucide-react";
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
@@ -134,6 +135,10 @@ export function SaleDesk({
   useEffect(() => {
     checkoutRef.current = onCheckout;
   }, [onCheckout]);
+  useEffect(() => {
+    setShopTillCart(lines.length);
+    return () => setShopTillCart(null);
+  }, [lines.length]);
   const ticketRate = Number(discount.replace(",", ".")) || 0;
   const priced = useMemo(() => priceTicket(lines, { pricesIncludeTax, ticketDiscountRate: ticketRate }), [lines, pricesIncludeTax, ticketRate]);
   const extras = useMemo(() => {

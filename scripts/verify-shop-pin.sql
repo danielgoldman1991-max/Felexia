@@ -165,7 +165,7 @@ begin
     'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 0, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
     'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8999))
   ));
-  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:4' then
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_REQUIRED' then
     raise exception 'centime discount bypassed the manager PIN: %', v_result;
   end if;
 
@@ -175,7 +175,7 @@ begin
     'lines', jsonb_build_array(jsonb_build_object('description', 'Cafe', 'quantityMilli', 1000, 'unitPriceCentimes', 10000, 'discountRate', 6, 'taxRate', 0, 'direction', 'out', 'trackStock', false)),
     'payments', jsonb_build_array(jsonb_build_object('method', 'cash', 'amountCentimes', 8930))
   ));
-  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:3' then
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_REQUIRED' then
     raise exception 'combined discounts under 10 percent each bypassed the PIN: %', v_result;
   end if;
 
@@ -200,6 +200,13 @@ begin
 end $$;
 
 reset role;
+do $$
+declare v_attempts int;
+begin
+  select count(*) into v_attempts from public.shop_pin_attempts
+  where user_id = 'aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and not success;
+  if v_attempts <> 0 then raise exception 'empty manager PIN counted an attempt: %', v_attempts; end if;
+end $$;
 delete from public.shop_pin_attempts;
 delete from public.shop_pin_locks;
 set role authenticated;
@@ -238,7 +245,7 @@ do $$
 declare v_result jsonb; v_defaults int;
 begin
   v_result := public.shop_close_session(0, 'ancien');
-  if v_result->>'error' is distinct from 'SHOP_PIN_INVALID:4' then
+  if v_result->>'error' is distinct from 'SHOP_MANAGER_REQUIRED' then
     raise exception 'two-argument close did not keep working: %', v_result;
   end if;
   if v_result->>'error' like '%SHOP_OPERATOR%' then
