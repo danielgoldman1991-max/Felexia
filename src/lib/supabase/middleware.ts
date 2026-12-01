@@ -105,13 +105,28 @@ function hiddenAnonymousShop(request: NextRequest, sessionResponse: NextResponse
   return response;
 }
 
+function withShopDocumentCache(response: NextResponse, pathname: string): NextResponse {
+  if (!shopEntry(pathname)) return response;
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Cookie");
+  return response;
+}
+
 export async function updateSession(request: NextRequest) {
   // The public home must not initialize Auth: an expired cookie can otherwise
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
   request.headers.set("x-felexia-path", pathname);
+  // The print fixture normally skips the session. This cookie makes /shop/app
+  // take the same request-cookie rebuild a signed-in production session does.
+  if (process.env.SHOP_PRINT_FIXTURE === "1" && request.cookies.get("felexia-shop-test-session")?.value === "1") {
+    request.cookies.set("sb-access-token", "refreshed-token");
+    const refreshed = NextResponse.next({ request });
+    refreshed.cookies.set("sb-access-token", "refreshed-token", { path: "/", httpOnly: true, sameSite: "lax" });
+    return withShopDocumentCache(refreshed, pathname);
+  }
   let supabaseResponse = NextResponse.next({ request });
-  if (pathname === "/" || shopSkipsSession(pathname)) return supabaseResponse;
+  if (pathname === "/" || shopSkipsSession(pathname)) return withShopDocumentCache(supabaseResponse, pathname);
   const env = getEnv();
 
   if (!env.supabaseUrl || !env.supabaseAnonKey) {
@@ -279,7 +294,7 @@ export async function updateSession(request: NextRequest) {
       }
     }
 
-    return supabaseResponse;
+    return withShopDocumentCache(supabaseResponse, pathname);
   } catch {
     if (pathname !== "/login") {
       const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
