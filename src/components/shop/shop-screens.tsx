@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket } from "@shop/core";
+import { PRODUCT_CSV_TEMPLATE, bestSellers, combineImportResults, dailySales, formatCentimes, grossMargin, importBatchSpans, importSummaryLine, isLowShopStock, managerPromptForError, parseMad, parseProductCsv, paymentLabel, shopVatRate, stockValue, suggestEan13, t, whatsAppReminderUrl, type ImportTally, type ReportTicket, type ShopPresetFields } from "@shop/core";
+import { ShopPresetPicker, showPresetField } from "@/components/shop/preset-picker";
 import type { DeskCustomer, DeskProduct, ShopCompanyForm, ShopRate, ShopScreenData, ShopSessionInfo } from "@/lib/shop/queries";
-import { applyShopPreset, closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
+import { closeShopSession, collectShopCredit, createShopCustomer, createShopProduct, importShopProductBatch, receiveShopStock, saveShopIdentity, saveShopSettings, saveShopStaff, seedShopStarterCatalog, setShopProductImage, updateShopProduct, type ShopImportIssue } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, type ShopKey } from "@shop/core";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +41,17 @@ export function ShopToast({ text }: { text: string | null }) {
 
 function spoken(locale: ReturnType<typeof useShopLocale>, error: string) {
   return error.startsWith("close.") || error.startsWith("sale.") || error.startsWith("common.") ? t(locale, error as ShopKey) : error;
+}
+
+function ProductAttributeFields({ fields, variant = "", serial = "", lot = "" }: { fields: ShopPresetFields | null; variant?: string; serial?: string; lot?: string }) {
+  const locale = useShopLocale();
+  return (
+    <>
+      {showPresetField(fields, "variant") ? <Field label={t(locale, "product.size")} name="shopVariant" defaultValue={variant} /> : null}
+      {showPresetField(fields, "serial") ? <Field label={t(locale, "product.serial")} name="shopSerial" defaultValue={serial} /> : null}
+      {showPresetField(fields, "expiry") ? <Field label={t(locale, "product.lot")} name="shopLot" defaultValue={lot} /> : null}
+    </>
+  );
 }
 
 function Field({ label, name, defaultValue = "", required = false }: { label: string; name: string; defaultValue?: string; required?: boolean }) {
@@ -79,6 +91,10 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
   const [added, setAdded] = useState<DeskProduct[]>([]);
   const [edits, setEdits] = useState<Record<string, Partial<DeskProduct>>>({});
   const owner = isShopOwnerRole(data.role);
+  const fields = data.profile?.fields ?? null;
+  const defaultUnit = data.profile?.defaultUnit ?? "pièce";
+  const wantedTax = data.profile ? shopVatRate(data.profile.defaultVat) : (data.rates[0]?.rate ?? 20);
+  const defaultTax = data.rates.some((rate) => rate.rate === wantedTax) ? String(wantedTax) : String(data.rates[0]?.rate ?? 0);
   const products = [...added.filter((item) => !data.products.some((product) => product.productId === item.productId)), ...data.products].map((product) => ({ ...product, ...edits[product.productId] }));
   async function importCatalog(file: File) {
     const parsed = parseProductCsv(await file.text());
@@ -190,24 +206,25 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
           <Field label={t(locale, "product.name")} name="name" required />
           <CategoryFields categories={data.categories} />
           <Field label={t(locale, "product.price")} name="price" required />
-          <label className="text-sm">{t(locale, "product.tax")}<select name="tax" className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
+          <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={defaultTax} className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-2">{data.rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
           <label className="text-sm sm:col-span-2">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /><span className="text-xs text-[var(--muted)]">{t(locale, "product.photoHint")}</span></label>
           <details className="sm:col-span-2">
             <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t(locale, "product.more")}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field label={t(locale, "product.sku")} name="sku" />
-              <Field label={t(locale, "product.barcode")} name="barcode" />
-              <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button>
-              <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue="pièce" className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
+              {showPresetField(fields, "barcode") ? <Field label={t(locale, "product.barcode")} name="barcode" /> : null}
+              {showPresetField(fields, "barcode") ? <button type="button" className="h-11 self-end rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement) input.value = suggestEan13(input.value || String(Date.now())); }}>{t(locale, "product.ean")}</button> : null}
+              <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue={defaultUnit} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
               <Field label={t(locale, "product.cost")} name="cost" />
               <Field label={t(locale, "product.stock")} name="stock" defaultValue="0" />
               <Field label={t(locale, "product.min")} name="min" defaultValue="0" />
-              <Field label={t(locale, "product.pack")} name="packBarcode" />
-              <Field label={t(locale, "product.packQty")} name="packQty" />
-              <Field label={t(locale, "product.packPrice")} name="packPrice" />
-              <Field label={t(locale, "product.wholesale")} name="wholesale" />
-              <Field label={t(locale, "product.semi")} name="semi" />
+              {showPresetField(fields, "pack") ? <Field label={t(locale, "product.pack")} name="packBarcode" /> : null}
+              {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packQty")} name="packQty" /> : null}
+              {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packPrice")} name="packPrice" /> : null}
+              {showPresetField(fields, "wholesale") ? <Field label={t(locale, "product.wholesale")} name="wholesale" /> : null}
+              {showPresetField(fields, "wholesale") ? <Field label={t(locale, "product.semi")} name="semi" /> : null}
               <Field label={t(locale, "product.variant")} name="variant" />
+              <ProductAttributeFields fields={fields} />
             </div>
           </details>
           <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60 sm:col-span-2" type="submit" disabled={pending} aria-busy={pending}>{pending ? t(locale, "sale.saving") : t(locale, "product.save")}</button>
@@ -226,12 +243,12 @@ export function ProductScreen({ data }: { data: ShopScreenData }) {
         {importing ? <p className="font-semibold" role="status">{importing}</p> : null}
         {importErrors.length ? <ul className="space-y-1 text-[var(--danger)]">{importErrors.slice(0, 12).map((issue) => <li key={`${issue.line}-${issue.message}`}>Ligne {issue.line} : {issue.message}</li>)}</ul> : null}
       </div> : null}
-      <ProductTable products={products} categories={data.categories} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} editable={owner} onUpdated={(product) => setEdits((current) => ({ ...current, [product.productId]: product }))} />
+      <ProductTable products={products} categories={data.categories} organizationId={data.organizationId} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} fields={fields} editable={owner} onUpdated={(product) => setEdits((current) => ({ ...current, [product.productId]: product }))} />
     </div>
   );
 }
 
-export function ProductTable({ products, categories = [], organizationId, pricesIncludeTax = true, rates = [], editable = false, showStock = false, onUpdated }: { products: DeskProduct[]; categories?: { id: string; name: string }[]; organizationId?: string; pricesIncludeTax?: boolean; rates?: ShopRate[]; editable?: boolean; showStock?: boolean; onUpdated?: (product: DeskProduct) => void }) {
+export function ProductTable({ products, categories = [], organizationId, pricesIncludeTax = true, rates = [], fields = null, editable = false, showStock = false, onUpdated }: { products: DeskProduct[]; categories?: { id: string; name: string }[]; organizationId?: string; pricesIncludeTax?: boolean; rates?: ShopRate[]; fields?: ShopPresetFields | null; editable?: boolean; showStock?: boolean; onUpdated?: (product: DeskProduct) => void }) {
   const locale = useShopLocale();
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -282,7 +299,7 @@ export function ProductTable({ products, categories = [], organizationId, prices
                   }
                 }
                 if (imageUrl) setPhotos((current) => ({ ...current, [product.productId]: imageUrl as string }));
-                onUpdated?.({ ...product, name: String(formData.get("name") ?? product.name), priceCentimes: price, stockMilli, sku: String(formData.get("sku") ?? "").trim() || null, barcode: String(formData.get("barcode") ?? "").trim() || null, category: categoryName, categoryId: result.categoryId ?? null, imageUrl, trackStock: stockTarget ? true : product.trackStock });
+                onUpdated?.({ ...product, name: String(formData.get("name") ?? product.name), priceCentimes: price, stockMilli, sku: String(formData.get("sku") ?? "").trim() || null, barcode: String(formData.get("barcode") ?? "").trim() || null, shopVariant: String(formData.get("shopVariant") ?? product.shopVariant ?? "").trim() || null, shopSerial: String(formData.get("shopSerial") ?? product.shopSerial ?? "").trim() || null, shopLot: String(formData.get("shopLot") ?? product.shopLot ?? "").trim() || null, category: categoryName, categoryId: result.categoryId ?? null, imageUrl, trackStock: stockTarget ? true : product.trackStock });
                 setTone(photoError ? "err" : "ok");
                 setMessage(photoError ?? t(locale, "product.saved"));
                 setEditing(null);
@@ -294,14 +311,15 @@ export function ProductTable({ products, categories = [], organizationId, prices
                 <Field label={t(locale, "product.price")} name="price" required defaultValue={((prices[product.productId] ?? product.priceCentimes) / 100).toFixed(2)} />
                 <Field label={t(locale, "product.stock")} name="stockTarget" defaultValue={((stocks[product.productId] ?? product.stockMilli) / 1000).toString()} />
                 <Field label={t(locale, "product.sku")} name="sku" defaultValue={product.sku ?? ""} />
-                <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} />
                 <label className="text-sm">{t(locale, "product.unit")}<select name="unit" defaultValue={product.soldByWeight ? "kg" : product.unit ?? "pièce"} className="mt-1 h-12 w-full rounded border border-[var(--border)] px-2"><option value="pièce">pièce</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option></select></label>
-                <Field label={t(locale, "product.pack")} name="packBarcode" defaultValue={product.packBarcode ?? ""} />
-                <Field label={t(locale, "product.packQty")} name="packQty" defaultValue={product.packQuantity ? String(product.packQuantity) : ""} />
-                <Field label={t(locale, "product.packPrice")} name="packPrice" defaultValue={product.packPriceCentimes ? (product.packPriceCentimes / 100).toFixed(2) : ""} />
-                <Field label={t(locale, "product.wholesale")} name="wholesale" defaultValue={product.wholesaleCentimes ? (product.wholesaleCentimes / 100).toFixed(2) : ""} />
-                <Field label={t(locale, "product.semi")} name="semi" defaultValue={product.semiWholesaleCentimes ? (product.semiWholesaleCentimes / 100).toFixed(2) : ""} />
-                <button type="button" className="h-11 self-end rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement && !input.value) input.value = suggestEan13(product.productId); }}>{t(locale, "product.ean")}</button>
+                {showPresetField(fields, "barcode") ? <Field label={t(locale, "product.barcode")} name="barcode" defaultValue={product.barcode ?? ""} /> : <input type="hidden" name="barcode" value={product.barcode ?? ""} />}
+                {showPresetField(fields, "pack") ? <Field label={t(locale, "product.pack")} name="packBarcode" defaultValue={product.packBarcode ?? ""} /> : null}
+                {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packQty")} name="packQty" defaultValue={product.packQuantity ? String(product.packQuantity) : ""} /> : null}
+                {showPresetField(fields, "pack") ? <Field label={t(locale, "product.packPrice")} name="packPrice" defaultValue={product.packPriceCentimes ? (product.packPriceCentimes / 100).toFixed(2) : ""} /> : null}
+                {showPresetField(fields, "wholesale") ? <Field label={t(locale, "product.wholesale")} name="wholesale" defaultValue={product.wholesaleCentimes ? (product.wholesaleCentimes / 100).toFixed(2) : ""} /> : null}
+                {showPresetField(fields, "wholesale") ? <Field label={t(locale, "product.semi")} name="semi" defaultValue={product.semiWholesaleCentimes ? (product.semiWholesaleCentimes / 100).toFixed(2) : ""} /> : null}
+                <ProductAttributeFields fields={fields} variant={product.shopVariant ?? ""} serial={product.shopSerial ?? ""} lot={product.shopLot ?? ""} />
+                {showPresetField(fields, "barcode") ? <button type="button" className="h-11 self-end rounded border border-[var(--border)] px-3 text-sm font-semibold" onClick={(event) => { const input = event.currentTarget.form?.elements.namedItem("barcode"); if (input instanceof HTMLInputElement && !input.value) input.value = suggestEan13(product.productId); }}>{t(locale, "product.ean")}</button> : null}
                 <label className="text-sm">{t(locale, "product.tax")}<select name="tax" defaultValue={String(product.taxRate)} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2">{rates.map((rate) => <option key={rate.name} value={rate.rate}>{rate.name}</option>)}</select></label>
                 <label className="text-sm">{t(locale, "product.photo")}<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} /></label>
                 <button className="h-11 rounded bg-[var(--primary)] text-sm font-semibold text-[var(--primary-foreground)] sm:col-span-2" type="submit">{t(locale, "product.save")}</button>
@@ -530,21 +548,18 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
   const [width, setWidth] = useState<58 | 80>(data.width);
   const [include, setInclude] = useState(data.pricesIncludeTax);
   const [message, setMessage] = useState<string | null>(null);
-  const [presetMessage, setPresetMessage] = useState<string | null>(null);
   const [staffMessage, setStaffMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<"ok" | "err">("ok");
-  const [presetTone, setPresetTone] = useState<"ok" | "err">("ok");
   const [staffTone, setStaffTone] = useState<"ok" | "err">("ok");
   const [identity, setIdentity] = useState<ShopCompanyForm>(data.company);
   const [identityPending, setIdentityPending] = useState(false);
-  const [preset, setPreset] = useState(data.businessType ?? "grocery");
   const owner = isShopOwnerRole(data.role);
   const router = useRouter();
   const [staffPending, setStaffPending] = useState(false);
   const [createdStaff, setCreatedStaff] = useState<{ id: string; name: string; role: string }[]>([]);
   const staff = [...data.staff, ...createdStaff.filter((person) => !data.staff.some((item) => item.name.trim().toLocaleLowerCase("fr") === person.name.trim().toLocaleLowerCase("fr")))];
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-5xl space-y-6">
     <form className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-4" onSubmit={async (event) => {
       event.preventDefault();
       if (!owner || identityPending) return;
@@ -571,21 +586,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <label className="block text-sm">{t(locale, "settings.tp")}<input value={identity.tp} onChange={(event) => setIdentity({ ...identity, tp: event.target.value })} className="mt-1 h-11 w-full rounded border border-[var(--border)] px-2" /></label>
       {owner ? <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-60" type="submit" disabled={identityPending}>{identityPending ? t(locale, "sale.saving") : t(locale, "settings.save")}</button> : null}
     </form>
-    {owner ? <div className="space-y-3">
-      <h2 className="font-semibold">{t(locale, "setup.preset")}</h2>
-      <Notice text={presetMessage} tone={presetTone} />
-      <select value={preset} onChange={(event) => setPreset(event.target.value)} className="h-12 w-full rounded border border-[var(--border)] px-2">
-        <option value="grocery">Épicerie / Supérette</option>
-        <option value="clothing">Boutique / Vêtements</option>
-        <option value="cafe">Café</option>
-        <option value="restaurant">Restaurant</option>
-        <option value="bar">Bar / Lounge</option>
-        <option value="snack">Snack</option>
-        <option value="hotel">Hôtel</option>
-      </select>
-      {preset === "hotel" ? <p className="text-sm text-[var(--muted)]">{t(locale, "sale.roomHint")}</p> : null}
-      <button className="h-12 rounded bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="button" onClick={() => void applyShopPreset(preset).then((result) => { setPresetTone(result.ok ? "ok" : "err"); setPresetMessage(result.ok ? t(locale, "setup.saved") : (result.error ?? "")); })}>{t(locale, "settings.save")}</button>
-    </div> : null}
+    {owner ? <ShopPresetPicker current={data.businessType} storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
     {owner ? <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -636,7 +637,7 @@ export function SettingsScreen({ data }: { data: ShopScreenData }) {
       <button className="h-11 rounded-[var(--radius-md)] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]" type="submit">{t(locale, "settings.save")}</button>
       <Notice text={message} tone={tone} />
     </form>
-    <ShopToast text={presetTone === "ok" ? presetMessage : null} />
+    <ShopToast text={tone === "ok" ? message : null} />
     </div>
   );
 }

@@ -11,3 +11,4 @@ export * from "./access";
 export * from "./escpos";
 export * from "./i18n";
 export * from "./payload";
+export * from "./presets";

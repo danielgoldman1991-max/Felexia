@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
+  <title>Tajine poulet</title>
+  <rect width="320" height="240" rx="28" fill="#F8D6D0"/>
+  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF5F3"/>
+  <ellipse cx="160" cy="124" rx="78" ry="36" fill="#C4523A"/><ellipse cx="160" cy="124" rx="46" ry="20" fill="#6B2B2B" opacity="0.25"/>
+  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#6B2B2B">Tajine poulet</text>
+</svg>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
+  <title>Chargeur</title>
+  <rect width="320" height="240" rx="28" fill="#D5E6F8"/>
+  <rect x="36" y="28" width="248" height="184" rx="24" fill="#F3F8FD"/>
+  <path d="M90 100l70-28 70 28-70 28z" fill="#2B6CB0"/><path d="M90 100v58l70 28V128z" fill="#16324F" opacity="0.35"/><path d="M230 100v58l-70 28V128z" fill="#16324F" opacity="0.2"/>
+  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#16324F">Chargeur</text>
+</svg>

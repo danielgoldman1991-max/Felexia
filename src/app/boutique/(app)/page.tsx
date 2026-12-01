@@ -1,7 +1,8 @@
 import { SaleDesk } from "@/components/shop/sale-desk";
+import { ShopPresetPicker } from "@/components/shop/preset-picker";
 import { MigrationBanner } from "@/components/shop/shop-screens";
 import { checkoutShopTicket, closeShopTab, saveOpenTab, sendShopCourse } from "@/lib/shop/actions";
-import { isShopOwnerRole, type ShopLineDraft, type ShopTicketPayload } from "@shop/core";
+import { isShopOwnerRole, shopTillFeatures, type ShopLineDraft, type ShopTicketPayload } from "@shop/core";
 import { loadShopScreen } from "@/lib/shop/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,6 +44,7 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
   return (
     <>
       <MigrationBanner missing={data.missing} />
+      {isShopOwnerRole(data.role) && !data.businessType ? <ShopPresetPicker current={null} firstRun storedWidth={data.storedTicketWidth} pricesIncludeTax={data.pricesIncludeTax} rates={data.rates} /> : null}
       <SaleDesk
         organizationId={data.organizationId}
         products={data.products}
@@ -59,6 +61,8 @@ export default async function ShopRegisterPage({ searchParams }: { searchParams:
         onCheckout={checkout}
         guide={{ hasProduct: data.products.length > 0, hasPreset: Boolean(data.businessType), hasStaff: data.staff.length > 0, hasSale: data.hasSale }}
         businessType={data.businessType}
+        profile={data.profile}
+        features={shopTillFeatures(data.profile)}
         hasManager={data.staff.some((person) => person.role === "manager")}
       />
     </>

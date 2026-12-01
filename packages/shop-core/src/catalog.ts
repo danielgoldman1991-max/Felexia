@@ -1,3 +1,5 @@
+import { shopPresetById, shopStarterImageUrl } from "./presets";
+
 export type CsvProductRow = {
   sku: string | null;
   name: string;
@@ -238,7 +240,11 @@ const PRESET_CATEGORY_ORDER: Record<string, string[]> = {
 };
 
 export function sortShopCategories(names: string[], businessType: string | null | undefined): string[] {
-  const preferred = PRESET_CATEGORY_ORDER[businessType ?? ""] ?? [];
+  const resolved = shopPresetById(businessType);
+  const preferred = [
+    ...(resolved?.categories.map((category) => category.name) ?? []),
+    ...(PRESET_CATEGORY_ORDER[resolved?.id ?? businessType ?? ""] ?? []),
+  ];
   const rank = (name: string) => {
     const index = preferred.findIndex((item) => shopCategoryKey(item) === shopCategoryKey(name));
     return index === -1 ? preferred.length + 1 : index;
@@ -366,7 +372,7 @@ function shopImageObjectPath(path: string, organizationId?: string | null, produ
   return `organizations/${match[1]}/${match[2]}.${match[3].toLowerCase()}`;
 }
 
-/** Build a public Storage URL for a shop photo. A stored URL is used only when it belongs to this project and this bucket. */
+/** Build a public Storage URL for a shop photo. A stored URL is used only when it belongs to this project and this bucket. Starter art is a same-origin path. */
 export function shopProductImageUrl(input: {
   supabaseUrl: string;
   organizationId?: string | null;
@@ -374,6 +380,8 @@ export function shopProductImageUrl(input: {
   path?: string | null;
   storedUrl?: string | null;
 }): string | null {
+  const starter = shopStarterImageUrl(input.path) ?? shopStarterImageUrl(input.storedUrl);
+  if (starter) return starter;
   const origin = storageOrigin(input.supabaseUrl);
   if (!origin) return null;
   const prefix = `${origin}/storage/v1/object/public/${SHOP_PRODUCT_IMAGE_BUCKET}/`;
