@@ -318,7 +318,7 @@ export async function loadShopActivity(): Promise<{ screen: ShopScreenData; tick
   const screen = await loadShopScreen();
   if (screen.missing) return { screen, tickets: [] };
   const supabase = await createClient();
-  const { data: tickets, error } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, status, kind, total_ttc, tax_total, session_id, parent_ticket_id, third_party_id, prices_include_tax").eq("organization_id", screen.organizationId).order("created_at", { ascending: false }).limit(200);
+  const { data: tickets, error } = await supabase.from("shop_tickets").select("id, number, invoice_number, created_at, status, kind, total_ttc, tax_total, session_id, parent_ticket_id, third_party_id, prices_include_tax, discount_rate").eq("organization_id", screen.organizationId).order("created_at", { ascending: false }).limit(200);
   if (error || !tickets?.length) return { screen, tickets: [] };
   const ids = tickets.map((ticket) => ticket.id);
   const [{ data: lines }, { data: payments }] = await Promise.all([
@@ -341,6 +341,7 @@ export async function loadShopActivity(): Promise<{ screen: ShopScreenData; tick
       parentTicketId: ticket.parent_ticket_id,
       customerId: ticket.third_party_id,
       pricesIncludeTax: ticket.prices_include_tax ?? true,
+      ticketDiscountRate: Number(ticket.discount_rate) || 0,
       lines: (lines ?? []).filter((line) => line.ticket_id === ticket.id).map((line) => {
         const quantityMilli = Math.round(Number(line.quantity) * 1000);
         return {

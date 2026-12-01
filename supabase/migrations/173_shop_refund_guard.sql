@@ -1,7 +1,7 @@
--- 173: refuse a second full refund. Additive. Apply manually. Do not wrap in begin/commit.
+-- 173: guard refunds against the parent sale. Additive. Apply manually. Do not wrap in begin/commit.
 -- Does not edit migration 172. Recreates shop_fold_product_name with an empty search_path.
--- Replaces shop_save_ticket with the same arguments and adds a quantity guard before any write.
--- A return whose parent is already fully refunded, or whose lines exceed what is left, returns SHOP_ALREADY_REFUNDED.
+-- Replaces shop_save_ticket with the same arguments. The parent row is locked, then the guard runs
+-- after the manager PIN. Not applied.
 
 create or replace function app_private.shop_fold_product_name(p_name text)
 returns text
@@ -37,37 +37,105 @@ $fold$;
 
 revoke all on function app_private.shop_fold_product_name(text) from public, anon, authenticated;
 
-create or replace function app_private.shop_refund_exceeds(p_org uuid, p_parent uuid, p_lines jsonb)
-returns boolean
+drop function if exists app_private.shop_refund_exceeds(uuid, uuid, jsonb);
+
+create or replace function app_private.shop_refund_exceeds(
+  p_org uuid,
+  p_parent uuid,
+  p_lines jsonb,
+  p_payments jsonb,
+  p_prices_include boolean,
+  p_ticket_rate numeric,
+  p_ticket_centimes bigint
+) returns text
 language plpgsql
 stable
 security definer
 set search_path = public
 as $guard$
 declare
+  v_parent public.shop_tickets%rowtype;
   v_line record;
+  v_row record;
+  v_element jsonb;
+  v_matched boolean;
   v_returned numeric;
   v_asked numeric;
-  v_any_left boolean := false;
-  v_over boolean := false;
+  v_clean jsonb := '[]'::jsonb;
+  v_bases bigint[] := array[]::bigint[];
+  v_shares bigint[] := array[]::bigint[];
+  v_amounts jsonb := '{}'::jsonb;
+  v_tenders jsonb := '{}'::jsonb;
+  v_key text;
+  v_base_sum bigint := 0;
+  v_requested bigint;
+  v_remaining bigint;
+  v_share bigint;
+  v_index integer;
+  v_count integer;
+  v_ticket_bp bigint;
+  v_discount numeric;
+  v_tax_rate numeric;
+  v_tax_bp bigint;
+  v_gross bigint;
+  v_line_discount bigint;
+  v_after_line bigint;
+  v_net bigint;
+  v_tax bigint;
+  v_line_total bigint;
+  v_sign integer;
+  v_grand bigint := 0;
+  v_refund_cents bigint := 0;
+  v_prior_cents bigint;
+  v_paid_cents bigint;
+  v_line_cents bigint;
+  v_prior_line_cents bigint;
+  v_parent_line_cents bigint;
+  v_method text;
+  v_method_cents bigint;
+  v_parent_method bigint;
+  v_prior_method bigint;
 begin
-  if p_parent is null or not exists (
-    select 1 from public.shop_tickets as ticket
-    where ticket.id = p_parent and ticket.organization_id = p_org
-  ) then
-    return false;
+  select ticket.* into v_parent
+  from public.shop_tickets as ticket
+  where ticket.id = p_parent and ticket.organization_id = p_org;
+  if not found or v_parent.status is distinct from 'paid' or v_parent.kind = 'return' then
+    return 'SHOP_PARENT';
   end if;
+
+  for v_row in
+    select ask.item
+    from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) as ask(item)
+    where coalesce(ask.item->>'direction', 'out') = 'in'
+      and coalesce((ask.item->>'quantityMilli')::numeric, 0) > 0
+      and length(trim(coalesce(ask.item->>'description', ''))) > 0
+  loop
+    v_matched := exists (
+      select 1 from public.shop_ticket_lines as line
+      where line.ticket_id = p_parent
+        and line.organization_id = p_org
+        and line.direction = 'out'
+        and line.product_id is not distinct from nullif(v_row.item->>'productId', '')::uuid
+        and line.variant_id is not distinct from nullif(v_row.item->>'variantId', '')::uuid
+        and line.description = v_row.item->>'description'
+        and line.unit_price = round(coalesce((v_row.item->>'unitPriceCentimes')::numeric, 0) / 100, 2)
+    );
+    if not v_matched then
+      return 'SHOP_REFUND_LINE';
+    end if;
+  end loop;
+
   for v_line in
-    select line.product_id, line.variant_id, line.description, line.unit_price, line.quantity
+    select line.product_id, line.variant_id, line.description, line.unit_price, sum(line.quantity) as quantity
     from public.shop_ticket_lines as line
     where line.ticket_id = p_parent and line.organization_id = p_org and line.direction = 'out'
+    group by line.product_id, line.variant_id, line.description, line.unit_price
   loop
     select coalesce(sum(returned.quantity), 0) into v_returned
     from public.shop_ticket_lines as returned
-    join public.shop_tickets as parent on parent.id = returned.ticket_id and parent.organization_id = p_org
-    where parent.parent_ticket_id = p_parent
-      and parent.kind = 'return'
-      and parent.status = 'paid'
+    join public.shop_tickets as child on child.id = returned.ticket_id and child.organization_id = p_org
+    where child.parent_ticket_id = p_parent
+      and child.status = 'paid'
       and returned.direction = 'in'
       and returned.product_id is not distinct from v_line.product_id
       and returned.variant_id is not distinct from v_line.variant_id
@@ -75,34 +143,140 @@ begin
       and returned.unit_price = v_line.unit_price;
     select coalesce(sum(round((ask.item->>'quantityMilli')::numeric) / 1000), 0) into v_asked
     from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) as ask(item)
-    where nullif(ask.item->>'productId', '')::uuid is not distinct from v_line.product_id
+    where coalesce(ask.item->>'direction', 'out') = 'in'
+      and nullif(ask.item->>'productId', '')::uuid is not distinct from v_line.product_id
       and nullif(ask.item->>'variantId', '')::uuid is not distinct from v_line.variant_id
       and ask.item->>'description' = v_line.description
       and round(coalesce((ask.item->>'unitPriceCentimes')::numeric, 0) / 100, 2) = v_line.unit_price;
-    if v_returned < v_line.quantity then
-      v_any_left := true;
-    end if;
     if v_returned + v_asked > v_line.quantity + 0.0005 then
-      v_over := true;
+      return 'SHOP_ALREADY_REFUNDED';
     end if;
   end loop;
-  if v_over then
-    return true;
+
+  v_ticket_bp := round(least(100, greatest(0, round(coalesce(p_ticket_rate, 0), 2))) * 100)::bigint;
+  for v_row in select value as line from jsonb_array_elements(coalesce(p_lines, '[]'::jsonb))
+  loop
+    v_element := v_row.line;
+    if coalesce((v_element->>'quantityMilli')::numeric, 0) <= 0 or length(trim(coalesce(v_element->>'description', ''))) = 0 then
+      continue;
+    end if;
+    v_discount := least(100, greatest(0, round(coalesce((v_element->>'discountRate')::numeric, 0), 2)));
+    v_gross := app_private.shop_round_div(round((v_element->>'quantityMilli')::numeric) * greatest(round(coalesce((v_element->>'unitPriceCentimes')::numeric, 0)), 0), 1000);
+    v_line_discount := app_private.shop_round_div(v_gross * round(v_discount * 100)::bigint, 10000);
+    v_after_line := greatest(0, v_gross - v_line_discount);
+    v_clean := v_clean || jsonb_build_array(v_element || jsonb_build_object('discountRate', v_discount));
+    v_bases := v_bases || v_after_line;
+    v_base_sum := v_base_sum + v_after_line;
+  end loop;
+  v_count := coalesce(array_length(v_bases, 1), 0);
+  v_requested := least(greatest(coalesce(p_ticket_centimes, 0), 0), v_base_sum);
+  v_remaining := v_requested;
+  for v_index in 1..v_count loop
+    if v_index = v_count then v_share := v_remaining;
+    else
+      v_share := case when v_base_sum = 0 then 0 else app_private.shop_round_div(v_requested * v_bases[v_index], v_base_sum) end;
+      v_remaining := v_remaining - v_share;
+    end if;
+    v_shares := v_shares || v_share;
+  end loop;
+  for v_index in 1..v_count loop
+    v_element := v_clean -> (v_index - 1);
+    v_discount := (v_element->>'discountRate')::numeric;
+    v_tax_rate := least(100, greatest(0, round(coalesce((v_element->>'taxRate')::numeric, 0), 2)));
+    v_tax_bp := round(v_tax_rate * 100)::bigint;
+    v_gross := app_private.shop_round_div(round((v_element->>'quantityMilli')::numeric) * greatest(round(coalesce((v_element->>'unitPriceCentimes')::numeric, 0)), 0), 1000);
+    v_line_discount := app_private.shop_round_div(v_gross * round(v_discount * 100)::bigint, 10000);
+    v_after_line := greatest(0, v_gross - v_line_discount);
+    v_share := v_shares[v_index];
+    v_net := greatest(0, v_after_line - (app_private.shop_round_div(v_after_line * v_ticket_bp, 10000) + v_share));
+    if coalesce(p_prices_include, true) then
+      v_line_total := v_net;
+    else
+      v_tax := app_private.shop_round_div(v_net * v_tax_bp, 10000);
+      v_line_total := v_net + v_tax;
+    end if;
+    v_sign := case when coalesce(v_element->>'direction', 'out') = 'in' then -1 else 1 end;
+    v_grand := v_grand + v_sign * v_line_total;
+    if v_sign < 0 then
+      v_refund_cents := v_refund_cents + v_line_total;
+      v_key := concat_ws(
+        E'\x1f',
+        coalesce(nullif(v_element->>'productId', '')::uuid::text, ''),
+        coalesce(nullif(v_element->>'variantId', '')::uuid::text, ''),
+        v_element->>'description',
+        to_char(round(coalesce((v_element->>'unitPriceCentimes')::numeric, 0) / 100, 2), 'FM999999990.00')
+      );
+      v_amounts := v_amounts || jsonb_build_object(v_key, coalesce((v_amounts->>v_key)::bigint, 0) + v_line_total);
+    end if;
+  end loop;
+
+  select coalesce(sum(round(returned.total_ttc * 100)), 0) into v_prior_cents
+  from public.shop_ticket_lines as returned
+  join public.shop_tickets as child on child.id = returned.ticket_id and child.organization_id = p_org
+  where child.parent_ticket_id = p_parent
+    and child.status = 'paid'
+    and returned.direction = 'in';
+  v_paid_cents := round(coalesce(v_parent.total_ttc, 0) * 100);
+  if v_refund_cents > v_paid_cents - v_prior_cents then
+    return 'SHOP_REFUND_AMOUNT';
   end if;
-  if not v_any_left and exists (
-    select 1 from public.shop_tickets as parent
-    where parent.organization_id = p_org
-      and parent.parent_ticket_id = p_parent
-      and parent.kind = 'return'
-      and parent.status = 'paid'
-  ) then
-    return true;
+
+  for v_line in
+    select line.product_id, line.variant_id, line.description, line.unit_price, sum(round(line.total_ttc * 100)) as cents
+    from public.shop_ticket_lines as line
+    where line.ticket_id = p_parent and line.organization_id = p_org and line.direction = 'out'
+    group by line.product_id, line.variant_id, line.description, line.unit_price
+  loop
+    v_key := concat_ws(E'\x1f', coalesce(v_line.product_id::text, ''), coalesce(v_line.variant_id::text, ''), v_line.description, to_char(v_line.unit_price, 'FM999999990.00'));
+    v_line_cents := coalesce((v_amounts->>v_key)::bigint, 0);
+    if v_line_cents = 0 then continue; end if;
+    select coalesce(sum(round(returned.total_ttc * 100)), 0) into v_prior_line_cents
+    from public.shop_ticket_lines as returned
+    join public.shop_tickets as child on child.id = returned.ticket_id and child.organization_id = p_org
+    where child.parent_ticket_id = p_parent
+      and child.status = 'paid'
+      and returned.direction = 'in'
+      and returned.product_id is not distinct from v_line.product_id
+      and returned.variant_id is not distinct from v_line.variant_id
+      and returned.description = v_line.description
+      and returned.unit_price = v_line.unit_price;
+    v_parent_line_cents := coalesce(v_line.cents, 0);
+    if v_line_cents > v_parent_line_cents - v_prior_line_cents then
+      return 'SHOP_REFUND_AMOUNT';
+    end if;
+  end loop;
+
+  if v_grand < 0 then
+    for v_row in select value as line from jsonb_array_elements(coalesce(p_payments, '[]'::jsonb))
+    loop
+      v_method := v_row.line->>'method';
+      v_method_cents := coalesce((v_row.line->>'amountCentimes')::bigint, 0);
+      if v_method_cents <= 0 or v_method is null then continue; end if;
+      v_tenders := v_tenders || jsonb_build_object(v_method, coalesce((v_tenders->>v_method)::bigint, 0) + v_method_cents);
+    end loop;
+    for v_row in select key as method, value::bigint as cents from jsonb_each_text(v_tenders) as tender(key, value)
+    loop
+      select coalesce(sum(round(payment.amount * 100)), 0) into v_parent_method
+      from public.shop_payments as payment
+      where payment.ticket_id = p_parent and payment.organization_id = p_org and payment.method::text = v_row.method;
+      select coalesce(sum(round(payment.amount * 100)), 0) into v_prior_method
+      from public.shop_payments as payment
+      join public.shop_tickets as child on child.id = payment.ticket_id and child.organization_id = p_org
+      where child.parent_ticket_id = p_parent
+        and child.status = 'paid'
+        and child.total_ttc < 0
+        and payment.method::text = v_row.method;
+      if v_parent_method <= 0 or v_row.cents > v_parent_method - v_prior_method then
+        return 'SHOP_REFUND_TENDER';
+      end if;
+    end loop;
   end if;
-  return false;
+
+  return null;
 end
 $guard$;
 
-revoke all on function app_private.shop_refund_exceeds(uuid, uuid, jsonb) from public, anon, authenticated;
+revoke all on function app_private.shop_refund_exceeds(uuid, uuid, jsonb, jsonb, boolean, numeric, bigint) from public, anon, authenticated;
 
 create or replace function public.shop_save_ticket(p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path = public, app_private, extensions as $$
@@ -164,6 +338,8 @@ declare
   v_buyer_ice text;
   v_status text := coalesce(p_payload->>'status', 'paid');
   v_kind text := coalesce(p_payload->>'kind', 'sale');
+  v_parent uuid;
+  v_refund text;
   v_client_key text := nullif(trim(coalesce(p_payload->>'clientKey', '')), '');
   v_width integer := coalesce((p_payload->>'ticketWidthMm')::integer, 80);
   v_pay_method text;
@@ -247,15 +423,30 @@ begin
       return jsonb_build_object('error', v_gate);
     end if;
   end if;
-  if v_kind = 'return' and nullif(p_payload->>'parentTicketId', '') is not null then
-    if app_private.shop_refund_exceeds(v_org, nullif(p_payload->>'parentTicketId', '')::uuid, coalesce(p_payload->'lines', '[]'::jsonb)) then
-      return jsonb_build_object('error', 'SHOP_ALREADY_REFUNDED');
-    end if;
-  end if;
   if v_kind = 'return' then
     v_gate := app_private.shop_require_manager_pin(v_org, nullif(p_payload->>'managerPin', ''));
     if v_gate is not null then
       return jsonb_build_object('error', v_gate);
+    end if;
+  end if;
+  v_parent := nullif(p_payload->>'parentTicketId', '')::uuid;
+  if v_parent is not null and exists (
+    select 1 from jsonb_array_elements(coalesce(p_payload->'lines', '[]'::jsonb)) as ask(item)
+    where coalesce(ask.item->>'direction', 'out') = 'in'
+      and coalesce((ask.item->>'quantityMilli')::numeric, 0) > 0
+  ) then
+    perform 1 from public.shop_tickets where id = v_parent and organization_id = v_org for update;
+    v_refund := app_private.shop_refund_exceeds(
+      v_org,
+      v_parent,
+      coalesce(p_payload->'lines', '[]'::jsonb),
+      coalesce(p_payload->'payments', '[]'::jsonb),
+      v_prices_include,
+      v_ticket_rate,
+      coalesce((p_payload->>'ticketDiscountCentimes')::bigint, 0)
+    );
+    if v_refund is not null then
+      return jsonb_build_object('error', v_refund);
     end if;
   end if;
   v_cashier_name := nullif(trim(coalesce(p_payload->>'cashierName', '')), '');

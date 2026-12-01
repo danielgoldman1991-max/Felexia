@@ -53,6 +53,7 @@ import {
   settlePayments,
   buildShopRefund,
   refundPayments,
+  refundTenderExcess,
   ticketFullyRefunded,
   refundLineSource,
   shopDictionaries,
@@ -391,11 +392,56 @@ const splitRefund = refundPayments([{ method: "card", amountCentimes: 3000 }, { 
 assert.equal(splitRefund[0]?.method, "card");
 assert.equal(splitRefund[1]?.method, "cash");
 assert.equal(splitRefund.reduce((sum, payment) => sum + payment.amountCentimes, 0), 2500);
+const rated = buildShopRefund({
+  ticket: { ...saleTicket, ticketDiscountRate: 10, lines: [{ ...saleTicket.lines[0], totalCentimes: 2160 }] },
+  returns: [],
+  quantitiesMilli: [2000],
+});
+assert.equal(rated.ok && rated.totalCentimes, 2160);
+assert.equal(rated.ok && rated.ticketDiscountRate, 10);
+assert.equal(rated.ok && rated.payments[0]?.method, "card");
+const fixedShare = buildShopRefund({
+  ticket: { ...saleTicket, lines: [{ ...saleTicket.lines[0], totalCentimes: 2200 }] },
+  returns: [],
+  quantitiesMilli: [1000],
+});
+assert.equal(fixedShare.ok && fixedShare.ticketDiscountCentimes, 100);
+assert.equal(fixedShare.ok && fixedShare.totalCentimes, 1100);
+const exchangeBack = {
+  id: "exchange-1",
+  parentTicketId: "sale-1",
+  kind: "exchange",
+  status: "paid",
+  lines: [refundLineSource({ ...saleTicket.lines[0], direction: "in", quantityMilli: 2000 })],
+};
+assert.equal(ticketFullyRefunded({ id: saleTicket.id, lines: saleTicket.lines.map(refundLineSource) }, [exchangeBack]), true);
+assert.equal(refundTenderExcess([{ method: "card", amountCentimes: 2400 }], [], [{ method: "cash", amountCentimes: 2400 }]), true);
+assert.equal(refundTenderExcess([{ method: "card", amountCentimes: 2400 }], [{ method: "card", amountCentimes: 1200 }], [{ method: "card", amountCentimes: 1200 }]), false);
+assert.equal(shopErrorKey("SHOP_PARENT"), "receipt.parent");
+assert.equal(shopErrorKey("SHOP_REFUND_LINE"), "receipt.line");
+assert.equal(shopErrorKey("SHOP_REFUND_AMOUNT"), "receipt.amount");
+assert.equal(shopErrorKey("SHOP_REFUND_TENDER"), "receipt.tender");
 const refundSql = readFileSync("supabase/migrations/173_shop_refund_guard.sql", "utf8");
 assert.equal(refundSql.includes("SHOP_ALREADY_REFUNDED"), true);
+assert.equal(refundSql.includes("SHOP_PARENT"), true);
+assert.equal(refundSql.includes("SHOP_REFUND_LINE"), true);
+assert.equal(refundSql.includes("SHOP_REFUND_AMOUNT"), true);
+assert.equal(refundSql.includes("SHOP_REFUND_TENDER"), true);
+assert.equal(refundSql.includes("perform 1 from public.shop_tickets where id = v_parent and organization_id = v_org for update;"), true);
 assert.equal(refundSql.includes("app_private.shop_refund_exceeds"), true);
 assert.equal(refundSql.includes("set search_path = ''"), true);
 assert.equal(refundSql.includes("begin;"), false);
+const guardSql = refundSql.slice(refundSql.indexOf("function app_private.shop_refund_exceeds"), refundSql.indexOf("function public.shop_save_ticket"));
+assert.equal(guardSql.includes("stable"), true);
+assert.equal(guardSql.includes("for update"), false);
+assert.equal(guardSql.includes("child.kind"), false);
+assert.equal(guardSql.includes("returned.direction = 'in'"), true);
+assert.equal(guardSql.includes("v_parent.kind = 'return'"), true);
+const saveSql = refundSql.slice(refundSql.indexOf("function public.shop_save_ticket"));
+const pinAt = saveSql.indexOf("if v_kind = 'return' then");
+const lockAt = saveSql.indexOf("perform 1 from public.shop_tickets where id = v_parent and organization_id = v_org for update;");
+const checkAt = saveSql.indexOf("shop_refund_exceeds");
+assert.equal(pinAt >= 0 && lockAt > pinAt && checkAt > lockAt, true);
 assert.equal(readFileSync("supabase/migrations/172_shop_sample_near_duplicates.sql", "utf8").includes("set search_path = ''"), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("taxRate: 0"), false);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("buildShopRefund"), true);

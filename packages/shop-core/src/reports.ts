@@ -11,6 +11,7 @@ export type ReportTicket = {
   parentTicketId?: string | null;
   customerId?: string | null;
   pricesIncludeTax?: boolean;
+  ticketDiscountRate?: number;
   lines: {
     description: string;
     quantityMilli: number;

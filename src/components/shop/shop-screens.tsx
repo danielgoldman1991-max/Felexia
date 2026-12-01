@@ -722,7 +722,7 @@ function refundMessage(locale: ReturnType<typeof useShopLocale>, code: string, s
   if (kind === "invalid") return t(locale, "lock.managerInvalid");
   if (kind === "locked") return t(locale, "lock.locked");
   if (kind) return t(locale, "lock.manager");
-  if (code === "receipt.done" || code === "receipt.over" || code.startsWith("sale.") || code.startsWith("lock.")) return t(locale, code as "receipt.done");
+  if (code === "receipt.done" || code === "receipt.over" || code.startsWith("receipt.") || code.startsWith("sale.") || code.startsWith("lock.")) return t(locale, code as "receipt.done");
   return t(locale, "sale.failed");
 }
 
@@ -744,6 +744,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
     kind: ticket.kind,
     status: ticket.status,
     lines: ticket.lines.map(refundLineSource),
+    payments: ticket.payments,
   }));
   const sources = refund ? refund.lines.map(refundLineSource).filter((line) => line.direction !== "in") : [];
   const refunded = refund ? ticketFullyRefunded({ id: refund.id, lines: refund.lines.map(refundLineSource) }, history) : false;
@@ -769,7 +770,7 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
           if (pending) return;
           const planned = buildShopRefund({ ticket: refund, returns: history, quantitiesMilli: quantities });
           if (!planned.ok) {
-            setMessage(t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : "sale.empty"));
+            setMessage(t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : planned.error === "tender" ? "receipt.tender" : "sale.empty"));
             return;
           }
           setPending(true);
@@ -780,8 +781,8 @@ export function TicketList({ tickets, missing, quotes = false }: { tickets: Repo
               status: "paid",
               customerId: planned.customerId,
               pricesIncludeTax: refund.pricesIncludeTax ?? true,
-              ticketDiscountRate: 0,
-              ticketDiscountCentimes: 0,
+              ticketDiscountRate: planned.ticketDiscountRate,
+              ticketDiscountCentimes: planned.ticketDiscountCentimes,
               note: null,
               cashierName: null,
               managerPin: pin.trim() || null,
