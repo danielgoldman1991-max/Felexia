@@ -10,16 +10,18 @@ import {
   createSaleClientKey,
   formatCentimes,
   isRtl,
-  isUuid,
   mergeCatalog,
   newQuickProduct,
   parseMad,
   priceTicket,
   productInitials,
   productTileHue,
+  readProductRpc,
+  readTicketRpc,
   saleStateAfterAttempt,
   settlePayments,
   shopErrorCode,
+  shopRpcNotice,
   shopRuntimeMode,
   SHOP_CATALOG_TARGET,
   t,
@@ -48,10 +50,8 @@ function filterProducts(products: Product[], query: string): Product[] {
 }
 
 function noticeFor(locale: ShopLocale, message: string | null, fallback: "auth" | "sale"): string {
-  const code = shopErrorCode(message);
-  if (code === "disabled") return t(locale, "shop.disabled");
-  if (code === "auth" || fallback === "auth") return t(locale, "auth.failed");
-  return `${t(locale, "sale.failed")} ${t(locale, "sale.kept")}`;
+  if (fallback === "auth" && shopErrorCode(message) !== "disabled") return t(locale, "auth.failed");
+  return shopRpcNotice(locale, message);
 }
 
 function Banner({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
@@ -305,12 +305,13 @@ function Register() {
       p_tax_rate: 20,
     });
     setBusy(false);
-    if (error || typeof data !== "string" || !isUuid(data)) {
-      if (error && shopErrorCode(error.message) === "disabled") setShopEnabled(false);
-      notify("error", noticeFor(locale, error?.message ?? null, "sale"));
+    const createdRpc = readProductRpc({ transportError: error?.message ?? null, data });
+    if (!createdRpc.ok) {
+      if (shopErrorCode(createdRpc.code) === "disabled") setShopEnabled(false);
+      notify("error", shopRpcNotice(locale, createdRpc.code));
       return;
     }
-    const created: Product = { id: data, name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20, imageUrl: null };
+    const created: Product = { id: createdRpc.id, name: draftName.trim(), barcode: unknownCode, priceCentimes: cents, taxRate: 20, imageUrl: null };
     setProducts((current) => mergeCatalog(current, [created]));
     add(created);
     setUnknownCode(null);
@@ -346,21 +347,19 @@ function Register() {
       payments: settlement.payments.map((payment) => ({ ...payment, reference: null })),
     };
     selling.current = true;
-    let ok = false;
-    let failure: string | null = null;
-    if (mode === "demo") ok = true;
+    let outcome: ReturnType<typeof readTicketRpc> = { ok: false, code: "SHOP_CONFIG" };
+    if (mode === "demo") outcome = { ok: true, ticketId: clientKey, replayed: false };
     else if (shopSupabase && session) {
-      const { error } = await shopSupabase.rpc("shop_save_ticket", { p_payload: payload });
-      if (error) failure = error.message;
-      else ok = true;
-    } else failure = t(locale, "auth.config");
-    const next = saleStateAfterAttempt({ lines, clientKey }, { ok }, createSaleClientKey());
+      const { data, error } = await shopSupabase.rpc("shop_save_ticket", { p_payload: payload });
+      outcome = readTicketRpc({ transportError: error?.message ?? null, data });
+    }
+    const next = saleStateAfterAttempt({ lines, clientKey }, outcome, createSaleClientKey());
     setLines(next.lines);
     setClientKey(next.clientKey);
     selling.current = false;
-    if (!ok) {
-      if (failure && shopErrorCode(failure) === "disabled") setShopEnabled(false);
-      notify("error", noticeFor(locale, failure, "sale"));
+    if (!outcome.ok) {
+      if (shopErrorCode(outcome.code) === "disabled") setShopEnabled(false);
+      notify("error", outcome.code === "SHOP_CONFIG" ? t(locale, "auth.config") : shopRpcNotice(locale, outcome.code));
       return;
     }
     ticketBytes(t(locale, "doc.ticket"), priced.lines.map((row) => row.description), 80);

@@ -4,6 +4,10 @@ import { formatCentimes } from "./money";
 import { isRtl, t } from "./i18n";
 import {
   authSessionStore,
+  readProductRpc,
+  readRefundRpc,
+  readTicketRpc,
+  shopRpcNotice,
   barcodeLookupFilter,
   canSubmitSale,
   catalogRange,
@@ -81,6 +85,42 @@ same(catalogSearchFilter("café, or(id.eq.1)"), `name.ilike."%café orid.eq.1%",
 same(barcodeLookupFilter("6111234567890"), `barcode.eq."6111234567890",sku.eq."6111234567890"`, "An unknown scan looks up the barcode and the sku");
 same(mergeCatalog([{ id: "a", name: "old" }], [{ id: "a", name: "new" }, { id: "b", name: "b" }]), [{ id: "a", name: "new" }, { id: "b", name: "b" }], "A later page replaces the same product");
 
+const ticketId = "66666666-6666-4666-8666-666666666666";
+const saved = readTicketRpc({ data: { ticketId, replayed: false } });
+same(saved, { ok: true, ticketId, replayed: false }, "A ticket id without an error field is a saved sale");
+const pin = readTicketRpc({ data: { error: "SHOP_MANAGER_REQUIRED" } });
+same(pin, { ok: false, code: "SHOP_MANAGER_REQUIRED" }, "A manager PIN refusal is a failure even though PostgREST did not raise");
+const keptPin = saleStateAfterAttempt(cart, pin, "44444444-4444-4444-8444-444444444444");
+same(keptPin.clientKey, cart.clientKey, "A PIN refusal keeps the client key");
+same(keptPin.lines, cart.lines, "A PIN refusal keeps the cart");
+same(readTicketRpc({ data: { error: "SHOP_CREDIT_LIMIT", ticketId } }).ok, false, "An error field wins over a ticket id");
+same(readTicketRpc({ data: { number: "CS-1" } }), { ok: false, code: "SHOP_TICKET" }, "A body without a ticket id is a failure");
+same(readTicketRpc({ transportError: "SHOP_DISABLED", data: { ticketId } }).ok, false, "A transport error is a failure");
+same(readRefundRpc({ data: { error: "SHOP_REFUND_AMOUNT" } }).ok, false, "A refund guard returned as data is a failure");
+same(readRefundRpc({ data: { error: "SHOP_REFUND_TENDER" } }).ok, false, "A refund tender mismatch is a failure");
+same(readRefundRpc({ data: { error: "SHOP_PARENT" } }).ok, false, "A missing parent ticket is a failure");
+same(readRefundRpc({ data: { error: "SHOP_REFUND_LINE" } }).ok, false, "A refund line mismatch is a failure");
+same(readRefundRpc({ data: { error: "SHOP_ALREADY_REFUNDED" } }).ok, false, "An already refunded ticket is a failure");
+same(readRefundRpc({ data: { ticketId, replayed: true } }), { ok: true, ticketId, replayed: true }, "A refund with a ticket id is saved");
+const productId = "77777777-7777-4777-8777-777777777777";
+same(readProductRpc({ data: productId }), { ok: true, id: productId }, "A quick create returns the new UUID");
+same(readProductRpc({ data: { id: productId } }), { ok: true, id: productId }, "A quick create can return the UUID in an object");
+same(readProductRpc({ data: { error: "SHOP_PAYLOAD" } }).ok, false, "A quick create error field is a failure");
+same(readProductRpc({ data: { id: "6111234567890" } }).ok, false, "A quick create without a UUID is a failure");
+same(shopRpcNotice("fr", "SHOP_MANAGER_REQUIRED").includes("Le gérant doit confirmer cette opération."), true, "The manager PIN banner is French");
+same(shopRpcNotice("ar", "SHOP_MANAGER_REQUIRED").includes("يجب أن يؤكد المسير هذه العملية."), true, "The manager PIN banner is Arabic");
+same(shopRpcNotice("fr", "SHOP_PIN_INVALID:2").includes("Code incorrect."), true, "A wrong PIN is French");
+same(shopRpcNotice("fr", "SHOP_PIN_INVALID:2").includes("2"), true, "A wrong PIN keeps the remaining attempts");
+same(shopRpcNotice("fr", "SHOP_CREDIT_LIMIT").includes("Plafond de crédit dépassé"), true, "The credit limit banner is French");
+same(shopRpcNotice("ar", "SHOP_CREDIT_LIMIT").includes("تم تجاوز سقف الدين"), true, "The credit limit banner is Arabic");
+same(shopRpcNotice("fr", "SHOP_DISABLED"), "Felexia Shop bientôt disponible", "A closed company banner stays the availability sentence");
+same(shopRpcNotice("fr", "SHOP_REFUND_AMOUNT").includes("Le montant dépasse ce qui reste à rembourser."), true, "A refund amount refusal is French");
+same(shopRpcNotice("fr", "SHOP_REFUND_TENDER").includes("Le remboursement doit reprendre le même mode de paiement."), true, "A refund tender refusal is French");
+same(shopRpcNotice("fr", "SHOP_STOCK_SHORT").includes("Stock insuffisant"), true, "A stock refusal is French");
+const refused = saleStateAfterAttempt(cart, readTicketRpc({ data: { error: "SHOP_CREDIT_LIMIT" } }), "44444444-4444-4444-8444-444444444444");
+same(refused.lines.length, 1, "A credit-limit payload does not clear the cart");
+same(refused.clientKey, cart.clientKey, "A credit-limit payload keeps the idempotent key");
+
 same(shopErrorCode("SHOP_DISABLED"), "disabled", "The server gate is a known error");
 same(shopErrorCode("Invalid login credentials"), "auth", "A rejected password is a login error");
 same(shopErrorCode("duplicate key"), "sale", "Any other database error stays on the sale");
@@ -109,8 +149,16 @@ for (const needle of [
   same(migration.includes(needle), true, `Migration 176 contains ${needle}`);
 }
 same(migration.includes("id: unknownCode"), false, "The migration does not store a barcode as an id");
+same(migration.includes("set search_path = ''"), false, "Migration 176 stays as applied in production");
+const followUp = readFileSync("supabase/migrations/177_shop_rollout_rls.sql", "utf8");
+same(followUp.includes("enable row level security"), true, "Migration 177 enables RLS");
+same(followUp.includes("app_private.shop_rollout"), true, "Migration 177 covers the rollout table");
+same(followUp.includes("app_private.shop_allowed_organizations"), true, "Migration 177 covers the allowlist");
+same(followUp.includes("set search_path = ''"), true, "Migration 177 pins an empty search_path");
 
 const app = readFileSync("apps/mobile/App.tsx", "utf8");
+same(app.includes("readTicketRpc"), true, "The till reads the ticket body before clearing the cart");
+same(app.includes("readProductRpc"), true, "Quick create reads an error field in the body");
 const supabase = readFileSync("apps/mobile/src/supabase.ts", "utf8");
 for (const needle of ["FlatList", "ScrollView", "saleStateAfterAttempt", "__DEV__", "shop.disabled", "auth.logout"]) {
   same(app.includes(needle), true, `The till contains ${needle}`);

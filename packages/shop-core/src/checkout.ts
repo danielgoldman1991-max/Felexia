@@ -1,3 +1,5 @@
+import { shopErrorKey } from "./catalog";
+import { t, type ShopLocale } from "./i18n";
 import type { ShopLineDraft } from "./pricing";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -110,4 +112,72 @@ export function shopErrorCode(message: string | null | undefined): "disabled" | 
   if (/SHOP_DISABLED/i.test(message)) return "disabled";
   if (/Invalid login|invalid_credentials|SHOP_MEMBERSHIP_REQUIRED/i.test(message)) return "auth";
   return "sale";
+}
+
+export type ShopRpcCall = {
+  transportError?: string | null;
+  data?: unknown;
+};
+
+export type ShopRpcFailure = { ok: false; code: string };
+export type ShopTicketSuccess = { ok: true; ticketId: string; replayed: boolean };
+export type ShopProductSuccess = { ok: true; id: string };
+
+function trimmed(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text.length > 0 ? text : null;
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+/** PostgREST does not raise when shop_save_ticket returns `{error}` in the JSON body. */
+function embeddedError(call: ShopRpcCall): string | null {
+  return trimmed(call.transportError) ?? trimmed(record(call.data)?.error);
+}
+
+/**
+ * A sale or a refund is saved only when the body has a ticket id and no error field.
+ * PIN, credit limit, stock and refund guards return `{error}` with HTTP 200.
+ */
+export function readTicketRpc(call: ShopRpcCall): ShopTicketSuccess | ShopRpcFailure {
+  const code = embeddedError(call);
+  if (code) return { ok: false, code };
+  const ticketId = trimmed(record(call.data)?.ticketId);
+  if (!ticketId || !isUuid(ticketId)) return { ok: false, code: "SHOP_TICKET" };
+  return { ok: true, ticketId, replayed: record(call.data)?.replayed === true };
+}
+
+/** Refunds use the same shop_save_ticket body as a sale. */
+export function readRefundRpc(call: ShopRpcCall): ShopTicketSuccess | ShopRpcFailure {
+  return readTicketRpc(call);
+}
+
+/** A quick-created product is a UUID string, or `{id}`. `{error}` is a failure. */
+export function readProductRpc(call: ShopRpcCall): ShopProductSuccess | ShopRpcFailure {
+  const code = embeddedError(call);
+  if (code) return { ok: false, code };
+  const direct = trimmed(call.data);
+  if (direct && isUuid(direct)) return { ok: true, id: direct };
+  const id = trimmed(record(call.data)?.id) ?? trimmed(record(call.data)?.productId);
+  if (!id || !isUuid(id)) return { ok: false, code: "SHOP_PRODUCT" };
+  return { ok: true, id };
+}
+
+/** French and Arabic copy for a shop code. Unknown codes stay on the generic retry sentence. */
+export function shopRpcNotice(locale: ShopLocale, code: string | null | undefined): string {
+  const message = code ?? "";
+  if (/SHOP_DISABLED/i.test(message)) return t(locale, "shop.disabled");
+  if (/Invalid login|invalid_credentials|SHOP_MEMBERSHIP_REQUIRED/i.test(message)) return t(locale, "auth.failed");
+  const attempts = /SHOP_PIN_INVALID:(\d+)/.exec(message);
+  const mapped = shopErrorKey(message);
+  const sentence = attempts
+    ? `${t(locale, "lock.invalid")} ${t(locale, "lock.remaining")} ${attempts[1]}`
+    : mapped
+      ? t(locale, mapped)
+      : t(locale, "sale.failed");
+  return `${sentence} ${t(locale, "sale.kept")}`;
 }
