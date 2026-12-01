@@ -111,6 +111,7 @@ same(readFileSync("src/components/erp/module-guard-layout.tsx", "utf8").includes
 const migration175 = readFileSync("supabase/migrations/175_shop_product_lock.sql", "utf8");
 same(migration175.includes("set search_path = ''"), true, "The shop product guard sets an empty search path");
 same(migration175.includes("SHOP_PRODUCT_LOCKED"), true, "An admin cannot change the shop product columns");
+same(migration175.split("actor = 'none'").length - 1 === 2, true, "A postgres session whose role is none is not locked out");
 same(migration175.includes("execute function app_private.guard_shop_product_columns()"), true, "The guard is a before update trigger");
 same(migration175.includes("create_shop_organization"), true, "A shop company is created with its product already set");
 same(!readFileSync("supabase/migrations/174_shop_product.sql", "utf8").includes("guard_shop_product_columns"), true, "Applied migration 174 is unchanged");

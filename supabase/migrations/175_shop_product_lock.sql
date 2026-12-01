@@ -18,7 +18,11 @@ begin
     return new;
   end if;
   -- SECURITY DEFINER changes current_user, but not the caller's SET ROLE GUC.
-  actor := coalesce(nullif(pg_catalog.current_setting('role', true), ''), session_user);
+  -- A normal postgres session reports role as 'none', not as an empty string.
+  actor := nullif(btrim(coalesce(pg_catalog.current_setting('role', true), '')), '');
+  if actor is null or actor = 'none' then
+    actor := session_user;
+  end if;
   if actor in ('postgres', 'service_role', 'supabase_admin') then
     return new;
   end if;
@@ -105,12 +109,18 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  actor text;
 begin
   if p_product not in ('erp', 'shop') then
     raise exception 'SHOP_PRODUCT_INVALID' using errcode = '22023';
   end if;
-  if coalesce(pg_catalog.current_setting('role', true), '') <> 'service_role'
-     and session_user not in ('postgres', 'supabase_admin', 'service_role') then
+  -- A normal postgres session reports role as 'none', not as an empty string.
+  actor := nullif(btrim(coalesce(pg_catalog.current_setting('role', true), '')), '');
+  if actor is null or actor = 'none' then
+    actor := session_user;
+  end if;
+  if actor not in ('postgres', 'service_role', 'supabase_admin') then
     raise exception 'SHOP_PRODUCT_LOCKED' using errcode = '42501';
   end if;
   update public.organizations
