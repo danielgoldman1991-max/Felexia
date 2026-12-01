@@ -9,6 +9,7 @@ import {
   isShopProductImagePath,
   isShopSellerRole,
   madToCentimes,
+  shopPresetById,
   shopProductImageUrl,
   parseMad,
   parseProductCsv,
@@ -584,16 +585,35 @@ async function saveCatalogExtras(supabase: Awaited<ReturnType<typeof createClien
   const unit = String(formData.get("unit") ?? "");
   const soldByWeight = formData.get("weight") === "1" || unit === "kg" || unit === "g";
   const unitId = await ensureShopUnit(supabase, organizationId, unit);
-  const { error } = await supabase.from("products").update({
+  const detail: Record<string, string | null | number | boolean> = {};
+  if (formData.has("shopVariant")) detail.shop_variant = String(formData.get("shopVariant") ?? "").trim().slice(0, 80) || null;
+  if (formData.has("shopSerial")) detail.shop_serial = String(formData.get("shopSerial") ?? "").trim().slice(0, 80) || null;
+  if (formData.has("shopLot")) detail.shop_lot = String(formData.get("shopLot") ?? "").trim().slice(0, 80) || null;
+  if (formData.has("packBarcode") || formData.has("packQty") || formData.has("packPrice")) {
+    detail.pack_barcode = String(formData.get("packBarcode") ?? "").trim() || null;
+    detail.pack_quantity = Number.isFinite(quantity) && quantity > 0 ? quantity : null;
+    detail.pack_price_ttc = pack == null ? null : pack / 100;
+  }
+  if (formData.has("wholesale") || formData.has("semi")) {
+    detail.wholesale_price_ttc = wholesale == null ? null : wholesale / 100;
+    detail.semi_wholesale_price_ttc = semi == null ? null : semi / 100;
+  }
+  const catalogPatch: Record<string, string | number | boolean | null> = {
     sold_by_weight: soldByWeight,
     ...(unitId ? { unit_id: unitId } : {}),
-    pack_barcode: String(formData.get("packBarcode") ?? "").trim() || null,
-    pack_quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : null,
-    pack_price_ttc: pack == null ? null : pack / 100,
-    wholesale_price_ttc: wholesale == null ? null : wholesale / 100,
-    semi_wholesale_price_ttc: semi == null ? null : semi / 100,
-  }).eq("id", productId).eq("organization_id", organizationId);
-  if (error && (error.code === "PGRST204" || error.code === "42703" || /schema cache/i.test(error.message ?? ""))) return null;
+    ...detail,
+  };
+  const { error } = await supabase.from("products").update(catalogPatch).eq("id", productId).eq("organization_id", organizationId);
+  if (error && (error.code === "PGRST204" || error.code === "42703" || /shop_variant|shop_serial|shop_lot|schema cache/i.test(error.message ?? ""))) {
+    if (!("shop_variant" in detail) && !("shop_serial" in detail) && !("shop_lot" in detail)) return null;
+    const withoutDetails = { ...catalogPatch };
+    delete withoutDetails.shop_variant;
+    delete withoutDetails.shop_serial;
+    delete withoutDetails.shop_lot;
+    const retry = await supabase.from("products").update(withoutDetails).eq("id", productId).eq("organization_id", organizationId);
+    if (retry.error && (retry.error.code === "PGRST204" || retry.error.code === "42703" || /schema cache/i.test(retry.error.message ?? ""))) return null;
+    return retry.error;
+  }
   return error;
 }
 
@@ -621,42 +641,27 @@ export async function saveShopSettings(width: 58 | 80, pricesIncludeTax: boolean
   return { ok: true };
 }
 
-const PRESET_CATEGORIES: Record<string, string[]> = {
-  grocery: ["Épicerie", "Boissons", "Hygiène"],
-  clothing: ["Homme", "Femme", "Enfant"],
-  cafe: ["Boissons chaudes", "Boissons froides", "Viennoiseries"],
-  restaurant: ["Entrées", "Plats", "Desserts"],
-  bar: ["Softs", "Alcools", "Cocktails"],
-  snack: ["Sandwichs", "Accompagnements", "Boissons"],
-  hotel: ["Chambres", "Restauration", "Minibar", "Services"],
-};
-
-export async function applyShopPreset(kind: string): Promise<{ ok: boolean; error?: string }> {
+export async function applyShopPreset(kind: string, withSamples = false): Promise<{ ok: boolean; error?: string }> {
   const { workspace, error } = await ownerWorkspace();
   if (error) return { ok: false, error };
-  const names = PRESET_CATEGORIES[kind];
-  if (!names) return { ok: false, error: "Ce type de commerce n'existe pas." };
+  const preset = shopPresetById(kind);
+  if (!preset) return { ok: false, error: "Ce type de commerce n'existe pas." };
   const supabase = await createClient();
-  const org = workspace.organization.id;
-  const { error: presetError } = await supabase.rpc("shop_save_business_type", { p_type: kind });
-  if (presetError) return failure(presetError, "Le type de commerce n'a pas été enregistré.");
-  for (const name of names) {
-    const existing = await supabase.from("product_categories").select("id").eq("organization_id", org).eq("name", name).maybeSingle();
-    if (!existing.data) await supabase.from("product_categories").insert({ organization_id: org, name });
-  }
-  if (kind === "hotel") {
-    for (const index of [1, 2, 3, 4]) {
-      await supabase.from("shop_tables").upsert({ organization_id: org, zone: "salle", name: `Chambre ${index}`, status: "free" }, { onConflict: "organization_id,zone,name" });
+  const { error: presetError } = await supabase.rpc("shop_apply_preset", {
+    p_org: workspace.organization.id,
+    p_preset: preset.id,
+    p_with_samples: withSamples,
+  });
+  if (presetError) {
+    if (shopErrorKey(presetError.message ?? "") === "common.migration") {
+      return { ok: false, error: "Appliquez la migration 170_shop_presets.sql, puis réessayez. Vos articles restent en place." };
     }
-  }
-  if (kind === "cafe" || kind === "restaurant" || kind === "bar" || kind === "snack") {
-    for (const zone of ["salle", "terrasse", "lounge"] as const) {
-      for (const index of [1, 2, 3, 4]) {
-        await supabase.from("shop_tables").upsert({ organization_id: org, zone, name: `${zone} ${index}`, status: "free" }, { onConflict: "organization_id,zone,name" });
-      }
-    }
+    return failure(presetError, "Le type de commerce n'a pas été enregistré.");
   }
   revalidatePath("/boutique");
+  revalidatePath("/boutique/parametres");
+  revalidatePath("/boutique/produits");
+  revalidatePath("/boutique/salle");
   return { ok: true };
 }
 

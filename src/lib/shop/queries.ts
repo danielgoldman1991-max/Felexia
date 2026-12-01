@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
-import { creditBalance, inferProductTaxRate, isLowShopStock, madToCentimes, shopProductImageUrl, type CreditEntry, type ReportTicket, type ShopParty } from "@shop/core";
+import { creditBalance, inferProductTaxRate, isLowShopStock, madToCentimes, parseShopPresetProfile, shopProductImageUrl, shopStarterImageUrl, type CreditEntry, type ReportTicket, type ShopParty, type ShopPresetProfile } from "@shop/core";
 import { getEnv } from "@/lib/env";
 
 export type DeskProduct = {
@@ -21,6 +21,9 @@ export type DeskProduct = {
   low: boolean;
   category: string | null;
   categoryId?: string | null;
+  shopVariant?: string | null;
+  shopSerial?: string | null;
+  shopLot?: string | null;
   soldByWeight?: boolean;
   packBarcode?: string | null;
   packQuantity?: number | null;
@@ -70,6 +73,7 @@ export type ShopScreenData = {
   company: ShopCompanyForm;
   session: ShopSessionInfo | null;
   businessType: string | null;
+  profile: ShopPresetProfile | null;
   staff: { id: string; name: string; role: string }[];
   hasSale: boolean;
   categories: { id: string; name: string }[];
@@ -88,9 +92,14 @@ export function shopMissing(error: { code?: string; message?: string } | null): 
 
 const PRODUCT_COLUMNS = "id, name, sku, barcode, sale_price_ht, sale_price_ttc, purchase_price_ht, track_stock, current_stock, min_stock, stock_alert_enabled, created_at, unit:unit_id(symbol), tax_rate:tax_rate_id(rate), category:category_id(id, name)";
 const CATALOG_COLUMNS = "sold_by_weight, pack_barcode, pack_quantity, pack_price_ttc, wholesale_price_ttc, semi_wholesale_price_ttc";
+const DETAIL_COLUMNS = "shop_variant, shop_serial, shop_lot";
 
 async function loadSellableProducts(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
-  const withCatalog = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url, ${CATALOG_COLUMNS}`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+  const withDetails = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url, ${CATALOG_COLUMNS}, ${DETAIL_COLUMNS}`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
+  if (!withDetails.error) return withDetails;
+  const withCatalog = /shop_variant|shop_serial|shop_lot/i.test(withDetails.error.message)
+    ? await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url, ${CATALOG_COLUMNS}`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300)
+    : withDetails;
   if (!withCatalog.error) return withCatalog;
   const withImage = await supabase.from("products").select(`${PRODUCT_COLUMNS}, shop_image_path, shop_image_url`).eq("organization_id", org).eq("status", "active").is("archived_at", null).eq("is_sellable", true).order("name").order("created_at", { ascending: false }).order("id").limit(300);
   if (!withImage.error) return withImage;
@@ -117,6 +126,8 @@ function moneyField(product: object, key: string): number | null {
 
 function imageUrlOf(product: object, organizationId: string, productId: string): string | null {
   const storedUrl = textField(product, "shop_image_url");
+  const starter = shopStarterImageUrl(textField(product, "shop_image_path")) ?? shopStarterImageUrl(storedUrl);
+  if (starter) return starter;
   const built = shopProductImageUrl({
     supabaseUrl: getEnv().supabaseUrl,
     organizationId,
@@ -146,8 +157,15 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
   const workspace = await requireActiveWorkspace();
   const supabase = await createClient();
   const org = workspace.organization.id;
+  const settingsSelect = "ticket_width_mm, prices_include_tax, enabled_rates, business_type, preset_profile";
+  const settingsRequest = supabase.from("shop_settings").select(settingsSelect).eq("organization_id", org).maybeSingle();
   const [{ data: settings, error: settingsError }, { data: company }, { data: products }, { data: parties }, { data: variants, error: variantError }, { data: credits, error: creditError }, { data: openSession, error: sessionError }, { data: staffRows }, { count: saleCount }, { data: categoryRows }] = await Promise.all([
-    supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates, business_type").eq("organization_id", org).maybeSingle(),
+    settingsRequest.then(async (result) => {
+      if (result.error && /preset_profile/i.test(result.error.message ?? "")) {
+        return supabase.from("shop_settings").select("ticket_width_mm, prices_include_tax, enabled_rates, business_type").eq("organization_id", org).maybeSingle();
+      }
+      return result;
+    }),
     supabase.from("company_settings").select("legal_name, ice, if_number, rc, tp, address, city").eq("organization_id", org).maybeSingle(),
     loadSellableProducts(supabase, org),
     supabase.from("third_parties").select("id, name, phone, mobile, whatsapp, ice, credit_limit").eq("organization_id", org).in("type", ["customer", "both"]).eq("status", "active").is("archived_at", null).order("name").limit(300),
@@ -191,6 +209,9 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       low: isLowShopStock(productStockMilli, minStockMilli, Boolean(product.track_stock)),
       category: categoryRow?.name ?? null,
       categoryId: categoryRow?.id ?? null,
+      shopVariant: textField(product, "shop_variant"),
+      shopSerial: textField(product, "shop_serial"),
+      shopLot: textField(product, "shop_lot"),
       soldByWeight: Boolean((product as { sold_by_weight?: boolean }).sold_by_weight),
       packBarcode: textField(product, "pack_barcode"),
       packQuantity: numberField(product, "pack_quantity"),
@@ -284,6 +305,7 @@ export async function loadShopScreen(): Promise<ShopScreenData> {
       openingCentimes: madToCentimes(openSession.opening_float),
     } : null,
     businessType: typeof settings?.business_type === "string" ? settings.business_type : null,
+    profile: parseShopPresetProfile("preset_profile" in (settings ?? {}) ? (settings as { preset_profile?: unknown }).preset_profile : null),
     staff: (staffRows ?? []).map((person) => ({ id: person.id, name: person.name, role: person.role })),
     hasSale: (saleCount ?? 0) > 0,
     categories: (categoryRows ?? []).filter((row) => row.id && row.name).map((row) => ({ id: row.id, name: row.name })),

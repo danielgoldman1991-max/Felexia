@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
+  <title>Farine 1 kg</title>
+  <rect width="320" height="240" rx="28" fill="#F6E7C1"/>
+  <rect x="36" y="28" width="248" height="184" rx="24" fill="#FFF8EA"/>
+  <path d="M118 92h84l10 78H108z" fill="#E09F3E"/><path d="M138 92c0-18 44-18 44 0" fill="none" stroke="#5C3B16" stroke-width="6"/>
+  <text x="160" y="206" text-anchor="middle" font-family="Nunito, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#5C3B16">Farine 1 kg</text>
+</svg>

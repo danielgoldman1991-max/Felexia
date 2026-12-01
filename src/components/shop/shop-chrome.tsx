@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Package, Receipt, Settings, Store, Users } from "lucide-react";
-import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopVersionIsStale, t, type ShopLocale } from "@shop/core";
+import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVersionIsStale, t, type ShopLocale, type ShopPresetProfile, type ShopTillFeatures } from "@shop/core";
 import { useShopTillCart } from "@/components/shop/shop-deployment";
 
 const ShopLocaleContext = createContext<ShopLocale>("fr");
@@ -74,6 +74,7 @@ export function ShopChrome({
   initialLocale = "fr",
   preview = false,
   deploymentId = "local",
+  profile = null,
 }: {
   children: ReactNode;
   organization: string;
@@ -81,7 +82,9 @@ export function ShopChrome({
   initialLocale?: ShopLocale;
   preview?: boolean;
   deploymentId?: string;
+  profile?: ShopPresetProfile | null;
 }) {
+  const till: ShopTillFeatures = shopTillFeatures(profile);
   const [locale, setLocale] = useState<ShopLocale>(initialLocale);
   const owner = isShopOwnerRole(role);
 
@@ -117,7 +120,7 @@ export function ShopChrome({
         {preview ? <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--muted)]">{t(locale, "common.preview")}</p> : null}
         <ShopDeploymentBanner initialId={deploymentId} />
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label={t(locale, "app.name")}>
-          {LINKS.filter((link) => owner || !("owner" in link)).map((link) => {
+          {LINKS.filter((link) => owner || !("owner" in link)).filter((link) => link.href !== "/boutique/salle" || till.floor).filter((link) => link.href !== "/boutique/cuisine" || till.kitchen).map((link) => {
             const Icon = link.icon;
             const className = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-sm font-medium text-[var(--foreground)]";
             const body = <><Icon className="h-4 w-4" aria-hidden="true" />{t(locale, link.key)}</>;

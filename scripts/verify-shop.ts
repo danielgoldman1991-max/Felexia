@@ -234,7 +234,7 @@ assert.equal(tenderOrTotal("", 1700), 1700);
 assert.equal(tenderOrTotal("20", 1700), 2000);
 const catalogActions = readFileSync("src/lib/shop/actions.ts", "utf8");
 const presetAction = catalogActions.slice(catalogActions.indexOf("export async function applyShopPreset"), catalogActions.indexOf("export async function saveShopStaff"));
-assert.equal(presetAction.includes('rpc("shop_save_business_type"'), true);
+assert.equal(presetAction.includes('rpc("shop_apply_preset"'), true);
 assert.equal(presetAction.includes("shop_settings"), false);
 assert.equal(/from\("shop_settings"\)\.(insert|update|upsert)/.test(catalogActions), false);
 assert.equal(isLowShopStock(3000, 5000, true), true);
@@ -251,7 +251,7 @@ assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes(
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("/boutique/impression/${ticket.id}/ticket`"), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("ticket?auto=1"), false);
 assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes("Type de commerce enregistré."), true);
-assert.equal(catalogActions.includes("shop_save_business_type"), true);
+assert.equal(catalogActions.includes("shop_apply_preset"), true);
 assert.equal(catalogActions.includes(".limit(1)"), true);
 assert.equal(/sold_by_weight\|pack_barcode\|column/.test(catalogActions), false);
 assert.equal(catalogActions.includes('error.code === "PGRST204"'), true);
