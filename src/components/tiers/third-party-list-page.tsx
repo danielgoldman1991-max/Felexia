@@ -3,6 +3,8 @@ import {
   Building2, CalendarClock, ChevronLeft, ChevronRight, CreditCard, Download, Plus, SearchX, Star, Store, Truck, Upload, Users,
 } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import { ESSENTIAL_EMPTY } from "@/lib/essential-empty-states";
 import { PageHeader } from "@/components/erp/page-header";
 import { StatCard } from "@/components/erp/stat-card";
 import { ModulePage } from "@/components/erp/module-page";
@@ -106,6 +108,9 @@ export async function ThirdPartyListPage({
   const meta = titles[forcedType ?? "all"];
   const hasFilters = Boolean(filters.query || filters.city || (filters.status && filters.status !== "active") || (filters.vat && filters.vat !== "all") || (!forcedType && filters.type && filters.type !== "all"));
   const contactLabel = forcedType === "customer" ? "client" : forcedType === "supplier" ? "fournisseur" : forcedType === "prospect" ? "prospect" : "contact";
+  const essentialEmptyCta = !fullAccess && canWrite && (forcedType === "customer" || forcedType === "supplier")
+    ? (forcedType === "customer" ? ESSENTIAL_EMPTY.customers : ESSENTIAL_EMPTY.suppliers)
+    : undefined;
   const ContactIcon = forcedType === "supplier" ? Truck : Users;
   const exportParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (typeof value === "string") exportParams.set(key, value);
@@ -181,9 +186,9 @@ export async function ThirdPartyListPage({
       ) : (
         <EmptyState
           title={hasFilters ? `Aucun ${contactLabel} ne correspond` : `Aucun ${contactLabel} pour le moment`}
-          description={hasFilters ? "Essayez un autre nom ou réinitialisez les filtres pour retrouver vos contacts." : forcedType === "supplier" ? "Ajoutez un fournisseur pour enregistrer vos factures d’achat et suivre vos paiements." : forcedType === "customer" ? "Ajoutez un client pour créer votre première facture de vente et suivre ses règlements." : "Ajoutez vos contacts pour les retrouver facilement dans vos documents."}
+          description={essentialEmptyCta && !hasFilters ? essentialEmptyCta.description : hasFilters ? "Essayez un autre nom ou réinitialisez les filtres pour retrouver vos contacts." : forcedType === "supplier" ? "Ajoutez un fournisseur pour enregistrer vos factures d’achat et suivre vos paiements." : forcedType === "customer" ? "Ajoutez un client pour créer votre première facture de vente et suivre ses règlements." : "Ajoutez vos contacts pour les retrouver facilement dans vos documents."}
           icon={hasFilters ? <SearchX className="h-6 w-6" /> : <ContactIcon className="h-6 w-6" />}
-          action={hasFilters ? <Button variant="secondary" asChild><Link href="?">Réinitialiser les filtres</Link></Button> : undefined}
+          action={hasFilters ? <Button variant="secondary" asChild><Link href="?">Réinitialiser les filtres</Link></Button> : essentialEmptyCta ? <EssentialEmptyAction cta={essentialEmptyCta} /> : undefined}
         />
       )}    
     </ModulePage>

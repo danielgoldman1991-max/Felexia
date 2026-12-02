@@ -8,12 +8,20 @@ import { MoneyDisplay } from "@/components/erp/money-display";
 import { PageHeader } from "@/components/erp/page-header";
 import { formatDate } from "@/lib/format";
 import { listSupplierPayments } from "@/lib/purchases";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import { requireActiveWorkspace } from "@/lib/auth";
+import { isReadOnlyRole } from "@/lib/auth/roles";
+import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
+import { hasFullErpAccess } from "@/lib/launch-access";
+import { ESSENTIAL_EMPTY } from "@/lib/essential-empty-states";
 import { SUPPLIER_PAYMENT_STATUS_LABELS } from "@/lib/purchase-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function SupplierPaymentsPage() {
   const { rows } = await listSupplierPayments();
+  const workspace = await requireActiveWorkspace();
+  const essentialEmpty = !isReadOnlyRole(workspace.role) && canWriteWorkspaceSubscription(workspace.subscription) && !(await hasFullErpAccess(workspace.organization.id));
   return (
     <ModulePage>
       <PageHeader
@@ -22,7 +30,7 @@ export default async function SupplierPaymentsPage() {
         actions={<Button asChild><Link href="/achats/paiements/new"><Plus className="h-4 w-4" aria-hidden="true" />Nouveau règlement</Link></Button>}
       />
       {rows.length === 0 ? (
-        <EmptyState title="Aucun règlement fournisseur pour le moment" description="Enregistrez un paiement pour suivre le règlement de vos factures d’achat." icon={<ArrowUpRight className="h-6 w-6" />} />
+        <EmptyState title="Aucun règlement fournisseur pour le moment" description={essentialEmpty ? ESSENTIAL_EMPTY.supplierPayments.description : "Enregistrez un paiement pour suivre le règlement de vos factures d’achat."} icon={<ArrowUpRight className="h-6 w-6" />} action={essentialEmpty ? <EssentialEmptyAction cta={ESSENTIAL_EMPTY.supplierPayments} /> : undefined} />
       ) : (
         <Table>
           <thead><tr><Th>Numéro</Th><Th>Fournisseur</Th><Th>Date</Th><Th className="text-right">Montant</Th><Th>Statut</Th><Th>Actions</Th></tr></thead>

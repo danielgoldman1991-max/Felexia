@@ -3,6 +3,8 @@ import { Eye, Pencil, Printer, ReceiptText, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, Td, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import type { EssentialEmptyCta } from "@/lib/essential-empty-states";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { InvoiceStatusBadge } from "@/components/invoices/invoice-status-badge";
 import { formatDate } from "@/lib/format";
@@ -30,7 +32,10 @@ function AccountingSummary({ invoice }: { invoice: CustomerInvoiceRecord }) {
   return <p className="text-xs text-[var(--muted)]">{label}</p>;
 }
 
-export function CustomerInvoicesTable({ rows, filtered = false }: { rows: CustomerInvoiceRecord[]; filtered?: boolean }) {
+export function CustomerInvoicesTable({ rows, filtered = false, emptyCta }: { rows: CustomerInvoiceRecord[]; filtered?: boolean; emptyCta?: EssentialEmptyCta }) {
+  if (rows.length === 0 && emptyCta && !filtered) {
+    return <EmptyState title="Aucune facture pour le moment" description={emptyCta.description} icon={<ReceiptText className="h-6 w-6" />} action={<EssentialEmptyAction cta={emptyCta} />} />;
+  }
   if (rows.length === 0) {
     return <EmptyState title={filtered ? "Aucune facture ne correspond" : "Aucune facture de vente pour le moment"} description={filtered ? "Modifiez votre recherche ou réinitialisez les filtres pour retrouver vos factures." : "Créez votre première facture pour facturer un client et suivre son règlement."} icon={filtered ? <SearchX className="h-6 w-6" /> : <ReceiptText className="h-6 w-6" />} action={filtered ? <Button variant="secondary" asChild><Link href="/facturation/factures">Réinitialiser les filtres</Link></Button> : undefined} />;
   }

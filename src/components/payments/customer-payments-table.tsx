@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowDownLeft, Eye, Link2, Pencil } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import type { EssentialEmptyCta } from "@/lib/essential-empty-states";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { Button } from "@/components/ui/button";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -9,7 +11,10 @@ import { getPaymentMethodLabel } from "@/lib/payment-terms";
 import { formatDate } from "@/lib/format";
 import type { CustomerPaymentRecord } from "@/lib/payment-types";
 
-export function CustomerPaymentsTable({ rows }: { rows: CustomerPaymentRecord[] }) {
+export function CustomerPaymentsTable({ rows, emptyCta }: { rows: CustomerPaymentRecord[]; emptyCta?: EssentialEmptyCta }) {
+  if (rows.length === 0 && emptyCta) {
+    return <EmptyState title="Aucun règlement reçu pour le moment" description={emptyCta.description} icon={<ArrowDownLeft className="h-6 w-6" />} action={<EssentialEmptyAction cta={emptyCta} />} />;
+  }
   if (rows.length === 0) {
     return <EmptyState title="Aucun règlement reçu pour le moment" description="Enregistrez un encaissement client, puis affectez-le à une ou plusieurs factures." icon={<ArrowDownLeft className="h-6 w-6" />} />;
   }

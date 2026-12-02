@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { useActionState } from "react";
 import { Archive, CheckCircle2, Eye, Pencil } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import type { EssentialEmptyCta } from "@/lib/essential-empty-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -24,7 +26,8 @@ function InlineAction({ label, id, action, icon, variant = "ghost" }: { label: s
   return <form action={formAction}><Button type="submit" variant={variant} className="h-9 w-9 px-0" title={label} disabled={pending}>{icon}</Button></form>;
 }
 
-export function TreasuryAccountsTable({ rows, canManage = true }: { rows: TreasuryAccountRecord[]; canManage?: boolean }) {
+export function TreasuryAccountsTable({ rows, canManage = true, emptyCta }: { rows: TreasuryAccountRecord[]; canManage?: boolean; emptyCta?: EssentialEmptyCta }) {
+  if (rows.length === 0 && emptyCta && canManage) return <EmptyState title="Aucun compte pour le moment" description={emptyCta.description} action={<EssentialEmptyAction cta={emptyCta} />} />;
   if (rows.length === 0) return <EmptyState title="Aucun compte de tresorerie." description={canManage ? "Creez une banque, une caisse ou une passerelle de paiement." : "Votre administrateur peut ajouter un compte de trésorerie."} />;
   return (
     <Table>
