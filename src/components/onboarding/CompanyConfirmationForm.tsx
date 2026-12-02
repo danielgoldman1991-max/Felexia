@@ -7,6 +7,7 @@ import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { createEntrepriseAction, type CreateEntrepriseState } from "@/lib/actions/create-entreprise";
 import type { CompanyOnboardingPrefill } from "@/lib/company-lookup/types";
 import { normalizeIce, normalizeMoroccanPhone } from "@/lib/ice/ice";
+import { trackOnboardingEvent } from "@/lib/onboarding-events-client";
 
 const initialState: CreateEntrepriseState = { error: null };
 const MAX_LOGO_SIZE = 5 * 1024 * 1024;
@@ -87,6 +88,9 @@ export function CompanyConfirmationForm({
     prefill?.ice || prefill?.adresse || prefill?.rc || prefill?.identifiantFiscal
     || logoError || optionalErrorKeys.some((key) => state.fieldErrors?.[key]),
   );
+
+  // Anonymous funnel measurement (user id + step only); silent if anything fails.
+  useEffect(() => { trackOnboardingEvent("company_form_shown"); }, []);
 
   useEffect(() => {
     return () => {
