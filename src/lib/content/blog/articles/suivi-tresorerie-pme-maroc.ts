@@ -1,0 +1,181 @@
+import { publicOfferCopy } from "@/lib/content/blog/offers";
+import { bullets, h2, h3, p, type BlogArticle } from "@/lib/content/blog/types";
+
+const offer = publicOfferCopy();
+const consulted = "02/12/2026";
+
+const article: BlogArticle = {
+  slug: "suivi-tresorerie-pme-maroc",
+  path: "/blog/suivi-tresorerie-pme-maroc",
+  title: "Suivi de trésorerie d’une PME au Maroc | Felexia",
+  description: "Suivi de trésorerie d’une PME au Maroc : banque, caisse et règlements réunis, soldes d’ouverture, erreurs à éviter et essai de 15 jours sans carte.",
+  h1: "Suivi de trésorerie d’une PME : banque, caisse et règlements dans un seul tableau",
+  category: "tresorerie",
+  publishedAt: "2026-12-02",
+  updatedAt: "2026-12-02",
+  author: "Équipe Felexia",
+  featured: true,
+  cover: {
+    webp: "/images/blog/blog-suivi-tresorerie-pme-maroc.webp",
+    avif: "/images/blog/blog-suivi-tresorerie-pme-maroc.avif",
+    alt: "Illustration de pièces dorées, d’un livret et d’un document rejoignant un graphique en barres, aux couleurs bleu et menthe",
+    width: 1600,
+    height: 900,
+  },
+  essentials: [
+    "Le suivi de trésorerie d’une PME, c’est voir dans un même tableau ce qui est en banque, ce qui est en caisse, et ce qui a déjà été encaissé ou reste dû.",
+    "On pose d’abord les soldes d’ouverture à une date, puis on rattache chaque règlement à une facture, et on note les transferts entre la banque et la caisse.",
+    "La liste des factures impayées complète le tableau : c’est l’argent encore à encaisser, pas la position du jour. Un rapprochement bancaire ou une prévision formalisée est un autre travail.",
+    `FelexiaERP ESSENTIEL suit la banque, la caisse, les transferts et les règlements, à ${offer.monthly} MAD HT par mois. Le rapprochement et les prévisions sont dans PRO, sur devis.`,
+  ],
+  introduction: [
+    "Le relevé bancaire peut afficher un solde confortable, et la semaine suivante manquer. Souvent, la caisse, les acomptes déjà reçus et les factures encore ouvertes vivent dans des fichiers séparés. Personne n’a le même chiffre au même moment.",
+    "Ce guide explique comment rassembler banque, caisse et règlements dans un seul tableau, pour une PME au Maroc. Il ne construit pas une prévision à plusieurs mois. Les relances et les délais légaux sont traités à part, dans ",
+    { href: "/blog/relance-facture-impayee-maroc", label: "Relancer une facture impayée" },
+    " et dans ",
+    { href: "/blog/delais-paiement-maroc-loi-69-21", label: "Délais de paiement, loi 69-21" },
+    ". Ici, on parle de la position et du fil des encaissements.",
+  ],
+  blocks: [
+    h2("definition", "Ce qu’on appelle suivi de trésorerie, pour une petite entreprise"),
+    p("Trois questions suffisent au quotidien. Combien y a-t-il sur le ou les comptes bancaires de l’entreprise ? Combien reste-t-il en caisse, en espèces ? Qu’est-ce qui a déjà été encaissé sur les factures émises, et qu’est-ce qui reste dû ?"),
+    p("Ce n’est pas une prévision : une prévision ajoute des hypothèses sur les semaines à venir. Ce n’est pas non plus un rapprochement bancaire, qui compare ligne à ligne le journal et le relevé de la banque. Et ce n’est pas une comptabilité certifiée : les journaux restent le fil que votre expert-comptable relit, comme le rappelle ",
+      { href: "/blog/journaux-comptables-pme-maroc", label: "Journaux comptables d’une PME" },
+      "."),
+    p("Le logiciel de facturation enregistre déjà la pièce et le règlement. Le tableau de trésorerie sert à les lire ensemble, en dirhams, à une date donnée. Le périmètre d’une facturation rangée est décrit sur ",
+      { href: "/logiciel-facturation-maroc", label: "la page logiciel de facturation au Maroc" },
+      "."),
+    p("Quand deux personnes touchent aux encaissements — un associé à la banque, un employé à la caisse — le tableau unique évite les versions concurrentes. On s’accorde sur la date, sur les soldes de départ, et sur le fait qu’un règlement n’existe dans le suivi que s’il est rattaché à une pièce."),
+    h2("trois-fils", "Les trois fils à réunir : banque, caisse, règlements"),
+    h3("banque", "La banque"),
+    p("Chaque compte de l’entreprise a un solde, des entrées (virement reçu, dépôt d’espèces, encaissement d’un chèque) et des sorties (paiement fournisseur, prélèvement, virement sortant). Si l’activité a deux banques, le tableau les distingue : un seul total mélange les disponibilités et empêche de voir un compte à découvert."),
+    h3("caisse", "La caisse"),
+    p("Les espèces reçues au comptoir ou lors d’une tournée ne sont pas « déjà en banque ». Tant qu’elles n’ont pas été déposées, elles restent un solde de caisse. Oublier ce solde sous-estime la position ; le traiter comme un encaissement bancaire la surestime une fois le dépôt fait, si le transfert n’est pas noté."),
+    h3("reglements", "Les règlements, rattachés aux factures"),
+    p("Un virement sur le relevé ne dit pas, à lui seul, quelle facture est soldée. Le règlement — total ou partiel — doit être rattaché à la pièce. Sinon, on relance un client déjà en partie payé, ou l’on croit disponible une somme qui correspond encore à une facture ouverte. Les modes de règlement écrits dans l’export, notamment pour SIMPL, sont précisés dans ",
+      { href: "/blog/modes-paiement-facture-maroc", label: "Modes de paiement et codes du relevé" },
+      "."),
+    p("Le même tableau doit aussi porter les sorties : paiements fournisseurs, loyer, charges, et les versements que vous préparez pour la TVA ou d’autres échéances. Une trésorerie qui n’enregistre que les encaissements clients donne une position trop optimiste. Le régime de TVA — à l’encaissement ou sur les débits — change la date à déclarer, pas le jour où l’argent entre réellement ; le détail est dans ",
+      { href: "/blog/tva-encaissement-ou-debits-maroc", label: "TVA à l’encaissement ou sur les débits" },
+      "."),
+    h2("tableau", "Construire le tableau, à partir des soldes d’ouverture"),
+    p("On choisit une date — souvent le début d’une semaine, d’un mois, ou d’une période de TVA, par commodité, pas par obligation. À cette date, on pose les soldes réels de la banque et de la caisse. Ce sont les à-nouveaux du suivi, pas encore les écritures de reprise que votre conseil validera."),
+    {
+      type: "checklist",
+      title: "Dans l’ordre, pour un tableau lisible",
+      items: [
+        "Fixer la date et noter les soldes d’ouverture de chaque banque et de la caisse.",
+        "Rattacher les règlements déjà reçus, y compris partiels, aux factures concernées.",
+        "Enregistrer les paiements fournisseurs et les autres sorties, sur le bon compte.",
+        "Noter les transferts entre caisse et banque, sans les compter comme un produit.",
+        "Lister à part les factures encore ouvertes, avec leur échéance, sans les ajouter au solde du jour.",
+        "Relire : banque + caisse = disponible ; impayés = encore à encaisser.",
+      ],
+    },
+    p("La liste des impayés éclaire la suite, elle ne gonfle pas la position actuelle. Un client qui doit 12 000 MAD TTC n’a pas encore versé cette somme. La loi n° 69-21, publiée au Bulletin officiel n° 7204 du 15 juin 2023, fixe un délai de 60 jours sans accord et de 120 jours au plus s’il est convenu, à compter de la date d’émission de la facture, pour les entreprises au-delà de deux millions de dirhams de chiffre d’affaires. Suivre l’échéance dans le même outil que le règlement aide à voir ce qui approche, sans confondre créance et encaissement."),
+    {
+      type: "table",
+      caption: "Ce qui entre dans le tableau simple, et ce qui relève d’un autre travail",
+      columns: ["Élément", "Dans le suivi simple", "Ailleurs"],
+      rows: [
+        ["Soldes banque et caisse", "Oui, à la date choisie", "Le rapprochement ligne à ligne avec le relevé est un travail distinct"],
+        ["Règlements rattachés aux factures", "Oui, totaux ou partiels", "—"],
+        ["Transferts internes", "Oui, sans les traiter comme un produit", "—"],
+        ["Factures encore ouvertes", "En liste, avec l’échéance", "Pas dans le solde disponible du jour"],
+        ["Prévision sur plusieurs semaines", "Non, ce n’est pas le même exercice", "Prévisions formalisées, souvent dans un périmètre ERP / PRO"],
+        ["Analyses dans Excel", "Par export, si besoin", "Oui, à partir des données du logiciel, pas d’une seconde saisie"],
+      ],
+    },
+    {
+      type: "example",
+      kicker: "Exemple fictif",
+      title: "Épicerie Atlas, une position au 2 décembre",
+      note: "Société fictive, ICE de démonstration 000000000000000, montants en dirhams. Aucun lien avec une entreprise réelle.",
+      rows: [
+        { label: "Entreprise", value: "Épicerie Atlas SARL AU, Casablanca, ICE 000000000000000", annotation: "Identifiants de démonstration, à ne pas copier sur une pièce réelle." },
+        { label: "Soldes d’ouverture au 2 décembre 2026", value: "Banque 42 000 MAD ; caisse 3 600 MAD", annotation: "Disponible du jour, avant les mouvements de la journée : 45 600 MAD." },
+        { label: "Règlement reçu", value: "Virement de 9 600 MAD TTC, rattaché à la facture FAC-2026-041", annotation: "La banque passe à 51 600 MAD. La facture est soldée." },
+        { label: "Encaissement espèces", value: "1 200 MAD TTC reçus en caisse sur FAC-2026-044, règlement partiel", annotation: "La caisse passe à 4 800 MAD. Il reste un solde dû sur cette facture." },
+        { label: "Transfert", value: "Dépôt de 2 000 MAD de la caisse vers la banque", annotation: "La banque passe à 53 600 MAD, la caisse à 2 800 MAD. Le disponible total ne change pas." },
+        { label: "Lecture", value: "Disponible 56 400 MAD ; factures encore ouvertes 18 400 MAD TTC", annotation: "Les 18 400 MAD ne s’ajoutent pas au disponible. Ils figurent dans la liste des impayés." },
+      ],
+    },
+    p("Dans cet exemple, le dépôt d’espèces n’enrichit pas l’entreprise : l’argent change seulement de lieu. C’est l’erreur la plus fréquente quand on additionne les lignes sans distinguer un transfert d’un encaissement client."),
+    p("La fréquence du suivi dépend de l’activité. Une entreprise qui encaisse surtout en espèces gagne à refermer le tableau chaque soir, ou au moins en fin de semaine. Une activité principalement à virement peut se contenter d’un point fixe, par exemple en début de semaine, à condition de n’oublier aucun règlement partiel arrivé entre-temps. Il n’existe pas ici de cadence officielle : l’utile, c’est une date tenue et des soldes qui correspondent aux comptes."),
+    h2("erreurs", "Erreurs fréquentes"),
+    bullets([
+      ["Lire seulement le SMS ou l’application de la banque, et ignorer la caisse."],
+      ["Enregistrer un virement sans le rattacher à la facture, puis relancer le TTC entier."],
+      ["Compter les factures impayées comme si l’argent était déjà sur le compte."],
+      ["Traiter un dépôt d’espèces ou un transfert interne comme une recette."],
+      ["Mélanger un compte personnel et le compte de l’entreprise dans le même solde."],
+      ["Attendre une prévision formalisée pour commencer, alors que la position du jour n’est pas encore posée."],
+    ]),
+    {
+      type: "callout",
+      tone: "accountant",
+      title: "À vérifier avec votre expert-comptable",
+      paragraphs: [[
+        "Les à-nouveaux, le régime de TVA — à l’encaissement ou sur les débits — et la façon de présenter la trésorerie à la fiduciaire se jugent sur votre dossier. Le tableau de suivi prépare une lecture en dirhams ; il ne remplace pas les journaux ni une validation comptable. Si une consigne de votre conseil ou un écran de portail contredit ce guide, le conseil et le portail priment.",
+      ]],
+    },
+    {
+      type: "callout",
+      tone: "product",
+      title: "Avec Felexia",
+      paragraphs: [[
+        `ESSENTIEL enregistre les comptes bancaires, les caisses, les transferts internes et les règlements rattachés aux factures, en dirhams, à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an. Le rapprochement bancaire et les prévisions de trésorerie sont dans PRO, sur devis. Voyez `,
+        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation au Maroc" },
+        ". ",
+        offer.offerPitch,
+      ]],
+    },
+  ],
+  questions: [
+    {
+      question: "Quelle différence entre un suivi de trésorerie et une prévision ?",
+      answer: "Le suivi décrit la position à une date : banque, caisse, règlements déjà reçus, factures encore ouvertes. La prévision ajoute des hypothèses sur les semaines suivantes. Dans Felexia, le suivi simple est dans ESSENTIEL ; les prévisions formalisées sont dans PRO, sur devis.",
+    },
+    {
+      question: "Faut-il un rapprochement bancaire pour commencer ce suivi ?",
+      answer: "Non. On peut poser les soldes et rattacher les règlements dès qu’on a une date et les pièces. Le rapprochement compare ensuite, ligne à ligne, le journal et le relevé de la banque. C’est un contrôle utile, distinct, prévu dans Felexia PRO.",
+    },
+    {
+      question: "Comment traiter un règlement partiel dans le tableau ?",
+      answer: "On l’attache à la facture pour le montant réellement reçu, sur le compte qui l’a encaissé. Le reste dû demeure dans la liste des impayés. Relancer le TTC entier ferait double emploi avec la somme déjà en caisse ou en banque.",
+    },
+    {
+      question: "La caisse doit-elle figurer dans le même tableau que la banque ?",
+      answer: "Oui, si l’entreprise encaisse des espèces. Tant que le dépôt n’est pas fait, cet argent n’est pas sur le compte. Une fois déposé, un transfert évite de le compter deux fois.",
+    },
+    {
+      question: "Que faire des factures impayées dans ce suivi ?",
+      answer: "Les lister à part, avec l’échéance, sans les ajouter au disponible du jour. Elles indiquent ce qui reste à encaisser. Le calendrier de relance et les délais de la loi 69-21 se lisent dans les articles dédiés.",
+    },
+    {
+      question: "Ce suivi remplace-t-il les journaux comptables ?",
+      answer: "Non. Les journaux de banque, de caisse, de vente et d’achat restent le fil comptable, à relire avec votre conseil. Le tableau de trésorerie s’en nourrit ; il ne s’y substitue pas.",
+    },
+  ],
+  cta: {
+    label: `Essayez Felexia ${offer.trial}, sans carte bancaire`,
+    href: "/login?mode=register",
+    note: offer.offerPitch,
+  },
+  related: [
+    { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
+    { href: "/blog/relance-facture-impayee-maroc", label: "Relancer une facture impayée" },
+    { href: "/blog/modes-paiement-facture-maroc", label: "Modes de paiement et codes du relevé" },
+    { href: "/blog/journaux-comptables-pme-maroc", label: "Journaux comptables d’une PME" },
+  ],
+  sources: [
+    { label: "Secrétariat général du gouvernement — Bulletin officiel n° 7204 du 15 juin 2023, dahir n° 1-23-40 portant promulgation de la loi n° 69-21 (délais de paiement).", href: "https://www.sgg.gov.ma/BO/AR/3111/2023/BO_7204_Ar.pdf", consulted },
+    { label: "Direction générale des impôts — page Téléservices (SIMPL-TVA et autres services en ligne), pour le contexte des modes de règlement déclarés.", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page ESSENTIEL : comptes, caisses, mouvements et transferts ; le rapprochement et les prévisions sont renvoyés à PRO.", href: "/essentiel", consulted },
+    { label: "Felexia — page Logiciel de facturation au Maroc, pour le rattachement des règlements aux pièces.", href: "/logiciel-facturation-maroc", consulted },
+  ],
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 2 décembre 2026.",
+};
+
+export default article;
