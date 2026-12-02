@@ -259,56 +259,70 @@ export const sections: SidebarSection[] = [
   { key: "settings", label: "Paramètres", href: "/parametres", icon: Settings },
 ];
 
-/** The launch menu follows the daily invoice → payment workflow. */
+/**
+ * ESSENTIEL menu: 7 plain-French entries following the daily work (client → sale → purchase → money),
+ * accounting screens grouped under « Pour mon comptable ». Felexia Shop only shows for allowlisted companies.
+ * Section keys stay stable for the navigation model; every former destination is still listed.
+ */
 export const lightSections: SidebarSection[] = [
   { key: "dashboard", label: "Accueil", href: "/dashboard", icon: LayoutDashboard },
   { ...shopSection, label: "Felexia Shop" },
   {
+    key: "clients",
+    label: "Mes clients",
+    href: "/tiers/clients",
+    icon: Users,
+    items: [
+      { label: "Tous mes clients", href: "/tiers/clients", icon: Users },
+      { label: "Importer des clients", href: "/tiers/import", icon: ArrowLeftRight },
+    ],
+  },
+  {
     key: "ventes",
-    label: "Ventes",
+    label: "Mes ventes",
     href: "/facturation/factures",
     icon: BadgeDollarSign,
     items: [
-      { label: "Factures clients", href: "/facturation/factures", icon: Receipt },
-      { label: "Facturation électronique", href: "/facturation/electronique", icon: FileText },
-      { label: "Clients", href: "/tiers/clients", icon: Users },
+      { label: "Mes factures", href: "/facturation/factures", icon: Receipt },
       { label: "Règlements reçus", href: "/facturation/paiements", icon: WalletCards },
+      { label: "Avoirs clients", href: "/facturation/avoirs", icon: RotateCcw },
+      { label: "Facturation électronique", href: "/facturation/electronique", icon: FileText },
     ],
   },
   {
     key: "achats",
-    label: "Achats",
+    label: "Mes achats",
     href: "/achats/factures",
     icon: ShoppingCart,
     items: [
-      { label: "Factures fournisseurs", href: "/achats/factures", icon: Receipt },
-      { label: "Fournisseurs", href: "/achats/fournisseurs", icon: Building2 },
+      { label: "Factures d’achat", href: "/achats/factures", icon: Receipt },
+      { label: "Mes fournisseurs", href: "/achats/fournisseurs", icon: Building2 },
       { label: "Règlements versés", href: "/achats/paiements", icon: WalletCards },
       { label: "Avoirs fournisseurs", href: "/achats/avoirs", icon: Receipt },
     ],
   },
   {
     key: "tresorerie",
-    label: "Trésorerie",
+    label: "Mon argent",
     href: "/tresorerie",
     icon: Landmark,
     items: [
-      { label: "Vue d'ensemble", href: "/tresorerie", icon: Gauge },
-      { label: "Comptes & caisses", href: "/tresorerie/comptes", icon: Landmark },
-      { label: "Mouvements", href: "/tresorerie/mouvements", icon: ArrowLeftRight },
-      { label: "Consultation & export", href: "/tresorerie/consultation", icon: FileText },
+      { label: "Vue d’ensemble", href: "/tresorerie", icon: Gauge },
+      { label: "Banques et caisses", href: "/tresorerie/comptes", icon: Landmark },
+      { label: "Entrées et sorties", href: "/tresorerie/mouvements", icon: ArrowLeftRight },
+      { label: "Consulter et exporter", href: "/tresorerie/consultation", icon: FileText },
     ],
   },
   {
     key: "journaux",
-    label: "Journaux",
+    label: "Pour mon comptable",
     href: "/comptabilite/journaux",
     icon: BookOpen,
     items: [
-      { label: "Mes journaux", href: "/comptabilite/journaux", icon: BookOpen },
+      { label: "Journaux", href: "/comptabilite/journaux", icon: BookOpen },
       { label: "Écritures", href: "/comptabilite/ecritures", icon: FileText },
       { label: "Déclaration TVA", href: "/comptabilite/tva/declarations", icon: Calculator },
     ],
   },
-  { key: "settings", label: "Paramètres", href: "/parametres", icon: Settings },
+  { key: "settings", label: "Mon entreprise", href: "/parametres", icon: Building2 },
 ];

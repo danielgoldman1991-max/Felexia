@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AppShellClient } from "@/components/layout/app-shell-client";
 import { redirectShopOnlyCompany, requireActiveWorkspace } from "@/lib/auth";
-import { getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
+import { getEssentialChecklist, getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isShopEnabled, isShopErpModuleEnabled } from "@/lib/feature-flags/shop";
@@ -46,12 +46,22 @@ export async function AppShell({ children }: { children: ReactNode }) {
     showWelcomeGuide = true;
   }
 
+  // ESSENTIEL: keep « Premiers pas » pinned in the menu until the 3 getting-started steps are done.
+  let firstStepsPending = false;
+  if (!fullAccess) {
+    try {
+      firstStepsPending = !(await getEssentialChecklist(workspace.organization.id)).isCompleted;
+    } catch {
+      firstStepsPending = false;
+    }
+  }
+
   const gate = isShopEnabled({ organizationId: workspace.organization.id, userId: workspace.userId });
   const shopEnabled = isShopErpModuleEnabled({ gate, ...(await shopProductFlags(workspace.organization.id)) });
   const shopMenu = await shopMenuModules(shopEnabled, workspace.organization.id);
 
   return (
-    <AppShellClient workspace={workspace} showWelcomeGuide={showWelcomeGuide} fullAccess={fullAccess} shopEnabled={shopEnabled} shopFloor={shopMenu.floor} shopKitchen={shopMenu.kitchen}>
+    <AppShellClient workspace={workspace} showWelcomeGuide={showWelcomeGuide} fullAccess={fullAccess} shopEnabled={shopEnabled} shopFloor={shopMenu.floor} shopKitchen={shopMenu.kitchen} firstStepsPending={firstStepsPending}>
       {children}
     </AppShellClient>
   );

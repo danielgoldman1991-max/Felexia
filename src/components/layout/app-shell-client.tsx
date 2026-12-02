@@ -48,6 +48,7 @@ export function AppShellClient({
   shopEnabled = false,
   shopFloor = true,
   shopKitchen = true,
+  firstStepsPending = false,
 }: {
   children: ReactNode;
   workspace: ActiveWorkspace;
@@ -56,6 +57,7 @@ export function AppShellClient({
   shopEnabled?: boolean;
   shopFloor?: boolean;
   shopKitchen?: boolean;
+  firstStepsPending?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const desktop = useDesktopNavigation();
@@ -78,6 +80,8 @@ export function AppShellClient({
         shopEnabled={shopEnabled}
         shopFloor={shopFloor}
         shopKitchen={shopKitchen}
+        readOnly={readOnly}
+        firstStepsPending={firstStepsPending}
       /></Suspense>
 
       <div inert={mobileOpen && !desktop} className="app-main-workspace min-h-screen min-w-0 max-w-full overflow-x-clip transition-[padding] duration-300 lg:pl-[272px]">
