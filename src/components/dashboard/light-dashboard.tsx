@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, FilePlus2, Landmark, Receipt, ShoppingCart, WalletCards } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, FilePlus2, Landmark, Receipt, ShoppingCart, WalletCards } from "lucide-react";
 import { ModulePage } from "@/components/erp/module-page";
 import { TrialStartedBanner } from "@/components/dashboard/trial-started-banner";
 import { requireActiveWorkspace } from "@/lib/auth";
@@ -7,7 +7,8 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { getLightDashboardData } from "@/lib/dashboard-data";
-import { getOnboardingChecklist, hasNoBusinessDocument } from "@/lib/onboarding";
+import { getEssentialChecklist, hasNoBusinessDocument } from "@/lib/onboarding";
+import { EssentialChecklistCard } from "@/components/dashboard/essential-checklist";
 import { FirstStepsWelcome } from "@/components/dashboard/first-steps-welcome";
 
 const money = (value: number, currency = "MAD") => `${new Intl.NumberFormat("fr-MA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} ${currency}`;
@@ -17,7 +18,7 @@ export async function LightDashboard({ searchParams }: {
 }) {
   const workspace = await requireActiveWorkspace();
   const [data, checklist, params, noDocumentYet] = await Promise.all([
-    getLightDashboardData(), getOnboardingChecklist(workspace.organization.id), searchParams,
+    getLightDashboardData(), getEssentialChecklist(workspace.organization.id), searchParams,
     hasNoBusinessDocument(workspace.organization.id),
   ]);
   const readOnly = isReadOnlyRole(workspace.role) || !canWriteWorkspaceSubscription(workspace.subscription);
@@ -26,6 +27,12 @@ export async function LightDashboard({ searchParams }: {
   const trialStarted = Array.isArray(params?.trial_started) ? params.trial_started[0] : params?.trial_started;
   const setupNotice = Array.isArray(params?.setup_notice) ? params.setup_notice[0] : params?.setup_notice;
   const skipWelcome = (Array.isArray(params?.skipWelcome) ? params.skipWelcome[0] : params?.skipWelcome) === "1";
+  // Until the first invoice exists, the 0,00 MAD tiles, the empty « dernières factures » and the
+  // accounting shortcuts are hidden: the page shows the actions and the getting-started list only.
+  const hasInvoice = (data?.recentInvoices.length ?? 0) > 0;
+  const showActivity = !data || hasInvoice;
+  const showChecklist = !readOnly && !operator;
+  const checklistCard = showChecklist ? <EssentialChecklistCard checklist={checklist} organizationId={workspace.organization.id} /> : null;
   const actions = readOnly ? [
     { label: "Factures de vente", description: "Consulter les factures clients", href: "/facturation/factures", icon: Receipt, primary: true },
     { label: "Factures d’achat", description: "Consulter les factures fournisseurs", href: "/achats/factures", icon: ShoppingCart, primary: false },
@@ -70,7 +77,7 @@ export async function LightDashboard({ searchParams }: {
         <header>
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">{workspace.organization.name}</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-[-0.035em] text-[var(--foreground)] md:text-[1.75rem]">Bonjour{name ? ` ${name}` : ""}</h1>
-          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Vos factures, vos règlements et votre trésorerie, simplement.</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{showActivity ? "Vos factures, vos règlements et votre trésorerie, simplement." : "Voici comment bien démarrer."}</p>
         </header>
 
         {!readOnly && !operator && (trialStarted === "1" || workspace.subscription?.status === "trialing") ? <TrialStartedBanner forceOpen={trialStarted === "1"} planCode={workspace.subscription?.planCode} /> : null}
@@ -80,6 +87,8 @@ export async function LightDashboard({ searchParams }: {
             Votre entreprise est créée. Certains réglages de démarrage restent à finaliser. <Link href="/comptabilite/journaux" className="font-semibold text-[var(--primary)] underline">Ouvrez vos journaux pour réessayer</Link>. Si le problème persiste, <Link href="/parametres/modules" className="font-semibold text-[var(--primary)] underline">contactez notre équipe</Link> avant d’inviter vos collaborateurs.
           </p>
         ) : null}
+
+        {!showActivity ? checklistCard : null}
 
         <section aria-labelledby="actions-title">
           <h2 id="actions-title" className="mb-3 text-base font-semibold text-[var(--foreground)]">{readOnly ? "Que souhaitez-vous consulter ?" : "Que souhaitez-vous faire ?"}</h2>
@@ -94,11 +103,10 @@ export async function LightDashboard({ searchParams }: {
           </div>
         </section>
 
-        {!readOnly && !operator && !checklist.isCompleted ? <Link href="/bienvenue" className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--primary)]">
-          <span className="flex items-center gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--primary)]" /><span><span className="block text-sm font-semibold">Vos premiers pas</span><span className="mt-1 block text-xs text-[var(--muted)]">{checklist.completedCount}/{checklist.totalCount} étapes réalisées. Configurez votre entreprise et créez votre première facture.</span></span></span>
-          <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--primary)]">Continuer<ArrowRight className="h-4 w-4" /></span>
-        </Link> : null}
 
+        {showActivity ? checklistCard : null}
+
+        {showActivity ? <>
         <section aria-labelledby="overview-title">
           <h2 id="overview-title" className="mb-3 text-base font-semibold">Votre activité en un regard</h2>
           {!data ? <p role="status" className="mb-3 rounded-xl bg-[var(--warning-soft)] p-3 text-sm">Les indicateurs sont momentanément indisponibles. Vous pouvez continuer à consulter vos factures.</p> : null}
@@ -122,6 +130,7 @@ export async function LightDashboard({ searchParams }: {
           <Link href="/tresorerie" className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-4 text-sm font-medium"><WalletCards className="h-5 w-5 text-[var(--primary)]" />Consulter ma trésorerie<ArrowRight className="ml-auto h-4 w-4" /></Link>
           <Link href="/comptabilite/journaux" className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-4 text-sm font-medium"><BookOpen className="h-5 w-5 text-[var(--primary)]" />Consulter mes journaux<ArrowRight className="ml-auto h-4 w-4" /></Link>
         </div>
+        </> : null}
       </div>
     </ModulePage>
   );

@@ -10,12 +10,15 @@ import { getTreasuryAccountCounters, listTreasuryAccounts } from "@/lib/treasury
 import { requireActiveWorkspace } from "@/lib/auth";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { isReadOnlyRole } from "@/lib/auth/roles";
+import { hasFullErpAccess } from "@/lib/launch-access";
+import { ESSENTIAL_EMPTY } from "@/lib/essential-empty-states";
 
 export const dynamic = "force-dynamic";
 
 export default async function TreasuryAccountsPage() {
   const workspace = await requireActiveWorkspace();
   const canWrite = !isOperatorRole(workspace.role) && !isReadOnlyRole(workspace.role);
+  const essentialEmpty = canWrite && !(await hasFullErpAccess(workspace.organization.id));
   const [rows, counters] = await Promise.all([listTreasuryAccounts(), getTreasuryAccountCounters()]);
   return (
     <ModulePage>
@@ -29,7 +32,7 @@ export default async function TreasuryAccountsPage() {
         <StatCard title="Actifs" value={counters.active} />
         <StatCard title="Par défaut" value={counters.defaultAccount?.name ?? "-"} />
       </div>
-      <Card><CardContent><TreasuryAccountsTable rows={rows} canManage={canWrite} /></CardContent></Card>
+      <Card><CardContent><TreasuryAccountsTable rows={rows} canManage={canWrite} emptyCta={essentialEmpty ? ESSENTIAL_EMPTY.treasuryAccounts : undefined} /></CardContent></Card>
     </ModulePage>
   );
 }

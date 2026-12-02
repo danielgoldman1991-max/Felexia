@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, Td, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import type { EssentialEmptyCta } from "@/lib/essential-empty-states";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { formatDate } from "@/lib/format";
 import { SupplierOrderStatusBadge, SupplierReceiptStatusBadge } from "@/components/purchases/purchase-status-badge";
@@ -57,7 +59,8 @@ export function PurchaseDocumentsTable({ rows, type, canWrite = false }: { rows:
   );
 }
 
-export function SupplierInvoicesTable({ rows }: { rows: SupplierInvoiceRecord[] }) {
+export function SupplierInvoicesTable({ rows, emptyCta }: { rows: SupplierInvoiceRecord[]; emptyCta?: EssentialEmptyCta }) {
+  if (rows.length === 0 && emptyCta) return <EmptyState title="Aucune facture d’achat pour le moment" description={emptyCta.description} icon={<ReceiptText className="h-6 w-6" />} action={<EssentialEmptyAction cta={emptyCta} />} />;
   if (rows.length === 0) return <EmptyState title="Aucune facture d’achat pour le moment" description="Enregistrez une facture fournisseur pour suivre vos achats et préparer son règlement." icon={<ReceiptText className="h-6 w-6" />} />;
   return (
     <Table>

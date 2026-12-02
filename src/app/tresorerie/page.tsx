@@ -12,6 +12,9 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { isReadOnlyRole } from "@/lib/auth/roles";
+import { EmptyState } from "@/components/erp/empty-state";
+import { EssentialEmptyAction } from "@/components/erp/essential-empty-action";
+import { ESSENTIAL_EMPTY } from "@/lib/essential-empty-states";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +23,15 @@ export default async function TreasuryDashboardPage() {
   const fullAccess = !isOperatorRole(workspace.role) && await hasFullErpAccess(workspace.organization.id);
   const canWrite = !isOperatorRole(workspace.role) && !isReadOnlyRole(workspace.role);
   const dashboard = await getTreasuryDashboard();
+  // ESSENTIEL, no account yet: one sentence and one button instead of empty tiles and tables.
+  if (!fullAccess && canWrite && dashboard.accounts.length === 0 && dashboard.recentTransactions.length === 0) {
+    return (
+      <ModulePage>
+        <PageHeader title="Trésorerie" description="Retrouvez vos soldes bancaires, votre caisse et vos entrées et sorties d’argent." />
+        <EmptyState title="Aucun compte pour le moment" description={ESSENTIAL_EMPTY.treasuryAccounts.description} action={<EssentialEmptyAction cta={ESSENTIAL_EMPTY.treasuryAccounts} />} />
+      </ModulePage>
+    );
+  }
   return (
     <ModulePage>
       <PageHeader

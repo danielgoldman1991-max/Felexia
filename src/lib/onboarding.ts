@@ -71,14 +71,15 @@ export async function getMissingCompanyLegalMentions(organizationId: string): Pr
 }
 
 /**
- * True when the company has not saved any sale, purchase or payment yet.
+ * True when the company has not saved anything yet: no client or supplier, sale, purchase or payment.
+ * Once a first client exists, the home page switches to the getting-started list.
  * Used to show the first-login welcome screen to ESSENTIEL companies only.
  * Any read error returns false so the usual dashboard is shown.
  */
 export async function hasNoBusinessDocument(organizationId: string): Promise<boolean> {
   try {
     const supabase = await createClient();
-    const tables = ["customer_invoices", "supplier_invoices", "customer_payments", "sales_documents"] as const;
+    const tables = ["customer_invoices", "supplier_invoices", "customer_payments", "sales_documents", "third_parties"] as const;
     const results = await Promise.all(tables.map((table) =>
       supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
     ));
@@ -87,4 +88,48 @@ export async function hasNoBusinessDocument(organizationId: string): Promise<boo
   } catch {
     return false;
   }
+}
+
+export type EssentialChecklistStep = {
+  key: "company" | "customer" | "invoice" | "purchase";
+  title: string;
+  description: string;
+  actionLabel: string;
+  href: string;
+  completed: boolean;
+  optional?: boolean;
+};
+export type EssentialChecklist = {
+  steps: EssentialChecklistStep[];
+  completedCount: number;
+  totalCount: number;
+  isCompleted: boolean;
+};
+
+/**
+ * ESSENTIEL getting-started list: three required steps (company, first client,
+ * first invoice) and one optional step (first purchase invoice, not counted).
+ * Read-only; the PRO checklist above is untouched.
+ */
+export async function getEssentialChecklist(organizationId: string): Promise<EssentialChecklist> {
+  const supabase = await createClient();
+  const [organization, settings, customers, invoices, purchases] = await Promise.all([
+    supabase.from("organizations").select("name, address, city").eq("id", organizationId).maybeSingle(),
+    supabase.from("company_settings").select("legal_name, address, city").eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("third_parties").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).contains("types", ["customer"]).neq("status", "archived"),
+    supabase.from("customer_invoices").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("status", "cancelled").is("archived_at", null),
+    supabase.from("supplier_invoices").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("status", "cancelled").is("archived_at", null),
+  ]);
+  const name = organization.data?.name || settings.data?.legal_name;
+  const address = organization.data?.address || settings.data?.address;
+  const city = organization.data?.city || settings.data?.city;
+  const steps: EssentialChecklistStep[] = [
+    { key: "company", title: "Compléter mon entreprise", description: "Adresse et ICE : ils apparaissent sur vos factures.", actionLabel: "Compléter", href: "/parametres/entreprise", completed: [name, address, city].every(hasText) },
+    { key: "customer", title: "Ajouter mon premier client", description: "Le nom suffit pour commencer.", actionLabel: "Ajouter un client", href: "/tiers/new?type=customer", completed: (customers.count ?? 0) > 0 },
+    { key: "invoice", title: "Créer ma première facture", description: "Quelques lignes, et c’est fait.", actionLabel: "Créer la facture", href: "/facturation/factures/new", completed: (invoices.count ?? 0) > 0 },
+    { key: "purchase", title: "Saisir une facture d’achat", description: "Facultatif : une facture reçue d’un fournisseur.", actionLabel: "Saisir la facture", href: "/achats/factures/new", completed: (purchases.count ?? 0) > 0, optional: true },
+  ];
+  const required = steps.filter((step) => !step.optional);
+  const completedCount = required.filter((step) => step.completed).length;
+  return { steps, completedCount, totalCount: required.length, isCompleted: completedCount === required.length };
 }
