@@ -875,3 +875,37 @@ export async function archiveThirdPartyAttachment(
   revalidatePath(`/tiers/${thirdPartyId}`);
   return { success: true };
 }
+
+export type QuickCustomerResult =
+  | { success: true; customer: { id: string; name: string; phone: string | null; email: string | null; ice: string | null; city: string | null } }
+  | { success: false; error: string; duplicate?: boolean };
+
+/**
+ * Creates a customer from inside the invoice form without leaving the page.
+ * Same checks, permissions and duplicate warning as the full client form.
+ */
+export async function createCustomerQuick(formData: FormData): Promise<QuickCustomerResult> {
+  formData.set("type_customer", "on");
+  formData.delete("type_supplier");
+  formData.delete("type_prospect");
+  if (!text(formData, "country")) formData.set("country", "MA");
+  formData.set("status", "active");
+  const result = await persistThirdParty(formData);
+  if (!result.success) {
+    const duplicate = "data" in result && Boolean(result.data?.duplicate);
+    return { success: false, error: result.error ?? "Le client n’a pas pu être créé.", duplicate };
+  }
+  revalidatePath("/tiers");
+  revalidatePath("/facturation/factures/new");
+  return {
+    success: true,
+    customer: {
+      id: result.id,
+      name: result.name ?? text(formData, "name") ?? "",
+      phone: text(formData, "phone"),
+      email: text(formData, "email"),
+      ice: text(formData, "ice"),
+      city: text(formData, "city"),
+    },
+  };
+}
