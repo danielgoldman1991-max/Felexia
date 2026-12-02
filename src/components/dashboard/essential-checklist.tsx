@@ -31,7 +31,7 @@ export function EssentialChecklistCard({ checklist, organizationId }: { checklis
   const nextKey = checklist.steps.find((step) => !step.completed && !step.optional)?.key;
 
   return (
-    <section aria-labelledby="checklist-title" className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">
+    <section id="premiers-pas" aria-labelledby="checklist-title" className="scroll-mt-24 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="checklist-title" className="text-base font-semibold text-[var(--foreground)]">

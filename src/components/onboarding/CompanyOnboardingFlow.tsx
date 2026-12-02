@@ -20,7 +20,8 @@ export function CompanyOnboardingFlow({
   initialAvatarUrl?: string | null;
   nextPath?: string;
 }) {
-  const [step, setStep] = useState<Step>("lookup");
+  // The 3-field form comes first; the ICE lookup is an optional shortcut that prefills it.
+  const [step, setStep] = useState<Step>("confirmation");
   const [prefill, setPrefill] = useState<CompanyOnboardingPrefill | null>(null);
 
   return step === "lookup" ? (
@@ -30,7 +31,7 @@ export function CompanyOnboardingFlow({
         setStep("confirmation");
       }}
       onManual={(payload) => {
-        setPrefill(payload?.result ?? null);
+        setPrefill(payload?.result ?? prefill);
         setStep("confirmation");
       }}
     />

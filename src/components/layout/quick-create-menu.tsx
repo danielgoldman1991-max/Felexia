@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isOperatorPathAllowed } from "@/lib/auth/operator-access";
+import { ESSENTIAL_CREATE_ACTIONS } from "@/lib/essential-create-actions";
+import { ESSENTIAL_CREATE_ICONS } from "@/components/layout/essential-create-menu";
 
 const groups = [
   {
@@ -76,31 +78,11 @@ const groups = [
   },
 ];
 
+// ESSENTIEL: same short list as the sidebar « + Créer » button.
 const lightGroups = [
-  {
-    title: "Ventes",
-    items: [
-      { label: "Facture client", href: "/facturation/factures/new", icon: Receipt },
-      { label: "Encaisser un règlement", href: "/facturation/paiements/new", icon: WalletCards },
-      { label: "Nouveau client", href: "/tiers/new?type=customer", icon: Users },
-    ],
-  },
-  {
-    title: "Achats",
-    items: [
-      { label: "Facture fournisseur", href: "/achats/factures/new", icon: Receipt },
-      { label: "Régler un fournisseur", href: "/achats/paiements/new", icon: WalletCards },
-      { label: "Nouveau fournisseur", href: "/tiers/new?type=supplier", icon: Building2 },
-    ],
-  },
-  {
-    title: "Trésorerie",
-    items: [
-      { label: "Compte bancaire ou caisse", href: "/tresorerie/comptes/new", icon: Landmark },
-      { label: "Entrée ou sortie d'argent", href: "/tresorerie/mouvements/new", icon: Banknote },
-    ],
-  },
-];
+  { title: "Le plus courant", items: ESSENTIAL_CREATE_ACTIONS.filter((action) => action.main) },
+  { title: "Autres", items: ESSENTIAL_CREATE_ACTIONS.filter((action) => !action.main) },
+].map((group) => ({ ...group, items: group.items.map((action) => ({ label: action.label, href: action.href, icon: ESSENTIAL_CREATE_ICONS[action.key] ?? Plus })) }));
 
 export function QuickCreateMenu({ fullAccess = false, operator = false }: { fullAccess?: boolean; operator?: boolean }) {
   const [open, setOpen] = useState(false);

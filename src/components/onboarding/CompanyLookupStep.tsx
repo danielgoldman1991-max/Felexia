@@ -282,7 +282,7 @@ export function CompanyLookupStep({
         setResponse({
           status: "unavailable",
           message:
-            "La recherche automatique n’a pas pu aboutir. Vous pouvez continuer manuellement avec les informations dont vous disposez.",
+            "La recherche n’a pas pu aboutir. Vous pouvez continuer manuellement avec les informations dont vous disposez.",
         });
         return;
       }
@@ -300,11 +300,11 @@ export function CompanyLookupStep({
         setSelectedResult(data.result);
       }
     } catch {
-      toast.error("La recherche automatique n’a pas pu aboutir.");
+      toast.error("La recherche n’a pas pu aboutir.");
       setResponse({
         status: "unavailable",
         message:
-          "La recherche automatique n’a pas pu aboutir. Vous pouvez continuer manuellement avec les informations dont vous disposez.",
+          "La recherche n’a pas pu aboutir. Vous pouvez continuer manuellement avec les informations dont vous disposez.",
       });
     } finally {
       searchInFlight.current = false;
@@ -372,7 +372,7 @@ export function CompanyLookupStep({
               onClick={handleManual}
               className="mt-3 text-sm font-medium text-[var(--primary)] transition hover:underline"
             >
-              Créer manuellement
+              Revenir au formulaire sans ICE
             </button>
             {error ? <p className="mt-3 text-sm text-[var(--danger)]">{error}</p> : null}
           </div>
@@ -456,10 +456,10 @@ export function CompanyLookupStep({
       {response && ["unavailable", "blocked", "invalid_input", "ambiguous"].includes(response.status) && !candidates.length ? (
         <section role="alert" className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">
           <h2 className="text-base font-semibold text-[var(--foreground)]">
-            {response.status === "invalid_input" ? "Vérifiez votre recherche" : response.status === "ambiguous" ? "Recherche à préciser" : "Recherche automatique indisponible"}
+            {response.status === "invalid_input" ? "Vérifiez votre recherche" : response.status === "ambiguous" ? "Recherche à préciser" : "Recherche indisponible"}
           </h2>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            {response.message || "La recherche automatique n’a pas pu aboutir. Vous pouvez continuer manuellement."}
+            {response.message || "La recherche n’a pas pu aboutir. Vous pouvez continuer manuellement."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={handleManual}>

@@ -9,11 +9,13 @@ import {
   KeyRound,
   LogOut,
   Settings,
+  Sparkles,
   User,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { HelpDropdown } from "@/components/layout/help-dropdown";
+import { EssentialCreateMenu } from "@/components/layout/essential-create-menu";
 import { NotificationDropdown } from "@/components/notifications/notification-dropdown";
 import { cn, initials } from "@/lib/utils";
 import { getVisibleNavigationSections, resolveNavigationLocation } from "@/components/layout/navigation-model";
@@ -41,6 +43,8 @@ export function Sidebar({
   shopEnabled = false,
   shopFloor = true,
   shopKitchen = true,
+  readOnly = false,
+  firstStepsPending = false,
 }: {
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -51,11 +55,16 @@ export function Sidebar({
   shopEnabled?: boolean;
   shopFloor?: boolean;
   shopKitchen?: boolean;
+  /** Read-only role or expired subscription: no create action is shown. */
+  readOnly?: boolean;
+  /** ESSENTIEL: the getting-started list on the home page is not finished yet. */
+  firstStepsPending?: boolean;
 }) {
   const pathname = usePathname();
   const search = useSearchParams()?.toString() ?? "";
   const operator = isOperatorRole(workspace?.role);
   const shopCashier = isShopCashierRole(workspace?.role);
+  const essentialWriter = !fullAccess && !readOnly && !operator && !shopCashier;
   const visibleSections = useMemo(
     () =>
       getVisibleNavigationSections({ fullAccess, operator, showWelcomeGuide, enabledModules: workspace?.enabledModules, shopCashier, shopEnabled, shopFloor, shopKitchen }),
@@ -186,6 +195,7 @@ export function Sidebar({
               </span>
               {!operator ? <Settings className="h-4 w-4 shrink-0 text-[var(--sidebar-muted)] transition group-hover:text-[var(--sidebar-foreground)]" /> : null}
             </Link>
+            {essentialWriter ? <div className="mt-3"><EssentialCreateMenu onNavigate={onCloseMobile} /></div> : null}
             <div className="mt-3 flex items-center gap-2 lg:hidden">
               <NotificationDropdown align="left" />
               <HelpDropdown align="left" fullAccess={fullAccess && !operator} operator={operator} />
@@ -194,6 +204,17 @@ export function Sidebar({
           </div>
 
           <nav aria-label="Navigation principale" className="app-sidebar-nav relative z-10 min-h-0 flex-1 space-y-1 overflow-y-auto border-t border-[var(--sidebar-border)] px-3 py-4 scrollbar-thin">
+            {essentialWriter && firstStepsPending ? (
+              <Link
+                href="/dashboard#premiers-pas"
+                onClick={onCloseMobile}
+                className="mb-3 flex min-h-11 items-center gap-3 rounded-xl border border-[color-mix(in_srgb,#2454D8_30%,transparent)] bg-[var(--primary-soft)] px-3 py-2.5 text-sm font-semibold text-[#2454D8] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              >
+                <Sparkles className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Premiers pas</span>
+                <span className="text-xs font-medium">À finir</span>
+              </Link>
+            ) : null}
             <p className="app-nav-caption">Espace de travail</p>
             {visibleSections.map((section) => {
               const Icon = section.icon;

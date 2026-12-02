@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Building2, FileText, Globe2, Mail, MapPin, Phone, Upload, User } from "lucide-react";
+import { Building2, FileText, Globe2, Mail, MapPin, Phone, Search, Upload, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { createEntrepriseAction, type CreateEntrepriseState } from "@/lib/actions/create-entreprise";
@@ -158,10 +158,6 @@ export function CompanyConfirmationForm({
               <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)] md:text-3xl">Créez votre espace en 1 minute</h1>
               <p className="mt-2 text-sm text-[var(--muted)]">Trois informations suffisent pour commencer. Le reste pourra être complété plus tard dans « Mon entreprise ».</p>
             </div>
-            <Button type="button" variant="secondary" onClick={onBack}>
-              <ArrowLeft className="h-4 w-4" />
-              Retour
-            </Button>
           </div>
 
           <section className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">
@@ -172,6 +168,14 @@ export function CompanyConfirmationForm({
                 <Field label="Téléphone" name="telephone" type="tel" defaultValue="+212 " error={state.fieldErrors?.telephone} icon={Phone} required onChange={normalizeMoroccanPhone} />
               </div>
             </div>
+            <p className="mt-4 border-t border-[var(--border-subtle)] pt-4 text-sm text-[var(--muted)]">
+              Vous connaissez votre ICE ?{" "}
+              <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                Retrouver mon entreprise avec l’ICE
+              </button>
+              <span className="block text-xs">Facultatif : remplit le formulaire pour vous.</span>
+            </p>
           </section>
 
           <details open={hasOptionalDetails} className="group rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] p-5 shadow-[var(--shadow-sm)]">

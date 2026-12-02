@@ -75,6 +75,7 @@ function mount({ mobileOpen = true, desktop = false, rootOverflow = "", bodyOver
     "lucide-react": new Proxy({}, { get: () => stub }),
     "@/components/brand/BrandLogo": { BrandLogo: stub },
     "@/components/layout/help-dropdown": { HelpDropdown: stub },
+    "@/components/layout/essential-create-menu": { EssentialCreateMenu: stub },
     "@/components/notifications/notification-dropdown": { NotificationDropdown: stub },
     "@/components/layout/navigation-model": {
       getVisibleNavigationSections: () => [],

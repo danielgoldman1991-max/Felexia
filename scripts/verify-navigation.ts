@@ -82,14 +82,16 @@ const operator = getVisibleNavigationSections({ fullAccess: true, operator: true
 
 // Concrete registry expectations catch policy drift even if both implementations change.
 equal(full.map((section) => section.key), ["dashboard", "welcome", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Full ERP section inventory");
-equal(light.map((section) => section.key), ["dashboard", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
+equal(light.map((section) => section.key), ["dashboard", "clients", "ventes", "achats", "tresorerie", "journaux", "settings"], "ESSENTIEL section inventory");
 equal(operator.map((section) => section.key), ["dashboard", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "comptabilite", "settings"], "Operator section inventory");
 equal(getVisibleNavigationSections({ fullAccess: true, operator: false, showWelcomeGuide: false }).map((section) => section.key), ["dashboard", "settings"], "Full ERP without enabled modules exposes only common sections");
 equal(full.some((section) => section.key === "shop"), false, "Felexia Shop stays out of the default menu");
 const shopMenuOptions = { fullAccess: true, operator: false, showWelcomeGuide: true, enabledModules: allModules, shopEnabled: true };
 equal(getVisibleNavigationSections(shopMenuOptions), publishedVisibility(shopMenuOptions), "Allowlisted shop menu matches the published registry");
 equal(getVisibleNavigationSections(shopMenuOptions).map((section) => section.key), ["dashboard", "welcome", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Allowlisted companies keep Felexia Shop");
-equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/electronique", "/tiers/clients", "/facturation/paiements"], "ESSENTIEL sales destinations remain available");
+equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/paiements", "/facturation/avoirs", "/facturation/electronique"], "ESSENTIEL sales destinations remain available");
+equal(light.find((section) => section.key === "clients")?.items?.map((item) => item.href), ["/tiers/clients", "/tiers/import"], "ESSENTIEL client destinations remain available");
+equal(light.find((section) => section.key === "journaux")?.items?.map((item) => item.label), ["Journaux", "Écritures", "Déclaration TVA"], "ESSENTIEL accounting screens sit under « Pour mon comptable »");
 equal(operator.find((section) => section.key === "comptabilite")?.items?.map((item) => item.href), ["/comptabilite/ecritures", "/comptabilite/journaux"], "Operator accounting destinations stay limited");
 equal(operator.find((section) => section.key === "achats")?.href, "/achats/fournisseurs", "Operator purchase entry uses its first allowed destination");
 equal(operator.find((section) => section.key === "facturation")?.href, "/facturation/factures", "Operator billing entry uses its first allowed destination");
@@ -130,7 +132,7 @@ const actualCases: [SidebarSection[], string, string, string | undefined, string
   [full, "/dashboard/", "", "dashboard", undefined, true],
   [full, "/does-not-exist", "", undefined, undefined, false],
   [light, "/facturation/factures", "paymentStatus=unpaid", "ventes", "/facturation/factures", true],
-  [light, "/tiers/clients/example", "", "ventes", "/tiers/clients", false],
+  [light, "/tiers/clients/example", "", "clients", "/tiers/clients", false],
   [light, "/achats/avoirs/new", "", "achats", "/achats/avoirs", false],
   [light, "/rh/employes", "", undefined, undefined, false],
   [operator, "/parametres/profil", "", "settings", undefined, true],
