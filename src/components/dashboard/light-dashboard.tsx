@@ -7,22 +7,25 @@ import { isReadOnlyRole } from "@/lib/auth/roles";
 import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { getLightDashboardData } from "@/lib/dashboard-data";
-import { getOnboardingChecklist } from "@/lib/onboarding";
+import { getOnboardingChecklist, hasNoBusinessDocument } from "@/lib/onboarding";
+import { FirstStepsWelcome } from "@/components/dashboard/first-steps-welcome";
 
 const money = (value: number, currency = "MAD") => `${new Intl.NumberFormat("fr-MA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} ${currency}`;
 
 export async function LightDashboard({ searchParams }: {
-  searchParams?: Promise<{ trial_started?: string | string[]; setup_notice?: string | string[] }>;
+  searchParams?: Promise<{ trial_started?: string | string[]; setup_notice?: string | string[]; skipWelcome?: string | string[] }>;
 }) {
   const workspace = await requireActiveWorkspace();
-  const [data, checklist, params] = await Promise.all([
+  const [data, checklist, params, noDocumentYet] = await Promise.all([
     getLightDashboardData(), getOnboardingChecklist(workspace.organization.id), searchParams,
+    hasNoBusinessDocument(workspace.organization.id),
   ]);
   const readOnly = isReadOnlyRole(workspace.role) || !canWriteWorkspaceSubscription(workspace.subscription);
   const operator = isOperatorRole(workspace.role);
   const name = workspace.profile?.full_name?.trim().split(/\s+/)[0];
   const trialStarted = Array.isArray(params?.trial_started) ? params.trial_started[0] : params?.trial_started;
   const setupNotice = Array.isArray(params?.setup_notice) ? params.setup_notice[0] : params?.setup_notice;
+  const skipWelcome = (Array.isArray(params?.skipWelcome) ? params.skipWelcome[0] : params?.skipWelcome) === "1";
   const actions = readOnly ? [
     { label: "Factures de vente", description: "Consulter les factures clients", href: "/facturation/factures", icon: Receipt, primary: true },
     { label: "Factures d’achat", description: "Consulter les factures fournisseurs", href: "/achats/factures", icon: ShoppingCart, primary: false },
@@ -40,6 +43,26 @@ export async function LightDashboard({ searchParams }: {
     { label: "Trésorerie disponible", value: data?.cash, caption: "Solde des comptes et caisses actifs", href: "/tresorerie/comptes", icon: Landmark },
     { label: "Ventes du mois TTC", value: data?.monthlySales, caption: "Factures de vente validées ce mois-ci", href: "/facturation/factures", icon: Receipt },
   ];
+
+  if (!readOnly && !operator && noDocumentYet && !skipWelcome) {
+    return (
+      <ModulePage>
+        <div className="w-full space-y-6">
+          {setupNotice === "defaults_incomplete" ? (
+            <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm leading-6">
+              Votre entreprise est créée. Certains réglages de démarrage restent à finaliser. <Link href="/comptabilite/journaux" className="font-semibold text-[var(--primary)] underline">Ouvrez vos journaux pour réessayer</Link>. Si le problème persiste, <Link href="/parametres/modules" className="font-semibold text-[var(--primary)] underline">contactez notre équipe</Link> avant d’inviter vos collaborateurs.
+            </p>
+          ) : null}
+          {workspace.subscription?.status === "trialing" ? (
+            <p className="text-center text-xs text-[var(--muted)] sm:text-left">
+              Votre essai gratuit est activé. <Link href="/parametres/abonnement" className="font-medium text-[var(--primary)] hover:underline">Voir mon abonnement</Link>
+            </p>
+          ) : null}
+          <FirstStepsWelcome firstName={name} organizationName={workspace.organization.name} />
+        </div>
+      </ModulePage>
+    );
+  }
 
   return (
     <ModulePage>

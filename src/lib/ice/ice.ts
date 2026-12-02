@@ -187,7 +187,9 @@ export function validateCompanyConfirmationInput(input: CompanyConfirmationInput
   const errors: Record<string, string> = {};
 
   if (normalized.raisonSociale.length < 2) errors.raisonSociale = "La raison sociale est obligatoire.";
-  if (normalized.adresse.length < 5) errors.adresse = "L’adresse complète est obligatoire.";
+  // The address is optional at sign-up (ESSENTIEL first-login simplification);
+  // when given, it must still be a usable address.
+  if (normalized.adresse && normalized.adresse.length < 5) errors.adresse = "L’adresse saisie est trop courte.";
   if (!normalized.ville) errors.ville = "La ville est obligatoire.";
   if (!normalized.telephone) errors.telephone = "Le numéro de téléphone est obligatoire.";
   if (!normalized.emailEnt) {
