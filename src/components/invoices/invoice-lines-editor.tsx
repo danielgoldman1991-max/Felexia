@@ -19,6 +19,12 @@ type Props = {
   units: UnitForSalesSelect[];
   taxRates: TaxRateForSalesSelect[];
   fullAccess?: boolean;
+  /**
+   * Optional: receives the line being typed but not added yet (or null), plus
+   * a plain-French reason when it cannot be used. Lets the parent form save it
+   * with the invoice instead of silently ignoring it.
+   */
+  onPendingLineChange?: (pending: { line: InvoiceLineFormValue | null; error: string | null }) => void;
 };
 
 function toNumber(value: string) {
@@ -26,20 +32,60 @@ function toNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates, fullAccess = false }: Props) {
+export type PreparedDraftLine = { line: InvoiceLineFormValue; error: null } | { line: null; error: string };
+
+/** Same checks as « Ajouter la ligne ». Exported for the parent form and tests. */
+export function prepareDraftLine(draft: InvoiceLineFormValue, quantityText: string, units: UnitForSalesSelect[], taxRates: TaxRateForSalesSelect[]): PreparedDraftLine {
+  let prepared = calculateInvoiceLine({ ...draft, quantity: Number(quantityText.replace(",", ".")) });
+  if (prepared.mode === "product" && !prepared.product_id) return { line: null, error: "Sélectionnez un article ou un service." };
+  if (!prepared.description.trim()) return { line: null, error: "Saisissez une description." };
+  if (quantityDraftError(quantityText)) return { line: null, error: "La quantité ne peut pas être négative." };
+  if (!(Number(quantityText.replace(",", ".")) > 0)) return { line: null, error: "La quantité doit être supérieure à zéro." };
+  if (isIndivisibleUnit(prepared, units) && !Number.isInteger(prepared.quantity)) return { line: null, error: "La quantité doit être entière pour l’unité U." };
+  if (prepared.unit_price_ht < 0) return { line: null, error: "Le prix ne peut pas être négatif." };
+  if (!prepared.tax_rate_id && taxRates.length > 0) {
+    const fallback =
+      taxRates.find((tax) => tax.is_default) ??
+      taxRates.find((tax) => Number(tax.rate) === 20) ??
+      taxRates[0];
+    if (fallback) prepared = calculateInvoiceLine({ ...prepared, tax_rate_id: fallback.id, tax_rate: Number(fallback.rate) });
+  }
+  return { line: { ...prepared, id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}` }, error: null };
+}
+
+/** A draft counts as « started » once the user typed a description, picked an article or set a price. */
+export function isDraftLineStarted(draft: InvoiceLineFormValue): boolean {
+  return Boolean(draft.description.trim() || draft.product_id || Number(draft.unit_price_ht) > 0);
+}
+
+export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates, fullAccess = false, onPendingLineChange }: Props) {
   function emptyLine() {
     const tax = taxRates.find((item) => item.is_default) ?? taxRates.find((item) => Number(item.rate) === 20) ?? taxRates[0];
     return calculateInvoiceLine({ ...createEmptyInvoiceLine(), mode: fullAccess ? "product" : "free", tax_rate_id: tax?.id ?? "", tax_rate: Number(tax?.rate ?? 0) });
   }
-  const [draft, setDraft] = useState<InvoiceLineFormValue>(emptyLine);
-  const [quantityText, setQuantityText] = useState("1");
+  const [draft, setDraftState] = useState<InvoiceLineFormValue>(emptyLine);
+  const [quantityText, setQuantityTextState] = useState("1");
+
+  function report(nextDraft: InvoiceLineFormValue, nextQuantityText: string) {
+    if (!onPendingLineChange) return;
+    if (!isDraftLineStarted(nextDraft)) return onPendingLineChange({ line: null, error: null });
+    onPendingLineChange(prepareDraftLine(nextDraft, nextQuantityText, units, taxRates));
+  }
+  function setDraft(nextDraft: InvoiceLineFormValue, nextQuantityText = quantityText) {
+    setDraftState(nextDraft);
+    report(nextDraft, nextQuantityText);
+  }
+  function setQuantityText(nextQuantityText: string) {
+    setQuantityTextState(nextQuantityText);
+    report(draft, nextQuantityText);
+  }
   const [error, setError] = useState<string | null>(null);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const totals = calculateInvoiceTotals(lines);
   const indivisible = isIndivisibleUnit(draft, units);
 
-  function update(next: InvoiceLineFormValue) {
-    setDraft(calculateInvoiceLine(next));
+  function update(next: InvoiceLineFormValue, nextQuantityText = quantityText) {
+    setDraft(calculateInvoiceLine(next), nextQuantityText);
   }
 
   function handleProductChange(productId: string) {
@@ -65,23 +111,12 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
   }
 
   function addLine() {
-    let prepared = calculateInvoiceLine({ ...draft, quantity: Number(quantityText.replace(",", ".")) });
-    if (prepared.mode === "product" && !prepared.product_id) return setError("Sélectionnez un article ou un service.");
-    if (!prepared.description.trim()) return setError("Saisissez une description.");
-    if (quantityDraftError(quantityText)) return setError("La quantité ne peut pas être négative.");
-    if (!(Number(quantityText.replace(",", ".")) > 0)) return setError("La quantité doit être supérieure à zéro.");
-    if (isIndivisibleUnit(prepared, units) && !Number.isInteger(prepared.quantity)) return setError("La quantité doit être entière pour l’unité U.");
-    if (prepared.unit_price_ht < 0) return setError("Le prix ne peut pas être négatif.");
-    if (!prepared.tax_rate_id && taxRates.length > 0) {
-      const fallback =
-        taxRates.find((tax) => tax.is_default) ??
-        taxRates.find((tax) => Number(tax.rate) === 20) ??
-        taxRates[0];
-      if (fallback) prepared = calculateInvoiceLine({ ...prepared, tax_rate_id: fallback.id, tax_rate: Number(fallback.rate) });
-    }
-    onChange([...lines, { ...prepared, id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}` }]);
-    setDraft(emptyLine());
-    setQuantityText("1");
+    const prepared = prepareDraftLine(draft, quantityText, units, taxRates);
+    if (prepared.error !== null) return setError(prepared.error);
+    onChange([...lines, prepared.line]);
+    setDraftState(emptyLine());
+    setQuantityTextState("1");
+    onPendingLineChange?.({ line: null, error: null });
     setError(null);
   }
 
@@ -143,7 +178,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
               setError(null);
               if (raw.trim() === "" || raw.endsWith(".") || raw.endsWith(",")) return;
               const quantity = toNumber(raw.replace(",", "."));
-              update({ ...draft, quantity: indivisible && quantity >= 1 ? normalizeIndivisibleQuantity(quantity) : quantity });
+              update({ ...draft, quantity: indivisible && quantity >= 1 ? normalizeIndivisibleQuantity(quantity) : quantity }, raw);
             }} />
           </label>
           {fullAccess ? <label className="flex flex-col gap-1 text-xs">
@@ -162,7 +197,10 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
           </label>
         </div>
         {error ? <p className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
-        <Button type="button" className="mt-3" onClick={addLine}>Ajouter la ligne</Button>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="secondary" onClick={addLine}>Ajouter la ligne</Button>
+          {onPendingLineChange ? <span className="text-xs text-[var(--muted)]">Une seule ligne ? Pas besoin de cliquer ici : elle sera ajoutée à l’enregistrement de la facture.</span> : null}
+        </div>
       </div>
 
       <Table>

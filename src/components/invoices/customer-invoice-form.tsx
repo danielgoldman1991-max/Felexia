@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { FileText } from "lucide-react";
+import { FileText, UserPlus } from "lucide-react";
 import { BillableDeliveryNotesModal } from "@/components/invoices/billable-delivery-notes-modal";
 import { CustomerCombobox } from "@/components/sales/customer-combobox";
 import { InvoiceLinesEditor } from "@/components/invoices/invoice-lines-editor";
+import { QuickCustomerDialog } from "@/components/invoices/quick-customer-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -55,7 +56,7 @@ function today() {
 
 export function CustomerInvoiceForm({
   action,
-  customers,
+  customers: initialCustomers,
   products,
   units,
   taxRates,
@@ -83,6 +84,10 @@ export function CustomerInvoiceForm({
   currency = "MAD",
 }: Props) {
   const [state, formAction, pending] = useActionState(action, { success: true });
+  const [customers, setCustomers] = useState<InvoiceCustomerOption[]>(initialCustomers);
+  const [quickCustomerOpen, setQuickCustomerOpen] = useState(false);
+  const [pendingLine, setPendingLine] = useState<{ line: InvoiceLineFormValue | null; error: string | null }>({ line: null, error: null });
+  const [submitHint, setSubmitHint] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState(initialCustomerId);
   const initialCustomerData = customers.find((c) => c.id === initialCustomerId);
   const [paymentTerms, setPaymentTerms] = useState(
@@ -112,7 +117,31 @@ export function CustomerInvoiceForm({
   const [modalOpen, setModalOpen] = useState(false);
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [isLoadingDeliveries, startDeliveryTransition] = useTransition();
-  const totals = useMemo(() => calculateInvoiceTotals(lines), [lines]);
+  // A line typed but not added yet is saved with the invoice (same checks as « Ajouter la ligne »).
+  const effectiveLines = useMemo(() => (pendingLine.line ? [...lines, pendingLine.line] : lines), [lines, pendingLine.line]);
+  const totals = useMemo(() => calculateInvoiceTotals(effectiveLines), [effectiveLines]);
+  const missingStep = !customerId
+    ? "Choisissez un client, ou créez-le avec « + Nouveau client »."
+    : pendingLine.error
+      ? `La ligne en cours n’est pas complète : ${pendingLine.error}`
+      : effectiveLines.length === 0
+        ? "Saisissez au moins une ligne : description, prix et quantité."
+        : null;
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (missingStep) {
+      event.preventDefault();
+      setSubmitHint(missingStep);
+      return;
+    }
+    setSubmitHint(null);
+  }
+
+  function handleQuickCustomerCreated(customer: InvoiceCustomerOption) {
+    setCustomers((current) => [...current.filter((item) => item.id !== customer.id), customer].sort((a, b) => a.name.localeCompare(b.name, "fr")));
+    handleCustomerChange(customer.id);
+    setSubmitHint(null);
+  }
   const selectedDeliveryNotes = useMemo(
     () => deliveryNotes.filter((delivery) => selectedDeliveryNoteIds.includes(delivery.id)),
     [deliveryNotes, selectedDeliveryNoteIds],
@@ -185,10 +214,10 @@ export function CustomerInvoiceForm({
   }
 
   return (
-    <form action={formAction} className="erp-form space-y-5">
+    <form action={formAction} onSubmit={handleSubmit} className="erp-form space-y-5">
       {invoiceId ? <input type="hidden" name="id" value={invoiceId} /> : null}
       <input type="hidden" name="customer_id" value={customerId} />
-      <input type="hidden" name="lines" value={JSON.stringify(lines)} />
+      <input type="hidden" name="lines" value={JSON.stringify(effectiveLines)} />
       <input type="hidden" name="selected_delivery_note_ids" value={JSON.stringify(selectedDeliveryNoteIds)} />
       <input type="hidden" name="source_type" value={effectiveSourceType} />
       <input type="hidden" name="source_document_id" value={effectiveSourceDocumentId} />
@@ -205,9 +234,12 @@ export function CustomerInvoiceForm({
         <CardContent className="grid gap-4 lg:grid-cols-2">
           <label className="space-y-1.5 text-sm lg:col-span-2">
             <span className="font-medium text-[var(--muted)]">Client *</span>
-            <CustomerCombobox customers={customers} value={customerId} onChange={handleCustomerChange} placeholder="Rechercher un client…" />
+            <CustomerCombobox customers={customers} value={customerId} onChange={handleCustomerChange} placeholder={customers.length === 0 ? "Aucun client pour l’instant" : "Rechercher un client…"} />
           </label>
-          {customers.length === 0 ? <p className="text-sm lg:col-span-2"><Link href="/tiers/new?type=customer" className="font-medium text-[var(--primary)] underline">Créer mon premier client</Link>, puis revenir à cette facture.</p> : null}
+          <div className="flex flex-wrap items-center gap-3 text-sm lg:col-span-2">
+            <Button type="button" variant="secondary" onClick={() => setQuickCustomerOpen(true)}><UserPlus className="h-4 w-4" /> Nouveau client</Button>
+            {customers.length === 0 ? <span className="text-[var(--muted)]">Créez votre premier client ici, sans quitter la facture.</span> : null}
+          </div>
           <label className="space-y-1.5 text-sm">
             <span className="font-medium text-[var(--muted)]">Date de facture</span>
             <DateField name="invoice_date" value={invoiceDate} onChange={(iso) => {
@@ -320,7 +352,7 @@ export function CustomerInvoiceForm({
       <Card className="erp-form-lines">
         <CardHeader><h2 className="font-semibold">Lignes de facture</h2><p className="mt-1 text-sm text-[var(--muted)]">Articles, prestations et montants à facturer.</p></CardHeader>
         <CardContent>
-          <InvoiceLinesEditor lines={lines} onChange={setLines} products={products} units={units} taxRates={taxRates} fullAccess={fullAccess} />
+          <InvoiceLinesEditor lines={lines} onChange={setLines} products={products} units={units} taxRates={taxRates} fullAccess={fullAccess} onPendingLineChange={(next) => { setPendingLine(next); setSubmitHint(null); }} />
         </CardContent>
       </Card>
 
@@ -328,10 +360,22 @@ export function CustomerInvoiceForm({
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>
       ) : null}
 
-      <div className="erp-form-actions flex justify-end gap-3">
-        <Button type="button" variant="secondary" asChild><Link href={cancelHref}>Annuler</Link></Button>
-        <Button disabled={pending || !customerId || lines.length === 0}>{pending ? "Enregistrement…" : submitLabel}</Button>
+      <div className="erp-form-actions flex flex-col items-end gap-2">
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button type="button" variant="secondary" asChild><Link href={cancelHref}>Annuler</Link></Button>
+          <Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : submitLabel}</Button>
+        </div>
+        {submitHint ? (
+          <p role="alert" className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-right text-sm text-amber-900">{submitHint}</p>
+        ) : missingStep ? (
+          <p className="max-w-xl text-right text-xs text-[var(--muted)]">Pour enregistrer : {missingStep.charAt(0).toLowerCase() + missingStep.slice(1)}</p>
+        ) : null}
+        {!invoiceId ? (
+          <p className="max-w-xl text-right text-xs text-[var(--muted)]">La facture est d’abord enregistrée en brouillon : vous pourrez la relire et la modifier, puis cliquer sur « Valider » pour la rendre définitive.</p>
+        ) : null}
       </div>
+
+      <QuickCustomerDialog open={quickCustomerOpen} onOpenChange={setQuickCustomerOpen} onCreated={handleQuickCustomerCreated} />
 
       {fullAccess ? <BillableDeliveryNotesModal
         key={modalOpen ? selectedDeliveryNoteIds.join("|") || "new-selection" : "closed"}
