@@ -8,6 +8,7 @@ import { hasFullErpAccess } from "@/lib/launch-access";
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { isAccountingRole, isReadOnlyRole } from "@/lib/auth/roles";
 import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
+import { getMissingCompanyLegalMentions } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,14 @@ export default async function CustomerInvoiceDetailPage({ params }: { params: Pr
   const orgId = workspace?.organization.id;
   const fullAccess = orgId && !isOperatorRole(workspace?.role) ? await hasFullErpAccess(orgId) : false;
   const accountingEntry = orgId ? await getEntryWithLinesBySource(orgId, "customer_invoice", id) : null;
+  // ESSENTIEL only: legal mentions are optional at sign-up and recalled before validating a draft.
+  const missingLegalMentions = orgId && canWrite && !fullAccess && invoice.status === "draft"
+    ? await getMissingCompanyLegalMentions(orgId)
+    : [];
 
   return (
     <ModulePage>
-      <CustomerInvoiceDetail fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
+      <CustomerInvoiceDetail missingLegalMentions={missingLegalMentions} fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
     </ModulePage>
   );
 }

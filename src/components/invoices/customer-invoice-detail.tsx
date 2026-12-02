@@ -50,7 +50,7 @@ type AccountingEntryInfo = {
   lines: Array<Record<string, unknown>>;
 };
 
-export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false }: { invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
+export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false, missingLegalMentions = [] }: { missingLegalMentions?: string[]; invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
   const discountPresent = hasDiscount(lines);
   return (
     <div className="space-y-6">
@@ -81,6 +81,15 @@ export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documen
           </>
         )}
       />
+      {canWrite && invoice.status === "draft" && missingLegalMentions.length > 0 ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--primary)_25%,transparent)] bg-[var(--primary-soft)] px-4 py-3 text-sm">
+          <span>
+            <span className="font-semibold">Avant de valider votre facture :</span>{" "}
+            complétez les mentions de votre entreprise qui apparaîtront sur la facture ({missingLegalMentions.join(", ")}).
+          </span>
+          <Link href="/parametres/entreprise" className="font-semibold text-[var(--primary)] underline">Compléter mon entreprise</Link>
+        </div>
+      ) : null}
       {fullAccess ? <DocumentFlowMap steps={documentFlow ?? []} /> : null}
       {invoice.status === "validated" || invoice.status === "sent" ? <p className="text-sm text-[var(--muted)]">Pour transmettre cette facture, téléchargez son PDF depuis Imprimer puis joignez-le à votre email. « Marquer comme envoyée » met à jour le suivi ; ce bouton n’envoie pas d’email.</p> : null}
       <Card><CardContent className="flex flex-wrap items-center gap-3"><InvoiceStatusBadge status={invoice.status} /><InvoicePaymentStatusBadge status={invoice.payment_status} /><span className="text-sm text-[var(--muted)]">Cree le {formatDate(invoice.created_at)}</span></CardContent></Card>

@@ -41,7 +41,8 @@ export async function createEntrepriseAction(
     adresse: String(formData.get("adresse") ?? ""),
     ville: String(formData.get("ville") ?? ""),
     telephone: String(formData.get("telephone") ?? ""),
-    emailEnt: String(formData.get("emailEnt") ?? ""),
+    // Only three fields are asked at sign-up; the account e-mail is the default company e-mail.
+    emailEnt: String(formData.get("emailEnt") ?? "").trim() || user.email || "",
     website: String(formData.get("website") ?? ""),
     activite: String(formData.get("activite") ?? ""),
     secteur: String(formData.get("secteur") ?? ""),
@@ -159,7 +160,7 @@ export async function createEntrepriseAction(
   const { error: finalizeError } = await supabase.rpc("finalize_organization_onboarding", {
     p_organization_id: orgId,
     p_name: raisonSociale,
-    p_address: adresse,
+    p_address: adresse || null,
     p_city: ville,
     p_phone: telephone,
     p_email: emailEnt,
@@ -189,7 +190,7 @@ export async function createEntrepriseAction(
     cnss: cnss || null,
     forme_juridique: formeJuridique || null,
     ville_rc: villeRc || null,
-    address: adresse,
+    address: adresse || null,
     city: ville,
     phone: telephone,
     email: emailEnt,

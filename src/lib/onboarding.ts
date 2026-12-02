@@ -50,3 +50,41 @@ export async function getOnboardingChecklist(organizationId: string): Promise<On
 export function isOnboardingChecklistComplete(checklist: OnboardingChecklist) {
   return checklist.isCompleted;
 }
+
+/** Legal mentions left optional at sign-up, recalled before the first validated invoice (ESSENTIEL). */
+export async function getMissingCompanyLegalMentions(organizationId: string): Promise<string[]> {
+  try {
+    const supabase = await createClient();
+    const [organization, settings] = await Promise.all([
+      supabase.from("organizations").select("ice, address, if_number, rc").eq("id", organizationId).maybeSingle(),
+      supabase.from("company_settings").select("ice, address, if_number, rc").eq("organization_id", organizationId).maybeSingle(),
+    ]);
+    if (organization.error && settings.error) return [];
+    const pick = (key: "ice" | "address" | "if_number" | "rc") => settings.data?.[key] || organization.data?.[key];
+    const labels: Array<[ "ice" | "address" | "if_number" | "rc", string]> = [
+      ["ice", "ICE"], ["address", "adresse"], ["if_number", "IF"], ["rc", "RC"],
+    ];
+    return labels.filter(([key]) => !hasText(pick(key))).map(([, label]) => label);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * True when the company has not saved any sale, purchase or payment yet.
+ * Used to show the first-login welcome screen to ESSENTIEL companies only.
+ * Any read error returns false so the usual dashboard is shown.
+ */
+export async function hasNoBusinessDocument(organizationId: string): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    const tables = ["customer_invoices", "supplier_invoices", "customer_payments", "sales_documents"] as const;
+    const results = await Promise.all(tables.map((table) =>
+      supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", organizationId),
+    ));
+    if (results.some((result) => result.error)) return false;
+    return results.every((result) => (result.count ?? 0) === 0);
+  } catch {
+    return false;
+  }
+}

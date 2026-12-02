@@ -5,7 +5,7 @@ import { moduleAccessError } from "@/lib/auth/module-permission";
 import { hasFullErpAccess } from "@/lib/launch-access";
 
 export default async function DashboardPage({ searchParams }: {
-  searchParams?: Promise<{ trial_started?: string | string[]; setup_notice?: string | string[] }>;
+  searchParams?: Promise<{ trial_started?: string | string[]; setup_notice?: string | string[]; skipWelcome?: string | string[] }>;
 }) {
   const workspace = await requireActiveWorkspace();
   const denied = await moduleAccessError(workspace, "dashboard", "read");
