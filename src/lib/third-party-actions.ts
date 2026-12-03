@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
@@ -69,22 +70,41 @@ async function logThirdPartyActivity({
   thirdPartyId,
   action,
   changes,
+  afterResponse = false,
 }: {
   organizationId: string;
   userId: string;
   thirdPartyId: string;
   action: string;
   changes?: Record<string, unknown>;
+  /** Informational lines (a new client) may be written once the response is sent. */
+  afterResponse?: boolean;
 }) {
-  const supabase = await createClient();
-  await supabase.from("audit_logs").insert({
+  const row = {
     organization_id: organizationId,
     actor_id: userId,
     table_name: "third_parties",
     record_id: thirdPartyId,
     action,
     changes: changes ?? {},
-  });
+  };
+  const supabase = await createClient();
+  if (!afterResponse) {
+    await supabase.from("audit_logs").insert(row);
+    return;
+  }
+  const write = async () => {
+    try {
+      await supabase.from("audit_logs").insert(row);
+    } catch {
+      // The record itself is saved; a lost informational line must not fail the request.
+    }
+  };
+  try {
+    after(write);
+  } catch {
+    await write();
+  }
 }
 
 function safeFileName(fileName: string) {
@@ -310,25 +330,30 @@ async function persistThirdParty(formData: FormData, blockDuplicates = false) {
   const payload = thirdPartyPayload(formData, workspace.organization.id, workspace.userId, parsed);
   const { data, error } = await supabase.from("third_parties").insert(payload).select("id").single();
   if (error || !data) return { success: false as const, error: error?.message ?? "Le fournisseur n’a pas pu être créé." };
-  await upsertThirdPartyAuxiliaries(supabase, workspace.organization.id, {
-    id: data.id,
-    name: payload.name,
-    code: null,
-    ice: payload.ice,
-    if_number: payload.if_number,
-    rc: payload.rc,
-    phone: payload.phone,
-    email: payload.email,
-    address: payload.address,
-    types: payload.types,
-  });
-  await logThirdPartyActivity({
-    organizationId: workspace.organization.id,
-    userId: workspace.userId,
-    thirdPartyId: data.id,
-    action: "create",
-    changes: { message: "Creation du tiers." },
-  });
+  // Auxiliary accounts stay awaited (the next invoice needs them); the creation
+  // line is independent of them, so both run together and the line is written after the response.
+  await Promise.all([
+    upsertThirdPartyAuxiliaries(supabase, workspace.organization.id, {
+      id: data.id,
+      name: payload.name,
+      code: null,
+      ice: payload.ice,
+      if_number: payload.if_number,
+      rc: payload.rc,
+      phone: payload.phone,
+      email: payload.email,
+      address: payload.address,
+      types: payload.types,
+    }),
+    logThirdPartyActivity({
+      organizationId: workspace.organization.id,
+      userId: workspace.userId,
+      thirdPartyId: data.id,
+      action: "create",
+      changes: { message: "Creation du tiers." },
+      afterResponse: true,
+    }),
+  ]);
   return { success: true as const, id: data.id as string, name: payload.name };
 }
 

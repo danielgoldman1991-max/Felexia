@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { memoizeForRequest } from "@/lib/workspace-memo";
 import { createClient } from "@/lib/supabase/server";
 import {
   DEFAULT_PLAN_CODE,
@@ -139,11 +140,17 @@ export type OnboardingStatus = {
   nextPath: string;
 };
 
-export async function getUserOnboardingStatus(): Promise<OnboardingStatus> {
+/** Shared by the shell, the dashboard layout and the page of one request. */
+export function getUserOnboardingStatus(): Promise<OnboardingStatus> {
+  return memoizeForRequest("onboarding-status", loadUserOnboardingStatus);
+}
+
+async function loadUserOnboardingStatus(): Promise<OnboardingStatus> {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = typeof claimsData?.claims?.sub === "string" && claimsData.claims.sub ? claimsData.claims.sub : null;
+  if (!userId) {
     return {
       hasOrganization: false,
       organizationId: null,
@@ -158,7 +165,7 @@ export async function getUserOnboardingStatus(): Promise<OnboardingStatus> {
   const { data: membership } = await supabase
     .from("organization_members")
     .select("organization_id, organization:organizations(onboarding_step, onboarding_completed), role:roles(name)")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "active")
     .limit(1)
     .maybeSingle();

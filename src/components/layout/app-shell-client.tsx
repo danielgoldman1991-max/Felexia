@@ -33,7 +33,7 @@ function TrialNotice({ banner }: { banner: { urgent: boolean; label: string } })
         <span className="hidden sm:inline"> Activez votre abonnement pour continuer sans interruption. {GUARANTEE_SHORT}.</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        <Link className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Choisir</Link>
+        <Link prefetch={false} className="font-semibold text-[var(--primary)] underline underline-offset-4" href="/parametres/abonnement">Choisir</Link>
         <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border)] text-base" aria-label="Masquer le message d'essai" onClick={() => { window.sessionStorage.setItem("felexia-trial-banner", "1"); window.dispatchEvent(new Event("felexia-trial-dismiss")); }}>×</button>
       </span>
     </p>
@@ -96,7 +96,7 @@ export function AppShellClient({
                   : "Votre essai ou abonnement doit être renouvelé pour enregistrer des opérations. Vos documents et exports restent accessibles."}
                 {subscriptionReadOnly && !roleReadOnly && !operator ? (
                   <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Link className="inline-flex items-center rounded-lg bg-[var(--primary)] px-4 py-2 font-semibold text-white no-underline hover:opacity-90" href="/parametres/abonnement">Activer mon abonnement</Link>
+                    <Link prefetch={false} className="inline-flex items-center rounded-lg bg-[var(--primary)] px-4 py-2 font-semibold text-white no-underline hover:opacity-90" href="/parametres/abonnement">Activer mon abonnement</Link>
                     <span>{GUARANTEE_SHORT}. Vos données sont conservées.</span>
                   </span>
                 ) : null}

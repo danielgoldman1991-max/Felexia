@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getEnv } from "@/lib/env";
+import { trackWorkspaceMutations } from "@/lib/workspace-memo";
 
 export function createClient() {
   const env = getEnv();
@@ -10,10 +11,10 @@ export function createClient() {
     );
   }
 
-  return createSupabaseClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
+  return trackWorkspaceMutations(createSupabaseClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
-  });
+  }));
 }

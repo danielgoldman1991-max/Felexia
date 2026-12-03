@@ -57,13 +57,13 @@ export function TrialStartedBanner({
         </div>
 
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:pt-9">
-          <Link
+          <Link prefetch={false}
             href="/facturation/factures/new"
             className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] transition hover:brightness-110"
           >
             Créer une facture
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/parametres/abonnement"
             className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >

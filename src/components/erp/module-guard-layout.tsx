@@ -29,7 +29,10 @@ export async function ModuleGuardLayout({
   moduleKey: string;
 }) {
   const workspace = await requireActiveWorkspace();
-  await redirectShopOnlyCompany(workspace.organization.id);
+  await redirectShopOnlyCompany(workspace.organization.id, {
+    product: workspace.organization.product,
+    shopAddon: workspace.organization.shopAddon,
+  });
   const fullAccess = await hasFullErpAccess(workspace.organization.id);
   if (!fullAccess && ["stock", "rh", "documents", "quotes"].includes(moduleKey)) {
     redirect("/parametres/modules");

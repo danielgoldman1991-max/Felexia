@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
 import { getEnabledModulesForPlan, normalizePlanCode, type PlanCode } from "@/lib/subscriptions/plans";
 import { shopCompanyMustLeaveErp, shopOnlyDestination } from "@/lib/feature-flags/shop";
+import { memoizeForRequest } from "@/lib/workspace-memo";
+import { readWorkspaceContext, WORKSPACE_CONTEXT_HEADER, WORKSPACE_CONTEXT_SIG_HEADER } from "@/lib/workspace-context";
 
 export type ActiveWorkspace = {
   userId: string;
@@ -16,6 +18,9 @@ export type ActiveWorkspace = {
     id: string;
     name: string;
     slug: string;
+    /** Present when the load already read them: lets the shop-only check skip a query. */
+    product?: unknown;
+    shopAddon?: boolean | null;
   };
   role: string | null;
   subscription: {
@@ -54,49 +59,82 @@ export async function requireUser() {
   return user;
 }
 
-export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
+/** One workspace load per request: layout, page and data helpers share it. */
+export function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
+  return memoizeForRequest("workspace", loadActiveWorkspace);
+}
+
+async function trustedProxyContext() {
+  try {
+    const headerStore = await headers();
+    return readWorkspaceContext(
+      headerStore.get(WORKSPACE_CONTEXT_HEADER),
+      headerStore.get(WORKSPACE_CONTEXT_SIG_HEADER),
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function loadActiveWorkspace(): Promise<ActiveWorkspace | null> {
   if (!hasSupabaseConfig()) {
     return null;
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const context = await trustedProxyContext();
 
-  if (!user) {
-    return null;
-  }
+  let userId: string;
+  let email: string | null;
+  let organization: ActiveWorkspace["organization"];
+  let roleName: string | null;
+  let profilePromise: PromiseLike<{ data: ActiveWorkspace["profile"] }>;
 
-  const [{ data: profile }, { data: membership, error: membershipError }] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("full_name,email")
-        .eq("id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("organization_members")
-        .select(
-          "organization:organizations(id,name,slug), role:roles(name)",
-        )
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .limit(1)
-        .maybeSingle(),
-    ]);
+  if (context) {
+    // The proxy already verified the session and read the membership for this very request.
+    userId = context.uid;
+    email = context.email;
+    organization = {
+      id: context.orgId,
+      name: context.orgName,
+      slug: context.orgSlug,
+      product: context.product,
+      shopAddon: context.shopAddon,
+    };
+    roleName = context.role;
+    profilePromise = supabase.from("profiles").select("full_name,email").eq("id", userId).maybeSingle();
+  } else {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const sub = claimsData?.claims?.sub;
+    if (typeof sub !== "string" || !sub) return null;
+    userId = sub;
+    email = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : null;
 
-  if (membershipError || !membership?.organization) {
-    return null;
-  }
-
-  const organization = Array.isArray(membership.organization)
-    ? membership.organization[0]
-    : membership.organization;
-  const role = Array.isArray(membership.role) ? membership.role[0] : membership.role;
-
-  if (!organization) {
-    return null;
+    const [{ data: profile }, { data: membership, error: membershipError }] =
+      await Promise.all([
+        supabase.from("profiles").select("full_name,email").eq("id", userId).maybeSingle(),
+        supabase
+          .from("organization_members")
+          .select("organization:organizations(id,name,slug,product,shop_addon), role:roles(name)")
+          .eq("user_id", userId)
+          .eq("status", "active")
+          .limit(1)
+          .maybeSingle(),
+      ]);
+    if (membershipError || !membership?.organization) return null;
+    const rawOrganization = (Array.isArray(membership.organization) ? membership.organization[0] : membership.organization) as
+      { id: string; name: string; slug: string; product?: unknown; shop_addon?: boolean | null } | undefined;
+    if (!rawOrganization) return null;
+    const rawRole = Array.isArray(membership.role) ? membership.role[0] : membership.role;
+    organization = {
+      id: rawOrganization.id,
+      name: rawOrganization.name,
+      slug: rawOrganization.slug,
+      product: rawOrganization.product,
+      shopAddon: rawOrganization.shop_addon ?? null,
+    };
+    roleName = rawRole?.name ?? null;
+    profilePromise = Promise.resolve({ data: profile as ActiveWorkspace["profile"] });
   }
 
   // Subscription and stored modules only depend on the organization: one
@@ -139,7 +177,7 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
       return [] as string[];
     }
   };
-  const [subscription, storedModules] = await Promise.all([loadSubscription(), loadStoredModules()]);
+  const [subscription, storedModules, { data: profile }] = await Promise.all([loadSubscription(), loadStoredModules(), profilePromise]);
 
   const enabledModules = Array.from(new Set([
     ...(subscription ? getEnabledModulesForPlan(subscription.planCode) : []),
@@ -147,11 +185,11 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
   ]));
 
   return {
-    userId: user.id,
-    email: user.email ?? null,
-    profile,
+    userId,
+    email,
+    profile: (profile as ActiveWorkspace["profile"]) ?? null,
     organization,
-    role: role?.name ?? null,
+    role: roleName,
     subscription,
     enabledModules,
   };
@@ -173,13 +211,26 @@ async function shopRequest(): Promise<boolean> {
   return path === "/shop" || path.startsWith("/shop/");
 }
 
-/** Shop-only companies cannot render an ERP page. An add-on on an ERP company stays. */
-export async function redirectShopOnlyCompany(organizationId: string): Promise<void> {
+/**
+ * Shop-only companies cannot render an ERP page. An add-on on an ERP company stays.
+ * `known` carries the product flags a workspace load already read; otherwise one
+ * query runs, once per request.
+ */
+export async function redirectShopOnlyCompany(
+  organizationId: string,
+  known?: { product?: unknown; shopAddon?: boolean | null },
+): Promise<void> {
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
-    if (error || !data) return;
-    if (shopCompanyMustLeaveErp({ product: data.product, shopAddon: data.shop_addon })) redirect("/shop/app");
+    const flags = known && known.product !== undefined
+      ? known
+      : await memoizeForRequest(`shop-flags:${organizationId}`, async () => {
+        const supabase = await createClient();
+        const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
+        if (error || !data) return null;
+        return { product: data.product as unknown, shopAddon: data.shop_addon as boolean | null };
+      });
+    if (!flags) return;
+    if (shopCompanyMustLeaveErp({ product: flags.product, shopAddon: flags.shopAddon })) redirect("/shop/app");
   } catch (error) {
     const digest = typeof error === "object" && error !== null && "digest" in error ? String((error as { digest?: string }).digest) : "";
     if (digest.includes("NEXT_REDIRECT")) throw error;
@@ -195,10 +246,8 @@ export async function requireActiveWorkspace(options?: { module?: import("@/lib/
     // Google) doit être envoyé vers l'onboarding, jamais vers /login.
     // A request that entered through /shop stays on the shop.
     const shop = await shopRequest();
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // getActiveWorkspace() returned null: a session without a company still has valid claims.
+    const user = await getCurrentUser();
 
     if (user) {
       redirect(shop ? "/shop/onboarding" : "/onboarding/entreprise");
@@ -207,7 +256,10 @@ export async function requireActiveWorkspace(options?: { module?: import("@/lib/
   }
 
   const path = await requestPath();
-  if (path && shopOnlyDestination(path)) await redirectShopOnlyCompany(workspace.organization.id);
+  if (path && shopOnlyDestination(path)) await redirectShopOnlyCompany(workspace.organization.id, {
+    product: workspace.organization.product,
+    shopAddon: workspace.organization.shopAddon,
+  });
 
   if (options?.module || options?.modules?.length) {
     const permission = await import("@/lib/auth/module-permission");

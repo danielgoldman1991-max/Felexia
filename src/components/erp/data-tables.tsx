@@ -22,7 +22,7 @@ export function ThirdPartyTable({ rows }: { rows: ThirdParty[] }) {
         {rows.map((row) => (
           <tr key={row.id}>
             <Td>
-              <Link href={`/tiers/${row.id}`} className="font-medium hover:text-[var(--primary)]">
+              <Link prefetch={false} href={`/tiers/${row.id}`} className="font-medium hover:text-[var(--primary)]">
                 {row.name}
               </Link>
               <p className="text-xs text-[var(--muted)]">{row.email}</p>
@@ -62,7 +62,7 @@ export function ProductTable({ rows }: { rows: Product[] }) {
           <tr key={row.id}>
             <Td className="font-mono text-xs">{row.sku}</Td>
             <Td>
-              <Link href={`/articles/${row.id}`} className="font-medium hover:text-[var(--primary)]">
+              <Link prefetch={false} href={`/articles/${row.id}`} className="font-medium hover:text-[var(--primary)]">
                 {row.name}
               </Link>
               <p className="text-xs text-[var(--muted)]">{row.type}</p>
@@ -103,7 +103,7 @@ export function DocumentTable({ rows, basePath }: { rows: DocumentRow[]; basePat
         {rows.map((row) => (
           <tr key={row.id}>
             <Td>
-              <Link href={`${basePath}/${row.id}`} className="font-medium hover:text-[var(--primary)]">
+              <Link prefetch={false} href={`${basePath}/${row.id}`} className="font-medium hover:text-[var(--primary)]">
                 {row.number}
               </Link>
             </Td>

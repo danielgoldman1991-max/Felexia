@@ -30,7 +30,7 @@ async function onboarding({ role, subscription = activeSubscription, completed =
   const writes = [];
   const reads = [];
   const mutation = name => { writes.push(name); throw Error("Read attempted mutation: " + name); };
-  const database = { auth: { getUser: async () => ({ data: { user: anonymous ? null : { id: "user", user_metadata: { role: "admin" } } } }) }, from(table) {
+  const database = { auth: { getClaims: async () => ({ data: { claims: anonymous ? null : { sub: "user" } } }), getUser: async () => ({ data: { user: anonymous ? null : { id: "user", user_metadata: { role: "admin" } } } }) }, from(table) {
     const query = { select(fields) { reads.push({ table, fields }); return query; }, eq() { return query; }, limit() { return query; },
       update() { return mutation("update:" + table); }, insert() { return mutation("insert:" + table); }, upsert() { return mutation("upsert:" + table); }, delete() { return mutation("delete:" + table); },
       maybeSingle: async () => ({ data: noMembership ? null : { organization_id: "company", organization: { onboarding_completed: completed, onboarding_step: completed ? "completed" : "company" }, role: arrayRole ? [{ name: role }] : { name: role } }, error: null }),
@@ -39,7 +39,7 @@ async function onboarding({ role, subscription = activeSubscription, completed =
     return query;
   } };
   const real = load("src/lib/saas.ts", {
-    react: { cache: fn => fn }, "@/lib/supabase/server": { createClient: async () => database },
+    react: { cache: fn => fn }, "@/lib/workspace-memo": { memoizeForRequest: (_key, loadValue) => loadValue() }, "@/lib/supabase/server": { createClient: async () => database },
     "@/lib/subscriptions/plans": plans, "@/lib/subscriptions/subscription-access": subscriptionAccess,
     "@/lib/subscriptions/plan-access": {
       getOrganizationSubscription: async () => subscription,

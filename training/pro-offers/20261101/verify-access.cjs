@@ -151,12 +151,15 @@ function load(relative) {
         return client;
       } };
       if (name === 'next/server') return require('next/server');
+      if (name === 'node:crypto') return require('node:crypto');
       const real = new Set([
         '@/lib/launch-access', '@/lib/pro-access', '@/lib/launch-profile',
         '@/lib/auth/roles', '@/lib/auth/operator-access', '@/lib/subscriptions/subscription-access',
         // Read-only product flag. Unknown imports are simulated business writes;
         // this one must run, like the launch profile, and it imports no shop code.
         '@/lib/feature-flags/shop',
+        // Pure helper (HMAC); without the server secret it issues nothing.
+        '@/lib/workspace-context',
       ]);
       if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name === '@/app/comptabilite/tva/access') return load('src/app/comptabilite/tva/access.ts');

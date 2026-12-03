@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { requireSupabasePublicEnv } from "@/lib/env";
+import { trackWorkspaceMutations } from "@/lib/workspace-memo";
 
 export async function createClient() {
   const cookieStore = await cookies();
   const { supabaseUrl, supabaseAnonKey } = requireSupabasePublicEnv();
 
-  return createServerClient(
+  return trackWorkspaceMutations(createServerClient(
     supabaseUrl,
     supabaseAnonKey,
     {
@@ -26,5 +27,5 @@ export async function createClient() {
         },
       },
     },
-  );
+  ));
 }

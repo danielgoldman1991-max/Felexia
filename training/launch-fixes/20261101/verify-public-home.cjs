@@ -13,6 +13,7 @@ vm.runInNewContext(output,{module:state,exports:state.exports,require(name){
  if(name==='next/server')return require(name);
  if(name==='@supabase/ssr')return{createServerClient(){touched++;throw new Error('Auth provider unavailable');}};
  if(name==='@/lib/env')return{getEnv(){touched++;throw new Error('Public home must not require Auth configuration');}};
+ if(name==='@/lib/workspace-context')return{WORKSPACE_CONTEXT_HEADERS:['x-felexia-ctx','x-felexia-ctx-sig'],WORKSPACE_CONTEXT_HEADER:'x-felexia-ctx',WORKSPACE_CONTEXT_SIG_HEADER:'x-felexia-ctx-sig',issueWorkspaceContext:()=>null};
  if(name.startsWith('@/'))return{};
  if(name==='@shop/core')return require(name);
  throw new Error('Unexpected dependency '+name);

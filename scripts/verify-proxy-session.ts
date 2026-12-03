@@ -60,7 +60,7 @@ loader._load = function (request: string, parent: unknown, isMain: boolean) {
               return chain(table, {
                 organization_id: ORG,
                 role: { name: scenario.role ?? "admin" },
-                organization: { product: scenario.product ?? "erp", shop_addon: scenario.shopAddon ?? false },
+                organization: { id: ORG, name: "Fixture SARL", slug: "fixture", product: scenario.product ?? "erp", shop_addon: scenario.shopAddon ?? false },
               });
             }
             if (table === "organizations") {
@@ -105,8 +105,13 @@ function reset(scenario: Scenario) {
 
 let updateSession: (request: NextRequest) => Promise<Response>;
 
-async function run(path: string, init?: { method?: string }) {
-  return updateSession(new NextRequest(`https://www.felexia.pro${path}`, { method: init?.method ?? "GET" }));
+async function run(path: string, init?: { method?: string; headers?: Record<string, string> }) {
+  return updateSession(new NextRequest(`https://www.felexia.pro${path}`, { method: init?.method ?? "GET", headers: init?.headers }));
+}
+
+/** Request headers the proxy forwards to the page (NextResponse.next({ request }) overrides). */
+function forwarded(response: Response, name: string) {
+  return response.headers.get(`x-middleware-request-${name}`);
 }
 
 function locationOf(response: Response) {
@@ -120,7 +125,7 @@ async function main() {
   const middleware = readFileSync("src/lib/supabase/middleware.ts", "utf8");
   const sidebar = readFileSync("src/components/layout/sidebar.tsx", "utf8");
   ok(middleware.includes("getClaims()") && !/auth\.getUser\(/.test(middleware), "the proxy authenticates with getClaims(), not getUser()");
-  ok(middleware.includes("organization:organizations(product, shop_addon)"), "membership and organization rows are loaded in one query");
+  ok(middleware.includes("organization:organizations(id, name, slug, product, shop_addon)"), "membership and organization rows are loaded in one query");
   ok(middleware.includes("needsMembershipLookup") && middleware.includes("needsSubscriptionLookup"), "GET pages can skip membership or subscription when they are not needed");
   ok((sidebar.match(/<Link prefetch=\{false\}/g) ?? []).length >= 7, "sidebar links disable viewport prefetch");
   ok(readFileSync("src/components/layout/essential-create-menu.tsx", "utf8").includes("prefetch={false}"), "the create menu disables viewport prefetch");
@@ -204,6 +209,45 @@ async function main() {
   reset({ claims: { sub: USER }, role: "operator", product: "erp" });
   const operatorSettings = await run("/parametres/entreprise");
   ok(operatorSettings.status === 307 && locationOf(operatorSettings).includes("/dashboard"), "an operator is redirected away from company settings");
+
+  // Signed identity handed to the page, and never taken from the client.
+  const { readWorkspaceContext, issueWorkspaceContext } = await import("../src/lib/workspace-context");
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  reset({ claims: { sub: USER }, role: "admin", product: "erp" });
+  const noSecret = await run("/dashboard");
+  ok(forwarded(noSecret, "x-felexia-ctx") === null, "without the server secret the proxy forwards no identity (the page keeps its DB path)");
+  ok(issueWorkspaceContext({ uid: USER, email: null, orgId: ORG, orgName: "x", orgSlug: "x", role: "admin", product: "erp", shopAddon: false }) === null, "no secret, no signed context");
+
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-secret-not-real";
+  reset({ claims: { sub: USER }, role: "accountant", product: "erp" });
+  const withCtx = await run("/dashboard");
+  const ctx = readWorkspaceContext(forwarded(withCtx, "x-felexia-ctx"), forwarded(withCtx, "x-felexia-ctx-sig"));
+  ok(ctx?.uid === USER && ctx.orgId === ORG && ctx.role === "accountant" && ctx.orgName === "Fixture SARL", "the page receives the user, company and role the proxy resolved");
+  ok(state.getUser === 0 && !state.tables.includes("organizations"), "building the context adds no getUser() and no extra table read");
+
+  const forgedPayload = Buffer.from(JSON.stringify({ v: 1, uid: "99999999-9999-4999-8999-999999999999", email: null, orgId: "88888888-8888-4888-8888-888888888888", orgName: "Evil", orgSlug: "evil", role: "owner", product: "erp", shopAddon: false, iat: Date.now() })).toString("base64url");
+  reset({ claims: { sub: USER }, role: "viewer", product: "erp" });
+  const spoofed = await run("/dashboard", { headers: { "x-felexia-ctx": forgedPayload, "x-felexia-ctx-sig": "forged" } });
+  const spoofedCtx = readWorkspaceContext(forwarded(spoofed, "x-felexia-ctx"), forwarded(spoofed, "x-felexia-ctx-sig"));
+  ok(spoofedCtx?.uid === USER && spoofedCtx.role === "viewer" && forwarded(spoofed, "x-felexia-ctx") !== forgedPayload, "a client-supplied identity header is replaced by the proxy's own, never forwarded");
+
+  reset({ claims: null });
+  const anonSpoof = await run("/dashboard", { headers: { "x-felexia-ctx": forgedPayload, "x-felexia-ctx-sig": "forged" } });
+  ok(anonSpoof.status === 307 && locationOf(anonSpoof).includes("/login"), "an anonymous request with forged identity headers still goes to /login");
+  reset({ claims: null });
+  const publicSpoof = await run("/pro", { headers: { "x-felexia-ctx": forgedPayload, "x-felexia-ctx-sig": "forged" } });
+  ok(publicSpoof.status === 200 && forwarded(publicSpoof, "x-felexia-ctx") === null, "a forged header on a public page is dropped, not forwarded");
+
+  const now = Date.now();
+  const issued = issueWorkspaceContext({ uid: USER, email: null, orgId: ORG, orgName: "x", orgSlug: "x", role: "admin", product: "erp", shopAddon: false }, now)!;
+  ok(readWorkspaceContext(issued.payload, issued.sig, now + 1000) !== null, "a fresh signed context is accepted");
+  ok(readWorkspaceContext(issued.payload, issued.sig, now + 121_000) === null, "an expired context (over 2 minutes) is refused");
+  ok(readWorkspaceContext(issued.payload, `${issued.sig.slice(0, -2)}xx`, now) === null, "a context with a wrong signature is refused");
+  const tampered = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(issued.payload, "base64url").toString()), role: "owner" })).toString("base64url");
+  ok(readWorkspaceContext(tampered, issued.sig, now) === null, "a tampered payload with the original signature is refused");
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "another-secret";
+  ok(readWorkspaceContext(issued.payload, issued.sig, now) === null, "a context signed with another secret is refused");
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   console.log(`${checks} checks passed`);
 }

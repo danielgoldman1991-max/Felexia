@@ -132,7 +132,7 @@ export async function FullDashboard({
         ) : null}
 
         {showOnboardingCard ? (
-          <Link
+          <Link prefetch={false}
             href="/bienvenue"
             className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] flex flex-col gap-4 p-5 shadow-[var(--shadow-sm)] transition hover:bg-[var(--surface-soft)]/60 hover:-translate-y-0.5 md:flex-row md:items-center md:justify-between"
           >
@@ -170,7 +170,7 @@ export async function FullDashboard({
           {operationalStats.map((stat) => {
             const Icon = stat.icon;
             return (
-              <Link key={stat.label} href={stat.href} className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] group p-5 shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
+              <Link prefetch={false} key={stat.label} href={stat.href} className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--card)] group p-5 shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--info-soft)] text-[var(--info)] ring-1 ring-[var(--border)]">
                     <Icon className="h-5 w-5" />

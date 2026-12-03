@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActiveWorkspace } from "@/lib/auth";
 import { decideModuleAccess, MODULE_ACCESS, type ModuleKey } from "@/lib/auth/module-catalog";
 import { isAdminRole } from "@/lib/auth/roles";
+import { memoizeForRequest } from "@/lib/workspace-memo";
 
 export { MODULE_ACCESS, type ModuleKey };
 
@@ -11,7 +12,14 @@ export function isBuiltInAdminRole(role: string | null | undefined) {
   return ADMIN_NAMES.has((role ?? "").trim().toLowerCase()) || isAdminRole(role);
 }
 
-async function rolePermissionCodes(workspace: ActiveWorkspace) {
+type RolePermissionLoad = { codes: string[]; missingRole: boolean; failed?: boolean };
+
+/** One role/matrix read per request and member, whatever the number of guards that ask. */
+function rolePermissionCodes(workspace: ActiveWorkspace): Promise<RolePermissionLoad> {
+  return memoizeForRequest(`role-permissions:${workspace.organization.id}:${workspace.userId}`, () => loadRolePermissionCodes(workspace));
+}
+
+async function loadRolePermissionCodes(workspace: ActiveWorkspace): Promise<RolePermissionLoad> {
   const supabase = await createClient();
   const membership = await supabase
     .from("organization_members")
