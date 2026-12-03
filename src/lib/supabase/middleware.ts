@@ -11,16 +11,56 @@ import { isShopEnabled, isShopFixturePath, isShopPlatformPublicPath, isShopPubli
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
-async function shopOnlyRedirect(supabase: ReturnType<typeof createServerClient>, organizationId: string | null, pathname: string): Promise<string | null> {
-  if (!organizationId) return null;
-  try {
-    const { data, error } = await supabase.from("organizations").select("product, shop_addon").eq("id", organizationId).maybeSingle();
-    if (error || !shopCompanyMustLeaveErp({ product: data?.product, shopAddon: data?.shop_addon })) return null;
-    return shopOnlyDestination(pathname);
-  } catch {
-    // A missing product column or an unreadable company row must not send ERP users away.
-    return null;
-  }
+const MUTATION_FORM_PATH = /\/(?:new|nouveau|edit|modifier|paiement|affecter|affectations?)(?:\/|$)/i;
+
+export function isMutationRequest(method: string): boolean {
+  const verb = method.toUpperCase();
+  return verb !== "GET" && verb !== "HEAD";
+}
+
+export function isMutationFormPath(pathname: string): boolean {
+  return MUTATION_FORM_PATH.test(pathname);
+}
+
+/**
+ * Membership (role + company) is required when the request can write, when a
+ * shop-only company must leave the ERP, or when a GET still depends on the role
+ * or the launch gate. A plain GET that none of those rules touch skips the query.
+ */
+export function needsMembershipLookup(method: string, pathname: string, search = ""): boolean {
+  if (isMutationRequest(method) || isMutationFormPath(pathname)) return true;
+  if (shopOnlyDestination(pathname)) return true;
+  if (isShopSurfacePath(pathname)) return true;
+  const requestedPath = `${pathname}${search}`;
+  if (!pathname.startsWith("/api/") && getLaunchDestination(requestedPath)) return true;
+  if (!isCashierPathAllowed(requestedPath, method) || !isOperatorPathAllowed(requestedPath, method)) return true;
+  return false;
+}
+
+/** Subscription gating stays on forms and writes; other GET pages skip the query. */
+export function needsSubscriptionLookup(method: string, pathname: string): boolean {
+  return isMutationRequest(method) || isMutationFormPath(pathname);
+}
+
+function membershipRoleName(role: { name: string } | { name: string }[] | null | undefined): string | undefined {
+  const value = Array.isArray(role) ? role[0] : role;
+  return value?.name;
+}
+
+function membershipOrganization(
+  organization: { product?: unknown; shop_addon?: boolean | null } | { product?: unknown; shop_addon?: boolean | null }[] | null | undefined,
+): { product?: unknown; shop_addon?: boolean | null } | null {
+  if (!organization) return null;
+  return Array.isArray(organization) ? organization[0] ?? null : organization;
+}
+
+function shopOnlyRedirectFromOrganization(
+  organization: { product?: unknown; shop_addon?: boolean | null } | null,
+  pathname: string,
+): string | null {
+  // A missing product column or an unreadable company row must not send ERP users away.
+  if (!organization || !shopCompanyMustLeaveErp({ product: organization.product, shopAddon: organization.shop_addon })) return null;
+  return shopOnlyDestination(pathname);
 }
 
 function redirectWithSession(
@@ -67,7 +107,7 @@ function hiddenShopResponse(
 }
 
 /** Public offer pages: visitors without a session read them; a signed-in shop-only company still leaves the ERP. */
-function isPublicOfferPath(pathname: string): boolean {
+export function isPublicOfferPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   return path === "/essentiel" || path === "/pro";
 }
@@ -175,7 +215,9 @@ export async function updateSession(request: NextRequest) {
   );
 
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const userId = typeof claimsData?.claims?.sub === "string" && claimsData.claims.sub ? claimsData.claims.sub : null;
+    const user = userId ? { id: userId } : null;
     const database = isShopSurfacePath(pathname) ? await readShopDatabaseAccess(supabase) : { enabled: false, publicEnabled: false };
     if (!user && shopAccessDecision({
       pathname,
@@ -202,11 +244,21 @@ export async function updateSession(request: NextRequest) {
       return redirectWithSession(url, supabaseResponse);
     }
 
-    const { data: activeMembership, error: membershipError } = user ? await supabase.from("organization_members")
-      .select("organization_id, role:roles(name)").eq("user_id", user.id).eq("status", "active")
-      .limit(1).maybeSingle() : { data: null, error: null };
-    const activeRole = Array.isArray(activeMembership?.role) ? activeMembership.role[0] : activeMembership?.role;
     const requestedPath = `${pathname}${request.nextUrl.search}`;
+    const loadMembership = Boolean(user) && needsMembershipLookup(request.method, pathname, request.nextUrl.search);
+    const { data: activeMembership, error: membershipError } = user && loadMembership
+      ? await supabase.from("organization_members")
+        .select("organization_id, role:roles(name), organization:organizations(product, shop_addon)")
+        .eq("user_id", user.id).eq("status", "active")
+        .limit(1).maybeSingle()
+      : { data: null, error: null };
+    const membership = activeMembership as {
+      organization_id?: string;
+      role?: { name: string } | { name: string }[] | null;
+      organization?: { product?: unknown; shop_addon?: boolean | null } | { product?: unknown; shop_addon?: boolean | null }[] | null;
+    } | null;
+    const activeRoleName = membershipRoleName(membership?.role);
+    const memberOrganization = membershipOrganization(membership?.organization);
     const shopEnabled = Boolean(user) && isShopEnabled({
       organizationId: activeMembership?.organization_id ?? null,
       userId: user?.id ?? null,
@@ -222,7 +274,7 @@ export async function updateSession(request: NextRequest) {
         publicEnabled: database.publicEnabled,
       });
       if (hidden !== "allow") return hiddenShopResponse(request, supabaseResponse, hidden);
-      const destination = await shopOnlyRedirect(supabase, activeMembership?.organization_id ?? null, pathname);
+      const destination = shopOnlyRedirectFromOrganization(memberOrganization, pathname);
       if (destination) {
         const url = request.nextUrl.clone();
         url.pathname = destination;
@@ -230,7 +282,7 @@ export async function updateSession(request: NextRequest) {
         return redirectWithSession(url, supabaseResponse);
       }
     }
-    if (shopEnabled && isShopCashierRole(activeRole?.name) && !isCashierPathAllowed(requestedPath, request.method)) {
+    if (shopEnabled && isShopCashierRole(activeRoleName) && !isCashierPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: "Ce profil caissier reste sur la caisse.", code: "CASHIER_ACCESS_DENIED" },
           { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -242,7 +294,7 @@ export async function updateSession(request: NextRequest) {
       url.search = "";
       return redirectWithSession(url, supabaseResponse);
     }
-    if (user && isOperatorRole(activeRole?.name) && !isOperatorPathAllowed(requestedPath, request.method)) {
+    if (user && isOperatorRole(activeRoleName) && !isOperatorPathAllowed(requestedPath, request.method)) {
       if (request.method !== "GET" && request.method !== "HEAD" || pathname.startsWith("/api/")) {
         const response = NextResponse.json({ error: OPERATOR_ACCESS_ERROR, code: "OPERATOR_ACCESS_DENIED" },
           { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -257,12 +309,12 @@ export async function updateSession(request: NextRequest) {
 
     // Database RLS is the authority. This guard also keeps read-only members
     // out of forms that they cannot submit, including Server Action POSTs.
-    const mutationRequest = request.method !== "GET" && request.method !== "HEAD";
-    const mutationForm = /\/(?:new|nouveau|edit|modifier|paiement|affecter|affectations?)(?:\/|$)/i.test(pathname);
+    const mutationRequest = isMutationRequest(request.method);
+    const mutationForm = isMutationFormPath(pathname);
     const personalSettings = ["/parametres/profil", "/parametres/preferences", "/parametres/securite"]
       .includes(pathname.replace(/\/+$/, ""));
     if (user && (mutationRequest || mutationForm)) {
-      if (membershipError || (isReadOnlyRole(activeRole?.name) && !personalSettings)) {
+      if (membershipError || (isReadOnlyRole(activeRoleName) && !personalSettings)) {
         if (mutationRequest) {
           const response = NextResponse.json(
             { error: "Votre accès est en lecture seule. Contactez votre administrateur pour modifier ces données.", code: "READ_ONLY_ACCESS" },
@@ -279,7 +331,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     const businessPath = /^\/(?:facturation|achats|tiers|tresorerie|articles|vente|ventes|stock|rh|documents|agenda|outils|rapports|comptabilite|boutique)(?:\/|$)/.test(pathname);
-    if (user && activeMembership?.organization_id && businessPath && (mutationRequest || mutationForm)) {
+    if (user && activeMembership?.organization_id && businessPath && needsSubscriptionLookup(request.method, pathname)) {
       const { data: subscription, error: subscriptionError } = await supabase
         .from("organization_subscriptions")
         .select("status, trial_ends_at, trial_end, current_period_end")

@@ -45,7 +45,7 @@ export function EssentialCreateMenu({ onNavigate }: { onNavigate?: () => void })
     const Icon = ESSENTIAL_CREATE_ICONS[action.key] ?? Plus;
     return (
       <li key={action.key}>
-        <Link
+        <Link prefetch={false}
           href={action.href}
           onClick={() => { setOpen(false); onNavigate?.(); }}
           className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
