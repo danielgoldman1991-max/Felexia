@@ -19,14 +19,23 @@ function load(file) {
     if (name === '@/lib/env') return { getEnv: () => ({ supabaseUrl: 'https://fixture.example', supabaseAnonKey: 'fixture-publishable' }) };
     if (name === '@/lib/launch-access') return { hasFullErpAccess: async () => false };
     if (name === '@supabase/ssr') return { createServerClient: (_url, _key, options) => ({
-      auth: { async getUser() {
-        options.cookies.setAll([{ name: 'fixture-session', value: 'refreshed', options: { httpOnly: true, path: '/' } }], { 'cache-control': 'private, no-store', pragma: 'no-cache' });
-        return { data: { user: scenario.anonymous ? null : { id: 'fixture-user' } }, error: null };
-      } },
+      auth: {
+        async refreshSession() {
+          options.cookies.setAll([{ name: 'fixture-session', value: 'refreshed', options: { httpOnly: true, path: '/' } }], { 'cache-control': 'private, no-store', pragma: 'no-cache' });
+        },
+        async getUser() {
+          await this.refreshSession();
+          return { data: { user: scenario.anonymous ? null : { id: 'fixture-user' } }, error: null };
+        },
+        async getClaims() {
+          await this.refreshSession();
+          return { data: { claims: scenario.anonymous ? null : { sub: 'fixture-user' } }, error: null };
+        },
+      },
       from(table) {
         calls.push(table);
         const q = { select() { return q; }, eq() { return q; }, limit() { return q; }, order() { return q; }, async maybeSingle() {
-          if (table === 'organization_members') return { data: { organization_id: 'fixture-company', role: scenario.arrayRole ? [{ name: scenario.role }] : { name: scenario.role } }, error: scenario.membershipError ? { code: 'fixture_unavailable' } : null };
+          if (table === 'organization_members') return { data: { organization_id: 'fixture-company', role: scenario.arrayRole ? [{ name: scenario.role }] : { name: scenario.role }, organization: { product: scenario.product ?? 'erp', shop_addon: false } }, error: scenario.membershipError ? { code: 'fixture_unavailable' } : null };
           if (table === 'organizations') return { data: { product: scenario.product ?? 'erp' }, error: null };
           if (table === 'organization_subscriptions') return { data: { status: 'trialing', trial_ends_at: new Date(Date.now() + (scenario.expired ? -1 : 1) * 86400000).toISOString() }, error: scenario.subscriptionError ? { code: 'fixture_unavailable' } : null };
           throw new Error('Unexpected middleware read: ' + table);
