@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { ArrowRight, FilePlus2, ShoppingCart, UserPlus } from "lucide-react";
+import { ArrowRight, FilePlus2, UserPlus } from "lucide-react";
 import { trackOnboardingEvent } from "@/lib/onboarding-events-client";
 
 const choices = [
@@ -22,14 +22,6 @@ const choices = [
     primary: false,
     event: "welcome_click_customer",
   },
-  {
-    label: "Saisir une facture d’achat",
-    description: "Enregistrez une facture reçue d’un fournisseur.",
-    href: "/achats/factures/new",
-    icon: ShoppingCart,
-    primary: false,
-    event: "welcome_click_purchase",
-  },
 ] as const;
 
 /** First-login screen for ESSENTIEL companies that have not saved any document yet. */
@@ -46,7 +38,7 @@ export function FirstStepsWelcome({ firstName, organizationName }: { firstName?:
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Choisissez une action. Vous pourrez faire les autres ensuite.</p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {choices.map(({ label, description, href, icon: Icon, primary, event }) => (
           <Link
             key={href}
@@ -68,7 +60,13 @@ export function FirstStepsWelcome({ firstName, organizationName }: { firstName?:
       </div>
 
       <p className="text-center text-sm text-[var(--muted)] sm:text-left">
-        <Link href="/dashboard?skipWelcome=1" className="font-medium text-[var(--primary)] hover:underline">Voir d’abord mon tableau de bord</Link>
+        <Link
+          href="/dashboard?skipWelcome=1#premiers-pas"
+          onClick={() => trackOnboardingEvent("skip_welcome")}
+          className="font-medium text-[var(--primary)] hover:underline"
+        >
+          Voir d’abord mon tableau de bord
+        </Link>
       </p>
     </section>
   );

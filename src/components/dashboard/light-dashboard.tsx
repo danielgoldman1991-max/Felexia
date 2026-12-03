@@ -8,6 +8,7 @@ import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-
 import { isOperatorRole } from "@/lib/auth/operator-access";
 import { getLightDashboardData } from "@/lib/dashboard-data";
 import { getEssentialChecklist, hasNoBusinessDocument } from "@/lib/onboarding";
+import { recordOnboardingEventServer } from "@/lib/onboarding-events-server";
 import { EssentialChecklistCard } from "@/components/dashboard/essential-checklist";
 import { FirstStepsWelcome } from "@/components/dashboard/first-steps-welcome";
 
@@ -52,6 +53,7 @@ export async function LightDashboard({ searchParams }: {
   ];
 
   if (!readOnly && !operator && noDocumentYet && !skipWelcome) {
+    await recordOnboardingEventServer("welcome_shown", workspace.organization.id);
     return (
       <ModulePage>
         <div className="w-full space-y-6">
@@ -71,6 +73,8 @@ export async function LightDashboard({ searchParams }: {
     );
   }
 
+  if (skipWelcome) await recordOnboardingEventServer("skip_welcome", workspace.organization.id);
+  await recordOnboardingEventServer("dashboard_shown", workspace.organization.id);
   return (
     <ModulePage>
       <div className="w-full space-y-6">
