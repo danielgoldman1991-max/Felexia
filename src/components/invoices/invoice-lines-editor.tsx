@@ -8,9 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Table, Td, Th } from "@/components/ui/table";
 import { calculateInvoiceLine, calculateInvoiceTotals, createEmptyInvoiceLine, quantityDraftError } from "@/lib/invoice-calculations";
+import { createExampleInvoiceLine, isDraftLineStarted, isPristineExampleLine } from "@/lib/invoice-example-line";
 import { isIndivisibleUnit, normalizeIndivisibleQuantity } from "@/lib/sales-calculations";
 import type { InvoiceLineFormValue, InvoiceProductOption } from "@/lib/invoice-types";
 import type { TaxRateForSalesSelect, UnitForSalesSelect } from "@/lib/sales-types";
+
+export { isDraftLineStarted, isPristineExampleLine } from "@/lib/invoice-example-line";
 
 type Props = {
   lines: InvoiceLineFormValue[];
@@ -19,6 +22,8 @@ type Props = {
   units: UnitForSalesSelect[];
   taxRates: TaxRateForSalesSelect[];
   fullAccess?: boolean;
+  /** Prefill the draft editor with an editable example (first invoice only). */
+  prefillExampleLine?: boolean;
   /**
    * Optional: receives the line being typed but not added yet (or null), plus
    * a plain-French reason when it cannot be used. Lets the parent form save it
@@ -53,22 +58,19 @@ export function prepareDraftLine(draft: InvoiceLineFormValue, quantityText: stri
   return { line: { ...prepared, id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}` }, error: null };
 }
 
-/** A draft counts as « started » once the user typed a description, picked an article or set a price. */
-export function isDraftLineStarted(draft: InvoiceLineFormValue): boolean {
-  return Boolean(draft.description.trim() || draft.product_id || Number(draft.unit_price_ht) > 0);
-}
-
-export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates, fullAccess = false, onPendingLineChange }: Props) {
+export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates, fullAccess = false, prefillExampleLine = false, onPendingLineChange }: Props) {
   function emptyLine() {
     const tax = taxRates.find((item) => item.is_default) ?? taxRates.find((item) => Number(item.rate) === 20) ?? taxRates[0];
     return calculateInvoiceLine({ ...createEmptyInvoiceLine(), mode: fullAccess ? "product" : "free", tax_rate_id: tax?.id ?? "", tax_rate: Number(tax?.rate ?? 0) });
   }
-  const [draft, setDraftState] = useState<InvoiceLineFormValue>(emptyLine);
+  const [draft, setDraftState] = useState<InvoiceLineFormValue>(() => (
+    prefillExampleLine ? createExampleInvoiceLine(taxRates, fullAccess ? "product" : "free") : emptyLine()
+  ));
   const [quantityText, setQuantityTextState] = useState("1");
 
   function report(nextDraft: InvoiceLineFormValue, nextQuantityText: string) {
     if (!onPendingLineChange) return;
-    if (!isDraftLineStarted(nextDraft)) return onPendingLineChange({ line: null, error: null });
+    if (!isDraftLineStarted(nextDraft, nextQuantityText)) return onPendingLineChange({ line: null, error: null });
     onPendingLineChange(prepareDraftLine(nextDraft, nextQuantityText, units, taxRates));
   }
   function setDraft(nextDraft: InvoiceLineFormValue, nextQuantityText = quantityText) {
@@ -111,6 +113,9 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
   }
 
   function addLine() {
+    if (isPristineExampleLine(draft, quantityText)) {
+      return setError("Indiquez un prix pour ajouter la ligne, ou remplacez la description d’exemple.");
+    }
     const prepared = prepareDraftLine(draft, quantityText, units, taxRates);
     if (prepared.error !== null) return setError(prepared.error);
     onChange([...lines, prepared.line]);
@@ -149,7 +154,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="flex flex-col gap-1 text-xs lg:col-span-2">
             <span className="font-medium text-[var(--muted)]">Description</span>
-            <Input ref={descriptionRef} value={draft.description} onChange={(event) => update({ ...draft, description: event.target.value })} placeholder="Ex. : Prestation de conseil" />
+            <Input ref={descriptionRef} value={draft.description} onChange={(event) => update({ ...draft, description: event.target.value })} placeholder="Ex. : Prestation de conseil" className={isPristineExampleLine(draft, quantityText) ? "text-[var(--muted)]" : undefined} />
           </label>
           {fullAccess ? <label className="flex flex-col gap-1 text-xs">
             <span className="font-medium text-[var(--muted)]">Unité</span>
@@ -164,7 +169,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
           </label> : null}
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-medium text-[var(--muted)]">Prix HT</span>
-            <Input type="number" min="0" step="0.01" value={draft.unit_price_ht} onChange={(event) => update({ ...draft, unit_price_ht: toNumber(event.target.value) })} />
+            <Input type="number" min="0" step="0.01" value={draft.unit_price_ht === 0 ? "" : draft.unit_price_ht} onChange={(event) => update({ ...draft, unit_price_ht: toNumber(event.target.value) })} />
           </label>
           <label className="flex flex-col gap-1 text-xs">
             <span className="font-medium text-[var(--muted)]">Quantité</span>

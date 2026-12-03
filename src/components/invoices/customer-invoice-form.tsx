@@ -29,6 +29,7 @@ type Props = {
   taxRates: TaxRateForSalesSelect[];
   initialCustomerId?: string;
   initialLines?: InvoiceLineFormValue[];
+  prefillExampleLine?: boolean;
   initialDeliveryNotes?: BillableDeliveryOption[];
   initialSelectedDeliveryNoteIds?: string[];
   initialInvoiceDate?: string;
@@ -63,6 +64,7 @@ export function CustomerInvoiceForm({
   taxRates,
   initialCustomerId = "",
   initialLines = [],
+  prefillExampleLine = false,
   initialDeliveryNotes = [],
   initialSelectedDeliveryNoteIds = [],
   initialInvoiceDate = today(),
@@ -355,7 +357,7 @@ export function CustomerInvoiceForm({
       <Card className="erp-form-lines">
         <CardHeader><h2 className="font-semibold">Lignes de facture</h2><p className="mt-1 text-sm text-[var(--muted)]">Articles, prestations et montants à facturer.</p></CardHeader>
         <CardContent>
-          <InvoiceLinesEditor lines={lines} onChange={setLines} products={products} units={units} taxRates={taxRates} fullAccess={fullAccess} onPendingLineChange={(next) => { setPendingLine(next); setSubmitHint(null); }} />
+          <InvoiceLinesEditor lines={lines} onChange={setLines} products={products} units={units} taxRates={taxRates} fullAccess={fullAccess} prefillExampleLine={prefillExampleLine} onPendingLineChange={(next) => { setPendingLine(next); setSubmitHint(null); }} />
         </CardContent>
       </Card>
 

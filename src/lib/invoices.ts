@@ -261,6 +261,18 @@ export async function listInvoiceTaxRates(): Promise<TaxRateForSalesSelect[]> {
   }));
 }
 
+/** True only when the org has no customer invoice at all. On a read error, return false so the example line is not shown. */
+export async function organizationHasNoCustomerInvoices(): Promise<boolean> {
+  const organizationId = await activeOrganizationId();
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("customer_invoices")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId);
+  if (error) return false;
+  return (count ?? 0) === 0;
+}
+
 export async function listCustomerInvoices(filters: InvoiceListFilters = {}) {
   const organizationId = await activeOrganizationId();
   const supabase = await createClient();
