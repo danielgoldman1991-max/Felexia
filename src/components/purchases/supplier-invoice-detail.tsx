@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/erp/empty-state";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { PageHeader } from "@/components/erp/page-header";
+import { getPaymentMethodLabel } from "@/lib/payment-terms";
 import { Table, Td, Th } from "@/components/ui/table";
 import { DocumentFlowMap } from "@/components/shared/document-flow-map";
 import { formatDate } from "@/lib/format";
@@ -72,17 +73,6 @@ const PAYMENT_STATUS_LABELS: Record<SupplierInvoicePaymentSummary["paymentStatus
 };
 
 const PAYMENT_STATUS_REPAIR_LABEL = "Paiement à régulariser";
-
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  check: "Chèque",
-  transfer: "Virement bancaire",
-  bank_transfer: "Virement bancaire",
-  cash: "Espèces",
-  card: "Carte bancaire",
-  bank_card: "Carte bancaire",
-  direct_debit: "Prélèvement",
-  other: "Autre",
-};
 
 const PAYMENT_SOURCE_LABELS: Record<SupplierInvoicePaymentAttachment["source"], string> = {
   supplier_payments: "Paiement fournisseur",
@@ -168,7 +158,7 @@ function PaymentsSection({
           )}
         </Td>
         <Td><Badge tone={payment.matchStatus === "confirmed" ? "success" : "warning"}>{PAYMENT_SOURCE_LABELS[payment.source]}</Badge></Td>
-        <Td>{payment.payment_method ? PAYMENT_METHOD_LABELS[payment.payment_method] ?? payment.payment_method : "-"}</Td>
+        <Td>{payment.payment_method ? getPaymentMethodLabel(payment.payment_method) : "-"}</Td>
         <Td>
           {payment.treasury_account_id ? (
             <Link href={`/tresorerie/comptes/${payment.treasury_account_id}`} className="font-medium text-[var(--secondary)] hover:text-[var(--primary)] hover:underline">

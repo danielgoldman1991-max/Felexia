@@ -158,7 +158,7 @@ export const sections: SidebarSection[] = [
       { label: "Transferts", href: "/stock/transferts", icon: ArrowLeftRight },
       { label: "Ajustements", href: "/stock/ajustements/new", icon: Calculator },
       { label: "Inventaire", href: "/stock/inventaire", icon: ShieldAlert },
-      { label: "Inventaire physique", href: "/stock/inventaire/sessions", icon: ClipboardList },
+      { label: "Inventaire physique (à venir)", href: "/stock/inventaire/sessions", icon: ClipboardList },
       { label: "Valorisation CMUP", href: "/stock/valorisation", icon: Calculator },
       { label: "Lots et séries", href: "/stock/lots", icon: Package },
     ],

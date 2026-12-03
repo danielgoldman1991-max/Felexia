@@ -99,19 +99,21 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
     return null;
   }
 
-  let subscription: { status: string; planCode: PlanCode; planSlug: string; trialStartedAt: string | null; trialEndsAt: string | null; currentPeriodEnd: string | null } | null = null;
-  try {
-    const { data: sub, error: subscriptionError } = await supabase
-      .from("organization_subscriptions")
-      .select("status, plan_code, trial_started_at, trial_start, trial_ends_at, trial_end, current_period_end")
-      .eq("organization_id", organization.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (subscriptionError) throw new Error(subscriptionError.code);
-    if (sub) {
+  // Subscription and stored modules only depend on the organization: one
+  // round trip instead of two. Each read keeps its own failure handling.
+  const loadSubscription = async () => {
+    try {
+      const { data: sub, error: subscriptionError } = await supabase
+        .from("organization_subscriptions")
+        .select("status, plan_code, trial_started_at, trial_start, trial_ends_at, trial_end, current_period_end")
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (subscriptionError) throw new Error(subscriptionError.code);
+      if (!sub) return null;
       const planCode = normalizePlanCode(sub.plan_code);
-      subscription = {
+      return {
         status: sub.status,
         planCode,
         planSlug: planCode,
@@ -119,23 +121,25 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
         trialEndsAt: sub.trial_ends_at ?? sub.trial_end ?? null,
         currentPeriodEnd: sub.current_period_end ?? null,
       };
+    } catch {
+      // Keep reads available during an outage; mutation guards fail closed on null.
+      console.error("[workspace] subscription could not be loaded", { organizationId: organization.id });
+      return null;
     }
-  } catch {
-    // Keep reads available during an outage; mutation guards fail closed on null.
-    console.error("[workspace] subscription could not be loaded", { organizationId: organization.id });
-  }
-
-  let storedModules: string[] = [];
-  try {
-    const { data: moduleRows } = await supabase
-      .from("organization_modules")
-      .select("module_key")
-      .eq("organization_id", organization.id)
-      .eq("enabled", true);
-    storedModules = moduleRows?.map((row) => row.module_key as string) ?? [];
-  } catch {
-    storedModules = [];
-  }
+  };
+  const loadStoredModules = async () => {
+    try {
+      const { data: moduleRows } = await supabase
+        .from("organization_modules")
+        .select("module_key")
+        .eq("organization_id", organization.id)
+        .eq("enabled", true);
+      return moduleRows?.map((row) => row.module_key as string) ?? [];
+    } catch {
+      return [] as string[];
+    }
+  };
+  const [subscription, storedModules] = await Promise.all([loadSubscription(), loadStoredModules()]);
 
   const enabledModules = Array.from(new Set([
     ...(subscription ? getEnabledModulesForPlan(subscription.planCode) : []),

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { PageHeader } from "@/components/erp/page-header";
 import { formatDate } from "@/lib/format";
+import { getPaymentMethodLabel } from "@/lib/payment-terms";
 import { cancelSupplierPayment } from "@/lib/purchase-actions";
 import { postSupplierPaymentToAccounting } from "@/lib/accounting-actions";
 import type { PurchaseActionResult, SupplierPaymentAllocationRecord, SupplierPaymentRecord } from "@/lib/purchase-types";
@@ -100,7 +101,7 @@ export function SupplierPaymentDetail({
           <CardContent className="grid gap-3">
             <Info label="Fournisseur" value={payment.supplier_name} />
             <Info label="Date paiement" value={formatDate(payment.payment_date)} />
-            <Info label="Mode de paiement" value={payment.payment_method ?? "-"} />
+            <Info label="Mode de paiement" value={payment.payment_method ? getPaymentMethodLabel(payment.payment_method) : "-"} />
             <Info label="Reference" value={payment.reference ?? "-"} />
             <Info label="Type" value={SUPPLIER_PAYMENT_TYPE_LABELS[payment.payment_type] ?? payment.payment_type} />
           </CardContent>

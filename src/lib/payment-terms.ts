@@ -8,7 +8,17 @@ export function getPaymentTermLabel(value: string | null | undefined): string {
 
 export function getPaymentMethodLabel(value: string | null | undefined): string {
   if (!value) return "";
-  const aliases: Record<string, string> = { transfer: "bank_transfer", cheque: "check" };
+  // Valeurs historiques ou saisies par d'anciens formulaires : libellés français partout.
+  const aliases: Record<string, string> = {
+    transfer: "bank_transfer",
+    virement: "bank_transfer",
+    cheque: "check",
+    "chèque": "check",
+    bank_card: "card",
+    carte: "card",
+    especes: "cash",
+    "espèces": "cash",
+  };
   const code = aliases[value.trim().toLowerCase()] || value.trim();
   const option = PAYMENT_METHOD_OPTIONS.find((o) => o.value === code);
   return option?.label ?? value;
