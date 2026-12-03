@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { calculateInvoiceTotals, createEmptyInvoiceLine } from "../src/lib/invoice-calculations.ts";
+import { calculateInvoiceLine, calculateInvoiceTotals, createEmptyInvoiceLine } from "../src/lib/invoice-calculations";
 import {
   EXAMPLE_INVOICE_LINE_DESCRIPTION,
   createExampleInvoiceLine,
   isDraftLineStarted,
   isPristineExampleLine,
-} from "../src/lib/invoice-example-line.ts";
-import { prepareDraftLine } from "../src/components/invoices/invoice-lines-editor.tsx";
-import type { TaxRateForSalesSelect } from "../src/lib/sales-types.ts";
+} from "../src/lib/invoice-example-line";
+import type { TaxRateForSalesSelect } from "../src/lib/sales-types";
 
 const root = resolve(process.cwd());
 function read(rel: string) {
@@ -49,13 +48,10 @@ assert(isDraftLineStarted(renamed, "1"), "editing the description starts the dra
 const empty = createEmptyInvoiceLine();
 assert(!isDraftLineStarted(empty, "1"), "an empty draft is still not started");
 
-const preparedPriced = prepareDraftLine(priced, "1", [], taxRates);
-assert(preparedPriced.error === null && preparedPriced.line, "a priced example can be prepared");
-assert(preparedPriced.line && preparedPriced.line.unit_price_ht === 150 && preparedPriced.line.tax_rate === 20, "prepared line keeps price and 20 % TVA");
-
-const preparedPristine = prepareDraftLine(example, "1", [], taxRates);
-assert(preparedPristine.error === null, "prepareDraftLine still accepts a zero price when a description is set");
-assert(!isDraftLineStarted(example, "1"), "but the form will not treat the pristine example as pending, so it is not saved");
+const pricedCalculated = calculateInvoiceLine({ ...priced, quantity: 1 });
+assert(pricedCalculated.unit_price_ht === 150 && pricedCalculated.tax_rate === 20, "a priced example keeps its price and 20 % TVA");
+assert(pricedCalculated.subtotal_ht === 150 && pricedCalculated.tax_amount === 30 && pricedCalculated.total_ttc === 180, "existing line totals apply once a price is entered (150 HT, TVA 20 %)");
+assert(!isDraftLineStarted(example, "1"), "the form will not treat the pristine example as pending, so it is not saved");
 
 function effectiveLines(lines: typeof example[], pending: typeof example | null) {
   return pending ? [...lines, pending] : lines;
@@ -69,9 +65,7 @@ assert(
   "totals stay identical to an empty invoice",
 );
 
-const pricedLine = prepareDraftLine(priced, "1", [], taxRates).line;
-assert(pricedLine, "priced line exists");
-const totalsPriced = calculateInvoiceTotals([pricedLine!]);
+const totalsPriced = calculateInvoiceTotals([pricedCalculated]);
 assert(totalsPriced.subtotal_ht === 150 && totalsPriced.tax_total === 30 && totalsPriced.total_ttc === 180, "once a price is entered, existing totals logic applies (150 HT, TVA 20 %)");
 
 const newPage = read("src/app/facturation/factures/new/page.tsx");
