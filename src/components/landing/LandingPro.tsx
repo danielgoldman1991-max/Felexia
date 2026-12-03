@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, Boxes, Check, PackageCheck, ShoppingCart, Use
 import "./landing-pro.css";
 
 const benefits = [
-  { icon: ShoppingCart, title: "Les devis, dès le premier échange.", description: "Devis, commandes et livraisons : le cycle commercial complet est dans PRO, pas dans ESSENTIEL." },
+  { icon: ShoppingCart, title: "Le stock, dès le premier dépôt.", description: "Emplacements, mouvements, transferts et inventaire physique : le suivi des quantités est dans PRO, pas dans ESSENTIEL." },
   { icon: Boxes, title: "Le stock et les chiffres se répondent.", description: "Retrouvez vos mouvements, vos emplacements et le détail de votre comptabilité." },
   { icon: UsersRound, title: "Une équipe. Une vue d’ensemble.", description: "Réunissez vos dossiers RH, vos prévisions de trésorerie et vos indicateurs." },
 ];
@@ -16,8 +16,8 @@ export function LandingPro() {
       <div className="marketing-container">
         <div className="pro-suite-heading" data-reveal>
           <p className="pro-suite-eyebrow">QUAND VOUS GRANDISSEZ</p>
-          <h2 id="pro-title">Stock, devis, équipe :<br />tout votre ERP, relié.</h2>
-          <p className="pro-suite-intro">Tout ESSENTIEL, plus les devis, les commandes, le stock et la comptabilité étendue, jusqu’à 25 utilisateurs.</p>
+          <h2 id="pro-title">Stock, paie, équipe :<br />tout votre ERP, relié.</h2>
+          <p className="pro-suite-intro">Tout ESSENTIEL, plus le stock multi-emplacements, l’inventaire physique, la préparation de paie et la comptabilité étendue, jusqu’à 25 utilisateurs.</p>
         </div>
         <div className="pro-suite-grid">
           <div className="pro-suite-copy" data-reveal>
@@ -31,7 +31,7 @@ export function LandingPro() {
             </div>
             <a href={PRO_QUOTE_FORM_PATH} className="pro-suite-quote fx-pro-quote">Demander un devis PRO <ArrowUpRight size={17} aria-hidden="true" /></a>
             <a className="pro-suite-whatsapp" href={getProWhatsAppHref()} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
-            <p className="pro-suite-links"><Link href="/logiciel-gestion-stock-maroc">Gestion de stock</Link> · <Link href="/logiciel-paie-maroc">Paie CNSS</Link> · <Link href="/logiciel-devis-facture-maroc">Devis et factures</Link></p>
+            <p className="pro-suite-links"><Link href="/logiciel-gestion-stock-maroc">Gestion de stock</Link> · <Link href="/logiciel-paie-maroc">Paie CNSS</Link> · <Link href="/logiciel-facturation-maroc">Facturation</Link></p>
           </div>
 
           <details className="pro-suite-more">

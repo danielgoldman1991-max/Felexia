@@ -97,7 +97,7 @@ function PaymentsPreview() {
           <span className={styles.expectedCaption}>Soldes clients illustratifs</span>
         </aside>
       </div>
-      <div className={styles.supplierNote}><ShoppingBag size={17} aria-hidden="true" /><p>ESSENTIEL couvre les factures, les règlements, les journaux et la déclaration de TVA. <strong>Besoin de devis, de stock ou de paie ?</strong> PRO les ajoute à votre espace, sans rien ressaisir.</p></div>
+      <div className={styles.supplierNote}><ShoppingBag size={17} aria-hidden="true" /><p>ESSENTIEL couvre les factures, les règlements, les journaux et la déclaration de TVA. <strong>Besoin de stock, d’inventaire physique ou de paie ?</strong> PRO les ajoute à votre espace, sans rien ressaisir.</p></div>
     </>
   );
 }
@@ -167,7 +167,7 @@ export function LandingEssentiel() {
         </div>
         <div className={styles.introduction}>
           <div><p className={styles.eyebrow}><span>FACTUREZ</span> / ESSENTIEL</p><h2 id="essentiel-title">Des factures conformes,{" "}<br /><span>prêtes à envoyer.</span></h2></div>
-          <p className={styles.introCopy}>ICE, IF et RC, HT, TVA et TTC en dirhams, puis les règlements, les journaux et la déclaration de TVA. Les devis, les commandes et le stock sont dans PRO.</p>
+          <p className={styles.introCopy}>ICE, IF et RC, HT, TVA et TTC en dirhams, puis les règlements, les journaux et la déclaration de TVA. Le stock multi-emplacements, l’inventaire physique et la préparation de paie sont dans PRO.</p>
         </div>
         <div id="features" className={styles.product} aria-describedby={`${id}-caption`}>
           <div className={styles.productBar}><span className={styles.wordmark}>Felexia<span>ERP</span></span><p id={`${id}-caption`}>Aperçu illustratif · Données fictives</p></div>

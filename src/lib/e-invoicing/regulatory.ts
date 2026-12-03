@@ -81,7 +81,7 @@ export async function checkOfficialEinvoiceSources(actor: string, organizationId
       // A changed homepage is a review signal, not an automatically inferred rule.
       legal_requirement_inferred: false, production_rules_changed: false,
     });
-    if (changed) await createEinvoiceAlert(organizationId, eventId, "Publication officielle à examiner", "Une source officielle a changé. Un administrateur doit en vérifier le contenu et l’impact ; aucune règle n’a été modifiée automatiquement.", alertsEnabled);
+    if (changed) await createEinvoiceAlert(organizationId, eventId, "Publication officielle à examiner", "Une source officielle a changé. Un administrateur doit en vérifier le contenu et l’impact ; aucune règle n’a été modifiée sans examen par un administrateur.", alertsEnabled);
     outcomes.push({ sourceId: source.id, available: observation.available === true, changed });
   }
   return outcomes;

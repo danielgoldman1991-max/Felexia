@@ -62,15 +62,25 @@ async function main() {
     ok(response.status === 307 && (response.headers.get("location") ?? "").includes("/login"), `anonymous ${path} still goes to /login`);
   }
 
-  // 6. Physical inventory is « à venir » everywhere it is mentioned.
-  const sources = [
+  // 6. Physical inventory is available in PRO, never announced as « à venir ».
+  const comingSoon = /inventaire physique[^\n]{0,80}à venir|à venir[^\n]{0,80}inventaire physique|Inventaire physique \(à venir\)/;
+  const inventorySources = [
     "src/lib/content/guides.ts", "src/lib/support/knowledge.ts", "src/lib/content/blog/articles/gestion-de-stock-au-maroc.ts",
-    "src/lib/content/blog/articles/gestion-stock-excel-maroc.ts", "src/lib/stock/inventory-actions.ts",
-  ].map((path) => [path, read(path)] as const);
-  const promising = /sessions? d['’]inventaire physique (?:permettent|font|enregistrent|comptent|sont disponibles)|inventaire physique dans PRO|inventaire physique est réservé à l’offre PRO|L'inventaire physique se fait par sessions/;
-  for (const [path, content] of sources) ok(!promising.test(content), `${path} does not present physical inventory as available`);
-  ok(read("src/components/layout/sidebar-data.ts").includes('"Inventaire physique (à venir)"'), "sidebar labels physical inventory « à venir »");
-  ok(read("src/app/stock/inventaire/sessions/page.tsx").includes("À venir : l’inventaire physique"), "inventory sessions page says « à venir »");
+    "src/lib/content/blog/articles/gestion-stock-excel-maroc.ts", "src/lib/content/blog/articles/choisir-entre-essentiel-et-pro.ts",
+    "src/lib/stock/inventory-actions.ts", "src/components/layout/sidebar-data.ts", "src/app/stock/inventaire/page.tsx",
+    "src/app/stock/inventaire/sessions/page.tsx", "src/lib/content/offer-comparison.ts", "src/app/pro/page.tsx",
+  ];
+  for (const path of inventorySources) ok(!comingSoon.test(read(path)), `${path} does not announce physical inventory as « à venir »`);
+  ok(read("src/lib/content/offer-comparison.ts").includes("Inventaire physique par sessions de comptage"), "the offer grid lists physical inventory");
+  ok(read("src/lib/stock/inventory-actions.ts").includes("L’inventaire physique est réservé à l’offre PRO."), "inventory writes remain reserved to PRO");
+  ok(read("src/app/stock/inventaire/sessions/page.tsx").includes("Une session fige le stock théorique"), "inventory sessions describe the available workflow");
+
+  // Marketing no longer sells the quotes module as a PRO argument; pricing « sur devis » stays.
+  const offerPages = ["src/app/pro/page.tsx", "src/app/essentiel/page.tsx", "src/components/landing/LandingPricing.tsx", "src/lib/content/offer-comparison.ts"];
+  const sellingQuotes = /Devis convertis|Prospects, devis et commandes|Les devis, le stock et la paie sont réservés|ajoute les devis, le stock|ni devis, ni stock/;
+  for (const path of offerPages) ok(!sellingQuotes.test(read(path)), `${path} does not list Devis as a PRO selling point`);
+  ok(read("src/app/pro/page.tsx").includes("Sur devis") && read("src/app/pro/page.tsx").includes("Demandez votre devis PRO"), "PRO stays quote-only, with the quote CTA");
+  ok(read("src/lib/payment-options.ts").includes("Prélèvement automatique"), "the payment mode « Prélèvement automatique » is unchanged");
 
   // 3. Functions run next to the database (eu-west-1 → Dublin).
   const vercel = JSON.parse(read("vercel.json")) as { regions?: string[] };

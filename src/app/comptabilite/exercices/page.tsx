@@ -27,7 +27,7 @@ export default async function FiscalYearsPage() {
       <OpenFiscalYearForm action={openAccountingFiscalYear} />
       <div className="space-y-8">
         {fiscalYears.length === 0 ? (
-          <EmptyState title="Aucun exercice" description="Les exercices sont crees automatiquement a l'initialisation." />
+          <EmptyState title="Aucun exercice" description="Les exercices sont créés à l’initialisation." />
         ) : (
           fiscalYears.map((fy) => {
             const fyPeriods = periods.filter((p) => p.fiscal_year_id === fy.id);

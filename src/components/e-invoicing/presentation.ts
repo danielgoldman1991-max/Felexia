@@ -43,7 +43,7 @@ const fr = {
   regulatoryAndBackup: "Veille et suivi des sauvegardes",
   issuer: "Émetteur", companySettings: "Paramètres de mon entreprise", mode: "Mode du connecteur", language: "Langue par défaut", alerts: "Activer les alertes du module", save: "Enregistrer",
   sources: "Sources réglementaires", checkSources: "Vérifier les sources", official: "Source officielle", announced: "Annoncé", unconfirmed: "Non confirmé", never: "Jamais vérifié",
-  changes: "Évolutions à examiner", noChanges: "Aucune évolution à examiner.", reviewInfo: "Une validation humaine consigne l’analyse. Aucune règle réglementaire n’est appliquée automatiquement en production.",
+  changes: "Évolutions à examiner", noChanges: "Aucune évolution à examiner.", reviewInfo: "Une validation humaine consigne l’analyse. Aucune règle réglementaire n’est appliquée en production sans validation humaine.",
   notes: "Motif ou note de contrôle", approve: "Valider l’analyse", reject: "Écarter", reviewed: "Analyse enregistrée", backup: "Suivi des contrôles de sauvegarde",
   backupInfo: "Enregistrez uniquement un contrôle de restauration réellement effectué, avec sa référence. Cette déclaration ne réalise aucune sauvegarde ni restauration.",
   reference: "Référence de preuve", verifiedAt: "Date du contrôle", recordBackup: "Consigner le contrôle", backupAttestation: "Je confirme que ce contrôle a été effectué et que sa preuve est disponible.",

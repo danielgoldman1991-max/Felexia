@@ -104,7 +104,7 @@ export function ProQuoteForm({ whatsappHref, mailtoHref, email }: Props) {
         </label>
       </div>
       <label className={styles.field} htmlFor={`${id}-needs`}><span>Vos besoins <span className={styles.optional}>(facultatif)</span></span>
-        <textarea id={`${id}-needs`} name="needs" rows={4} maxLength={2000} placeholder="Ex. : devis et commandes, stock sur deux dépôts, paie de 12 salariés…" value={needs} onChange={(event) => setNeeds(event.target.value)} />
+        <textarea id={`${id}-needs`} name="needs" rows={4} maxLength={2000} placeholder="Ex. : stock sur deux dépôts, inventaire physique, paie de 12 salariés…" value={needs} onChange={(event) => setNeeds(event.target.value)} />
       </label>
       <div className={styles.trap} aria-hidden="true">
         <label>Fax<input tabIndex={-1} autoComplete="off" value={fax} onChange={(event) => setFax(event.target.value)} /></label>

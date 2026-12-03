@@ -3,7 +3,7 @@ import { getPlanDefinition } from "@/lib/subscriptions/plans";
 /**
  * ESSENTIEL / PRO comparison shown on /pricing, /essentiel and /pro.
  * Every row maps to a feature gated by the plan catalogue (src/lib/subscriptions/plans.ts).
- * Devis, stock and RH stay PRO only. Keep wording factual and never claim an active DGI connection.
+ * Stock, inventory, payroll and RH stay PRO only. Keep wording factual and never claim an active DGI connection.
  */
 export type OfferCell = boolean | string;
 export type OfferRow = { label: string; essentiel: OfferCell; pro: OfferCell };
@@ -19,7 +19,7 @@ export const OFFER_COMPARISON: readonly OfferGroup[] = [
     rows: [
       { label: "Factures PDF avec logo, ICE et IF", essentiel: true, pro: true },
       { label: "Avoirs et règlements clients, y compris partiels", essentiel: true, pro: true },
-      { label: "Prospects, devis et commandes clients", essentiel: false, pro: true },
+      { label: "Prospects et commandes clients", essentiel: false, pro: true },
       { label: "Bons de livraison et retours clients", essentiel: false, pro: true },
       { label: "Relances des factures impayées", essentiel: false, pro: true },
     ],
@@ -52,6 +52,7 @@ export const OFFER_COMPARISON: readonly OfferGroup[] = [
     rows: [
       { label: "Catalogue d’articles", essentiel: true, pro: true },
       { label: "Stock par emplacement, entrées, sorties et transferts", essentiel: false, pro: true },
+      { label: "Inventaire physique par sessions de comptage", essentiel: false, pro: true },
       { label: "Fiches salariés, contrats et préparation de paie CNSS", essentiel: false, pro: true },
     ],
   },

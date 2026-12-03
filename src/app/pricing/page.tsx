@@ -39,7 +39,7 @@ export default function PricingPage() {
         <OfferComparison
           id="pricing-compare-title"
           title="ESSENTIEL ou PRO, fonction par fonction"
-          intro="La TVA et l’export SIMPL sont dans les deux offres. Les devis, le stock et la paie sont réservés à PRO."
+          intro="La TVA et l’export SIMPL sont dans les deux offres. Le stock, l’inventaire physique et la paie sont réservés à PRO."
         />
         <section className="fx-facts" aria-labelledby="pricing-facts-title">
           <div className="marketing-container">

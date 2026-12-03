@@ -23,8 +23,8 @@ const article: BlogArticle = {
   },
   essentials: [
     `ESSENTIEL est le logiciel de gestion du quotidien : ventes, achats, clients, fournisseurs, règlements et trésorerie. ${offer.offerPitch}`,
-    "PRO se prépare sur devis. Il inclut ESSENTIEL et va plus loin : devis, livraisons, stock, comptabilité et dossiers du personnel.",
-    "La déclaration de TVA et l’export XML SIMPL-TVA sont dans ESSENTIEL. La paie de base se valide avec votre conseil. L’inventaire et l’agenda ne sont pas encore disponibles.",
+    "PRO se prépare sur devis. Il inclut ESSENTIEL et va plus loin : stock multi-emplacements, inventaire physique, livraisons, comptabilité et dossiers du personnel.",
+    "La déclaration de TVA et l’export XML SIMPL-TVA sont dans ESSENTIEL. La paie de base se valide avec votre conseil. L’inventaire physique est disponible dans PRO : un comptage ne vaut pas une valorisation comptable validée.",
   ],
   introduction: [
     "ESSENTIEL ou PRO : la question se pose dès qu’une PME marocaine veut quitter les fichiers dispersés. Les deux offres partent du même produit. L’une couvre la gestion quotidienne et s’essaie sans carte. L’autre relie le stock et le reste de l’ERP, et se prépare sur devis. ",
@@ -71,7 +71,7 @@ const article: BlogArticle = {
     },
     h2("ce-qu-il-ne-faut-pas-confondre", "Ce qu’il ne faut pas confondre avec une obligation remplie"),
     p("Les journaux et la déclaration TVA, déjà dans ESSENTIEL, ainsi que la paie de base, aident à rassembler des données. Ils ne remplacent pas les professionnels qui accompagnent l’entreprise. Les déclarations officielles restent déposées par l’entreprise."),
-    p("L’inventaire physique et l’agenda ne sont pas encore disponibles. Le détail complet des contrats et les attestations non plus : la paie reste une préparation de base, à valider avec votre conseil."),
+    p("L’inventaire physique est disponible dans PRO : une session compte un emplacement et enregistre l’écart, sans remplacer le conseil sur la valorisation. Le détail complet des contrats et les attestations, eux, restent à confirmer : la paie reste une préparation de base, à valider avec votre conseil."),
     {
       type: "callout",
       tone: "accountant",
@@ -102,9 +102,9 @@ const article: BlogArticle = {
       note: "Société fictive. Elle achète, range et livre. Les quantités illustrent le circuit.",
       rows: [
         { label: "Équipe", value: "Acheteur, magasinier, commercial, direction", annotation: `Peut dépasser ${offer.users} utilisateurs. PRO va jusqu’à ${offer.proUsers}.` },
-        { label: "Besoin", value: "Devis, commande, livraison, réception fournisseur, emplacements", annotation: "Ces parcours sont ceux décrits pour PRO." },
+        { label: "Besoin", value: "Commande, livraison, réception fournisseur, emplacements, inventaire physique", annotation: "Ces parcours sont ceux décrits pour PRO." },
         { label: "Déjà inclus", value: "Factures, règlements, banque, journaux", annotation: "Tout ESSENTIEL reste dans PRO." },
-        { label: "À ne pas compter", value: "Inventaire physique", annotation: "Écran « à venir », exclu des fonctions opérationnelles." },
+        { label: "À valider avec le conseil", value: "Valorisation du stock et cycle de paie complet", annotation: "L’inventaire physique compte les quantités. Il ne signe pas une méthode comptable." },
         { label: "Piste", value: "Demander un devis PRO", annotation: "L’essai gratuit ouvre ESSENTIEL. Le message du devis doit être envoyé." },
       ],
     },
@@ -116,18 +116,18 @@ const article: BlogArticle = {
       items: [
         "Le besoin immédiat est de facturer, d’enregistrer les règlements et de suivre la banque ou la caisse.",
         "Vous pouvez travailler avec au plus trois utilisateurs et 500 documents commerciaux par mois.",
-        "Vous n’avez pas besoin, maintenant, de devis, de commandes, de livraisons ou d’emplacements.",
+        "Vous n’avez pas besoin, maintenant, d’emplacements, d’inventaire physique, de livraisons ou de dossiers du personnel.",
         "Vous voulez un essai sans carte, puis le tarif affiché.",
-        "Plusieurs personnes doivent enchaîner devis, livraisons, achats, stock ou dossiers du personnel.",
+        "Plusieurs personnes doivent enchaîner livraisons, achats, stock, inventaire physique ou dossiers du personnel.",
         "Vous préparez un devis PRO, distinct de l’essai gratuit ESSENTIEL.",
-        "Vous avez écarté l’inventaire physique, l’agenda et les écrans « à venir » de la liste des fonctions attendues.",
+        "Vous avez écarté un cycle de paie complet, une connexion officielle à la DGI et les écrans encore préparatoires de la liste des fonctions attendues.",
         "La TVA et la paie seront relues avec vos conseils, même si le logiciel prépare des données.",
       ],
     },
     p("Les quatre premières cases orientent vers ESSENTIEL. Les suivantes orientent vers une demande PRO. Les deux dernières s’appliquent dans les deux cas : elles évitent de prendre une préparation pour une déclaration faite."),
     h2("erreurs-frequentes", "Erreurs fréquentes"),
-    p("Chercher le stock, les devis ou les livraisons dans ESSENTIEL mène à côté : cette offre couvre la facturation, les achats, les règlements et la trésorerie. L’essai gratuit ouvre ESSENTIEL. Pour PRO, le brouillon d’e-mail doit encore être envoyé."),
-    p("PRO s’affiche « Sur devis ». L’inventaire physique, un cycle de paie complet et une connexion à la DGI ne font pas partie des fonctions livrées. Après l’essai, les créations demandent un abonnement actif ; la consultation suit les droits du compte."),
+    p("Chercher le stock, l’inventaire physique ou les livraisons dans ESSENTIEL mène à côté : cette offre couvre la facturation, les achats, les règlements et la trésorerie. L’essai gratuit ouvre ESSENTIEL. Pour PRO, le brouillon d’e-mail doit encore être envoyé."),
+    p("PRO s’affiche « Sur devis ». Un cycle de paie complet et une connexion à la DGI ne font pas partie des fonctions livrées. L’inventaire physique, lui, est disponible : il compte les quantités, sans signer une valorisation. Après l’essai, les créations demandent un abonnement actif ; la consultation suit les droits du compte."),
     {
       type: "callout",
       tone: "product",
@@ -142,7 +142,7 @@ const article: BlogArticle = {
     },
     h2("preparer-la-demande", "Comment préparer la demande"),
     p("Pour ESSENTIEL, l’inscription ouvre ensuite la confirmation de l’entreprise. Préparez la raison sociale, les coordonnées et l’ICE si vous voulez les voir sur le PDF. Vous pouvez créer vos clients et facturer avec des lignes libres dès le premier document."),
-    p("Pour PRO, notez qui établit les devis, qui réceptionne et qui livre. Le devis précise les fonctions de votre mise en place. L’inventaire physique et l’agenda ne font pas encore partie du parcours."),
+    p("Pour PRO, notez qui réceptionne, qui livre et qui compte le stock. Le devis précise les fonctions de votre mise en place. L’inventaire physique est disponible ; un cycle de paie complet reste à valider avec votre conseil."),
   ],
   questions: [
     {
@@ -154,8 +154,8 @@ const article: BlogArticle = {
       answer: `Le prix ESSENTIEL publié est ${offer.monthly} HT MAD par mois ou ${offer.yearly} HT MAD par an, sans remise annuelle. PRO n’a pas de prix en ligne : la page Tarifs indique « Sur devis ».`,
     },
     {
-      question: "L’essai donne-t-il accès au stock et aux devis ?",
-      answer: `Non. L’essai de ${offer.trial} est celui d’ESSENTIEL, sans carte bancaire. Les devis, livraisons, emplacements et dossiers du personnel se voient dans le périmètre PRO, sur demande.`,
+      question: "L’essai donne-t-il accès au stock et à l’inventaire physique ?",
+      answer: `Non. L’essai de ${offer.trial} est celui d’ESSENTIEL, sans carte bancaire. Les livraisons, emplacements, inventaire physique et dossiers du personnel se voient dans le périmètre PRO, sur demande.`,
     },
     {
       question: "La facture électronique est-elle réservée à PRO ?",

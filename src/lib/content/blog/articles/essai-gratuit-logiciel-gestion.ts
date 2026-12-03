@@ -24,7 +24,7 @@ const article: BlogArticle = {
   essentials: [
     `L’essai gratuit dure ${offer.trial}. Il ne demande pas de carte bancaire. Il ouvre ESSENTIEL, pas PRO.`,
     "Jours 1 à 5 : la société, les clients, les fournisseurs et les articles. Jours 6 à 12 : factures, avoirs, règlements, banque et caisse. Jours 13 et 14 : journaux, déclaration de TVA et parcours PDF/XML.",
-    "Les devis, les commandes, le stock et la paie ne sont pas dans l’essai. Ils se demandent avec PRO, sur devis.",
+    "Le stock, l’inventaire physique, les livraisons et la paie ne sont pas dans l’essai. Ils se demandent avec PRO, sur devis.",
     "Le quinzième jour sert à décider. Après l’échéance, les données restent consultables. Créer ou modifier demande un abonnement ESSENTIEL actif.",
   ],
   introduction: [
@@ -55,8 +55,8 @@ const article: BlogArticle = {
     p(`Confirmez l’entreprise, puis le logo, les coordonnées et l’ICE. Ajoutez un compte bancaire et une caisse. Jusqu’à ${offer.users} utilisateurs : n’ouvrez que les accès utiles.`),
     h3("jours-3-5", "Jours 3 à 5 : clients, fournisseurs, articles"),
     p("Créez quelques clients et fournisseurs, puis un article ou une ligne libre. L’accueil décrit un import CSV des clients et des fournisseurs. L’import des salariés n’est pas dans l’essai."),
-    h3("jours-6-9", "Jours 6 à 9 : factures et avoirs, pas les devis"),
-    p("Émettez une facture de vente, puis un avoir. Saisissez une facture d’achat. Téléchargez le PDF et vérifiez le logo, les coordonnées et l’ICE. Les devis, les commandes et les livraisons ne s’ouvrent pas ici. Si vous en avez besoin, notez-le pour une demande PRO, sans les chercher dans l’essai."),
+    h3("jours-6-9", "Jours 6 à 9 : factures et avoirs, pas le stock"),
+    p("Émettez une facture de vente, puis un avoir. Saisissez une facture d’achat. Téléchargez le PDF et vérifiez le logo, les coordonnées et l’ICE. Le stock, l’inventaire physique et les livraisons ne s’ouvrent pas ici. Si vous en avez besoin, notez-le pour une demande PRO, sans les chercher dans l’essai."),
     h3("jours-10-14", "Jours 10 à 14 : règlements, journaux, TVA"),
     p("Rattachez un règlement à la facture, y compris un règlement partiel, sur le compte ou la caisse. Consultez les journaux. Préparez la déclaration de TVA et l’export XML, sans le déposer : le dépôt sur SIMPL reste le vôtre. Activez le parcours PDF et XML si vous voulez le voir. Felexia est prêt pour la facture électronique : le logiciel produit des factures en PDF et en XML et les archive. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée."),
     h2("checklist", "Ce qu’il faut avoir testé avant la fin de l’essai"),
@@ -75,7 +75,7 @@ const article: BlogArticle = {
       ],
     },
     h2("hors-essai", "Ce que l’essai gratuit ne montre pas"),
-    p(`PRO ajoute les devis, les commandes, les livraisons, le stock, le plan comptable, les prévisions et une paie préparatoire. Jusqu’à ${offer.proUsers} utilisateurs et ${offer.proStorageGb} Go sont indiqués, sans prix public. L’essai de ${offer.trial} ne les ouvre pas. Le cadre est dans `,
+    p(`PRO ajoute le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions, le plan comptable, les prévisions et une paie préparatoire. Jusqu’à ${offer.proUsers} utilisateurs et ${offer.proStorageGb} Go sont indiqués, sans prix public. L’essai de ${offer.trial} ne les ouvre pas. Le cadre est dans `,
       { href: "/blog/erp-maroc-pme", label: "ERP au Maroc pour une PME" },
       " et ",
       { href: "/blog/choisir-entre-essentiel-et-pro", label: "ESSENTIEL ou PRO" },
@@ -128,8 +128,8 @@ const article: BlogArticle = {
       answer: "La société, les clients, les fournisseurs, les articles ou les lignes libres, les factures de vente et d’achat, les avoirs, les règlements, la banque, la caisse, les journaux, la déclaration de TVA et le parcours PDF/XML après activation.",
     },
     {
-      question: "Les devis font-ils partie de l’essai ?",
-      answer: "Non. Les devis, les commandes, les livraisons et le stock sont dans PRO. L’essai public ne les ouvre pas. PRO est sur devis, sans prix en ligne.",
+      question: "Le stock et l’inventaire physique font-ils partie de l’essai ?",
+      answer: "Non. Le stock, l’inventaire physique, les livraisons et la préparation de paie sont dans PRO. L’essai public ne les ouvre pas. PRO est sur devis, sans prix en ligne.",
     },
     {
       question: "Que deviennent les données à la fin de l’essai ?",
@@ -161,7 +161,7 @@ const article: BlogArticle = {
   sources: [
     { label: `Felexia — page Tarifs, consultée le 26 novembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, essai de ${offer.trial} sans carte, jusqu’à ${offer.users} utilisateurs. PRO sur devis. Devis, commandes et stock hors ESSENTIEL.`, href: "/pricing", consulted },
     { label: "Felexia — page ESSENTIEL : société, logo, ICE, articles ou lignes libres, factures, avoirs, achats, banque, caisse, journaux, déclaration de TVA, export XML, essai, consultation après échéance.", href: "/essentiel", consulted },
-    { label: "Felexia — page PRO : devis, commandes, livraisons, stock, comptabilité approfondie, dossiers du personnel, paie préparatoire. L’essai public concerne uniquement ESSENTIEL.", href: "/pro", consulted },
+    { label: "Felexia — page PRO : stock, inventaire physique, livraisons, réceptions, comptabilité approfondie, dossiers du personnel, paie préparatoire. L’essai public concerne uniquement ESSENTIEL.", href: "/pro", consulted },
     { label: "Felexia — accueil, questions fréquentes : absence de carte, consultation après les 15 jours, import CSV des clients et fournisseurs, export PDF et CSV.", href: "/", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI.", href: "/facturation-electronique-maroc", consulted },
   ],

@@ -65,7 +65,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     description: `Factures avec ICE et mentions obligatoires, journaux comptables, TVA et export SIMPL-TVA pour PME au Maroc. Dès ${monthly} MAD HT/mois, essai 15 jours sans carte.`,
     eyebrow: "Facturation et gestion comptable · Maroc",
     h1: "Logiciel de facturation et de gestion comptable pour PME au Maroc",
-    introduction: `FelexiaERP est un logiciel en ligne pour établir vos factures avec l’ICE et les mentions obligatoires, suivre les règlements, tenir les journaux comptables et préparer la déclaration de TVA avec l’export SIMPL-TVA. L’offre ESSENTIEL couvre ce quotidien à ${monthly} MAD HT par mois, après un essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} sans carte bancaire. L’ERP PRO, sur devis, ajoute la comptabilité étendue, les devis, le stock et la paie.`,
+    introduction: `FelexiaERP est un logiciel en ligne pour établir vos factures avec l’ICE et les mentions obligatoires, suivre les règlements, tenir les journaux comptables et préparer la déclaration de TVA avec l’export SIMPL-TVA. L’offre ESSENTIEL couvre ce quotidien à ${monthly} MAD HT par mois, après un essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} sans carte bancaire. L’ERP PRO, sur devis, ajoute la comptabilité étendue, le stock, l’inventaire physique et la paie.`,
     publishedAt: "2026-11-03",
     sections: [
       {
@@ -143,7 +143,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         heading: `ESSENTIEL ou PRO : ce que comprend chaque offre`,
         paragraphs: [
           `ESSENTIEL est affiché à ${monthly} MAD HT par mois, ou ${yearly} MAD HT par an ${ESSENTIEL_ANNUAL_OFFER_ACTIVE ? "(2 mois offerts)" : "sans remise"}, pour 1 entreprise, jusqu’à ${users} utilisateurs, ${documents} documents commerciaux par mois et ${storage} Go de stockage. PRO, l’ERP complet, est proposé uniquement sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go ; aucun prix PRO n’est publié.`,
-          "L’essai gratuit ouvre ESSENTIEL. Les devis, les commandes, le stock et la paie se demandent depuis la page PRO.",
+          "L’essai gratuit ouvre ESSENTIEL. Le stock, l’inventaire physique, les livraisons et la paie se demandent depuis la page PRO.",
         ],
         table: {
           caption: "Comparatif des offres ESSENTIEL et PRO",
@@ -197,7 +197,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         heading: "Pour qui : PME, TPE et indépendants, partout au Maroc",
         paragraphs: [
           "ESSENTIEL vise les entreprises qui facturent chaque mois et veulent suivre leurs encaissements et leur TVA sans multiplier les fichiers : sociétés de services, agences, cabinets de conseil, commerçants, distributeurs, artisans et professions qui facturent des prestations.",
-          "Les entreprises qui enchaînent devis, commandes, livraisons et stock — négoce, distribution, BTP ou atelier de production — trouvent ce circuit dans PRO, qui reprend tout ESSENTIEL.",
+          "Les entreprises qui enchaînent livraisons, réceptions, stock multi-emplacements et inventaire physique — négoce, distribution, BTP ou atelier de production — trouvent ce circuit dans PRO, qui reprend tout ESSENTIEL.",
           "Felexia s’utilise dans le navigateur. Le même espace sert une PME à Casablanca, Rabat, Tanger, Marrakech, Agadir, Fès ou ailleurs au Maroc. Felexia n’a pas d’agence locale : l’aide passe par WhatsApp et par e-mail.",
         ],
         links: [
@@ -263,8 +263,8 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         answer: "Le site est servi par Vercel. Les données de l’entreprise sont dans une base PostgreSQL Supabase, en région eu-west-1 (Irlande, Union européenne) : elles ne sont pas hébergées au Maroc. L’accès passe par le compte, le rôle et des règles par entreprise, et les communications sont chiffrées en transit.",
       },
       {
-        question: "Puis-je faire des devis avec ESSENTIEL ?",
-        answer: "Non. Les devis, les commandes, les livraisons et le stock sont dans PRO. ESSENTIEL établit les factures, les avoirs et les règlements.",
+        question: "Le stock et l’inventaire sont-ils dans ESSENTIEL ?",
+        answer: "Non. Le stock multi-emplacements, l’inventaire physique, les livraisons et la préparation de paie sont dans PRO. ESSENTIEL établit les factures, les avoirs et les règlements.",
       },
     ],
     cta: {
@@ -280,7 +280,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       { href: "/logiciel-comptabilite-maroc", label: "Logiciel de comptabilité" },
       { href: "/declaration-tva-maroc", label: "Déclaration de TVA et export SIMPL-TVA" },
       { href: "/facturation-electronique-maroc", label: "Facture électronique au Maroc" },
-      { href: "/logiciel-devis-facture-maroc", label: "Devis et factures avec PRO" },
+      { href: "/logiciel-gestion-stock-maroc", label: "Gestion de stock avec PRO" },
       { href: "/blog/facture-auto-entrepreneur-maroc", label: "Facture d’auto-entrepreneur" },
       { href: "/blog/retenue-source-auto-entrepreneur-plf-2027", label: "Retenue à la source des auto-entrepreneurs" },
       { href: "/pricing", label: "Tarifs ESSENTIEL et PRO" },
@@ -394,7 +394,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       {
         heading: "Inclus dès ESSENTIEL",
         paragraphs: [
-          `${billingFacts} La déclaration de TVA et l’export XML sont dans ESSENTIEL comme dans PRO. Les devis, le stock et la paie restent dans PRO.`,
+          `${billingFacts} La déclaration de TVA et l’export XML sont dans ESSENTIEL comme dans PRO. Le stock, l’inventaire physique et la paie restent dans PRO.`,
           "Les fonctions fiscales sont préparatoires. Elles ne remplacent pas votre expert-comptable ni votre conseil fiscal.",
         ],
       },
@@ -578,14 +578,14 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       {
         heading: "Réceptions fournisseurs et livraisons clients",
         paragraphs: [
-          "Côté achats, la commande fournisseur puis la réception disent ce qui est arrivé. La facture fournisseur, elle, dit ce qui est dû : les deux pièces ne se remplacent pas. Côté ventes, le devis peut devenir une commande, puis une livraison ou un retour.",
+          "Côté achats, la commande fournisseur puis la réception disent ce qui est arrivé. La facture fournisseur, elle, dit ce qui est dû : les deux pièces ne se remplacent pas. Côté ventes, la commande puis la livraison ou le retour suivent les quantités sorties.",
           "La facture de vente et le règlement restent le socle ESSENTIEL, inclus dans PRO. Le stock nommé ici est celui de PRO.",
         ],
       },
       {
         heading: "Inventaire physique, sans valorisation imposée",
         paragraphs: [
-          "L’inventaire physique par sessions de comptage est annoncé « à venir » : il n’est pas encore disponible. Même livré, il n’inventera pas une méthode comptable et ne remplacera pas l’avis de votre expert-comptable sur la valorisation.",
+          "Une session d’inventaire physique permet de compter un emplacement, puis de valider l’écart. Elle n’invente pas une méthode comptable et ne remplace pas l’avis de votre expert-comptable sur la valorisation.",
           "Felexia n’est pas une caisse de magasin. Il n’y a pas de point de vente boutique ou restaurant dans ce parcours.",
         ],
       },
@@ -601,7 +601,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Puis-je faire un inventaire ?",
-        answer: "Pas encore : l’inventaire physique est annoncé « à venir ». Les mouvements et les emplacements de PRO restent disponibles ; un comptage ne vaudra pas une valorisation comptable validée.",
+        answer: "Oui, dans PRO : une session compte un emplacement et enregistre l’écart. Ce comptage ne vaut pas une valorisation comptable validée.",
       },
       {
         question: "Comment voir le détail ?",
@@ -615,7 +615,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     },
     related: [
       { href: "/blog/gestion-de-stock-au-maroc", label: "Gestion de stock au Maroc" },
-      { href: "/logiciel-devis-facture-maroc", label: "Devis, commandes et factures" },
+      { href: "/logiciel-gestion-stock-maroc", label: "Commandes, livraisons et stock" },
       { href: "/pro", label: "ERP PRO" },
       { href: "/blog/erp-maroc-pme", label: "ERP pour une PME" },
       { href: "/essentiel", label: "Facturer sans stock, avec ESSENTIEL" },
@@ -624,22 +624,22 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
     kind: "landing",
     path: "/logiciel-devis-facture-maroc",
-    title: "Logiciel devis et facture Maroc, offre PRO | Felexia",
-    description: `Devis, commandes, livraisons et factures reliés dans Felexia PRO, sur devis. Pour facturer seulement, ESSENTIEL dès ${monthly} MAD HT/mois.`,
-    eyebrow: "Devis + facture · Offre PRO",
-    h1: "Devis et factures reliés pour les PME au Maroc, avec Felexia PRO",
-    introduction: "Felexia PRO enchaîne le devis, la commande, la livraison et la facture dans un même circuit, sur devis. Le devis accepté devient une commande ; la facture se crée ensuite depuis la commande ou depuis les bons de livraison. Si vous cherchez seulement à facturer, suivre vos règlements et préparer la TVA, l’offre ESSENTIEL suffit.",
+    title: "Logiciel de facturation et ERP pour PME au Maroc | Felexia",
+    description: `Factures et TVA dans ESSENTIEL. Stock, inventaire physique, livraisons et paie dans Felexia PRO, sur devis. Dès ${monthly} MAD HT/mois.`,
+    eyebrow: "Facturation et ERP · ESSENTIEL et PRO",
+    h1: "Facturation, stock et paie pour les PME au Maroc",
+    introduction: "ESSENTIEL établit les factures, suit les règlements et prépare la déclaration de TVA. Felexia PRO, sur devis, ajoute le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions et la préparation de paie, dans le même espace. Si vous cherchez seulement à facturer, suivre vos règlements et préparer la TVA, l’offre ESSENTIEL suffit.",
     publishedAt: "2026-11-19",
     sections: [
       {
-        heading: "Du devis à la facture, dans PRO",
+        heading: "Ce que PRO ajoute à la facturation",
         paragraphs: [
-          "PRO ajoute le prospect, le devis, la conversion en commande, la livraison et le retour client. Côté achats, la commande fournisseur et la réception s’ajoutent aux factures déjà présentes dans ESSENTIEL. Chaque pièce garde le lien avec la précédente.",
+          "PRO ajoute les prospects, les commandes clients, les livraisons et les retours, ainsi que le stock par emplacement et l’inventaire physique. Côté achats, la commande fournisseur et la réception s’ajoutent aux factures déjà présentes dans ESSENTIEL. Chaque pièce garde le lien avec la précédente.",
           `PRO se prépare sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go de stockage. PRO est proposé sur devis : le formulaire de la page PRO arrive directement à notre équipe, qui vous rappelle.`,
         ],
       },
       {
-        heading: "Facturer sans devis : ESSENTIEL",
+        heading: "Facturer au quotidien : ESSENTIEL",
         paragraphs: [
           "Vous choisissez le client, vous saisissez des articles ou des lignes libres, et vous vérifiez le HT, la TVA et le TTC. Le PDF reprend le logo, l’ICE, l’IF et le RC lorsqu’ils sont renseignés. Un avoir corrige une facture déjà émise.",
           `${billingFacts} Les factures, les règlements, les journaux et la déclaration de TVA y sont décrits en détail.`,
@@ -658,8 +658,8 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     ],
     questions: [
       {
-        question: "Puis-je faire un devis avec ESSENTIEL ?",
-        answer: "Non. ESSENTIEL établit les factures, les avoirs et les règlements. Les devis, les commandes et les livraisons sont dans PRO.",
+        question: "Le stock et l’inventaire sont-ils dans ESSENTIEL ?",
+        answer: "Non. ESSENTIEL établit les factures, les avoirs et les règlements. Le stock multi-emplacements, l’inventaire physique, les livraisons et la préparation de paie sont dans PRO.",
       },
       {
         question: "La facture électronique est-elle réservée à PRO ?",
@@ -667,10 +667,10 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Comment essayer la facturation ?",
-        answer: `L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. Il ne donne pas accès aux devis ni au stock.`,
+        answer: `L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. Il ne donne pas accès au stock, à l’inventaire physique ni à la préparation de paie.`,
       },
       {
-        question: "Comment demander les devis et les commandes ?",
+        question: "Comment demander le stock, l’inventaire ou la paie ?",
         answer: "Sur la page PRO, avec le formulaire de démo ou de devis : il arrive directement à notre équipe. PRO est proposé sur devis.",
       },
     ],
@@ -681,7 +681,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     },
     related: [
       { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation pour PME au Maroc" },
-      { href: "/pro", label: "Devis et commandes dans PRO" },
+      { href: "/pro", label: "Stock, inventaire et paie dans PRO" },
       { href: "/blog/choisir-entre-essentiel-et-pro", label: "ESSENTIEL ou PRO" },
       { href: "/facturation-electronique-maroc", label: "Facture électronique" },
       { href: "/pricing", label: "Tarifs" },

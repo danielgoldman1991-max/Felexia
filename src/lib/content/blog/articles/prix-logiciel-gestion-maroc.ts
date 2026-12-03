@@ -51,7 +51,7 @@ const article: BlogArticle = {
     p(`Le nombre d’utilisateurs inclus change la note. Si un utilisateur supplémentaire a un prix, recopiez-le. S’il n’est pas publié, écrivez « non publié », pas un montant estimé. Sur la page Tarifs, ESSENTIEL comprend jusqu’à ${offer.users} utilisateurs. Aucun prix par utilisateur en plus n’y figure.`),
     h3("modules-limites", "Modules, documents et stockage"),
     p("Le même mot « logiciel de gestion » couvre des périmètres différents. Demandez ce qui est dans le prix : factures, avoirs, achats, banque, caisse, devis, stock, paie. Puis les plafonds : documents par mois, stockage, nombre d’entreprises."),
-    p(`ESSENTIEL, sur les pages Tarifs et ESSENTIEL, couvre les factures de vente, les avoirs, les règlements, les factures d’achat, la banque, la caisse, les journaux et la déclaration de TVA avec l’export XML. Le plafond est de ${offer.documents} documents commerciaux par mois, ${offer.storageGb} Go, et 1 entreprise. Les devis, les commandes et le stock sont dans PRO.`),
+    p(`ESSENTIEL, sur les pages Tarifs et ESSENTIEL, couvre les factures de vente, les avoirs, les règlements, les factures d’achat, la banque, la caisse, les journaux et la déclaration de TVA avec l’export XML. Le plafond est de ${offer.documents} documents commerciaux par mois, ${offer.storageGb} Go, et 1 entreprise. Le stock, l’inventaire physique et la préparation de paie sont dans PRO.`),
     h3("autour-du-prix", "Mise en place, reprise, formation, assistance, hébergement"),
     p("Ces cinq postes font souvent l’écart, et ils sont souvent absents du prix affiché. Pour chacun : montant écrit, ou « sur devis », ou « non publié »."),
     p("L’accueil décrit un import CSV des clients et des fournisseurs, et l’export des factures en PDF ou en CSV. Il ne publie pas de forfait pour reprendre les factures anciennes. La formation n’a pas de montant. L’assistance non plus : un e-mail et WhatsApp sont indiqués, sans délai. L’hébergement n’a pas de ligne à côté de l’abonnement. Pour PRO, la mise en place est sur devis. Le détail des offres est dans ",
@@ -70,7 +70,7 @@ const article: BlogArticle = {
       rows: [
         ["Abonnement ou licence", "Montant HT, mois ou année, remise écrite", `${offer.monthly} MAD HT/mois ou ${offer.yearly} MAD HT/an, sans remise`, "À relever, avec la date"],
         ["Utilisateurs", "Nombre inclus, prix d’un utilisateur en plus s’il est publié", `Jusqu’à ${offer.users}. Aucun prix par utilisateur supplémentaire`, "À relever"],
-        ["Périmètre dans le prix", "Factures, achats, devis, stock, paie", "Factures, avoirs, règlements, achats, banque, caisse, journaux, déclaration TVA et XML. Devis et stock : PRO", "À relever"],
+        ["Périmètre dans le prix", "Factures, achats, devis, stock, paie", "Factures, avoirs, règlements, achats, banque, caisse, journaux, déclaration TVA et XML. Stock et inventaire physique : PRO", "À relever"],
         ["Plafonds", "Documents, stockage, entreprises", `${offer.documents} documents commerciaux/mois, ${offer.storageGb} Go, 1 entreprise. PRO : sans plafond mensuel, ${offer.proStorageGb} Go, sur devis`, "À relever"],
         ["Mise en place", "Forfait publié ou « sur devis »", "ESSENTIEL : non chiffré. PRO : mise en place sur devis, sans montant", "À relever"],
         ["Reprise des données", "Ce qui s’importe, et le forfait s’il existe", "Import CSV clients et fournisseurs décrit. Pas de forfait publié pour les factures anciennes", "À relever"],
@@ -118,7 +118,7 @@ const article: BlogArticle = {
       ]],
     },
     h2("erreurs-frequentes", "Erreurs fréquentes quand on compare un prix"),
-    p("Comparer un mois avec une année. Mettre zéro dès qu’un poste n’est pas écrit. Croire que l’essai ouvre les devis et le stock. Additionner un prix PRO qui n’existe pas en ligne. Recopier le tarif d’un concurrent sans la page, le lien et la date. Convertir des heures en dirhams avec un taux qui n’est pas le vôtre."),
+    p("Comparer un mois avec une année. Mettre zéro dès qu’un poste n’est pas écrit. Croire que l’essai ouvre le stock et l’inventaire physique. Additionner un prix PRO qui n’existe pas en ligne. Recopier le tarif d’un concurrent sans la page, le lien et la date. Convertir des heures en dirhams avec un taux qui n’est pas le vôtre."),
     p("Un ERP plus large se juge sur le besoin, pas sur une ligne d’abonnement absente. Le cadre est dans ",
       { href: "/blog/erp-maroc-pme", label: "ERP au Maroc pour une PME" },
       ". Le quotidien de la facture est sur ",
@@ -157,8 +157,8 @@ const article: BlogArticle = {
       answer: "Seulement s’ils sont chiffrés. Sur la page Tarifs du 26 novembre 2026, ces postes ne le sont pas pour ESSENTIEL. On les laisse visibles dans la grille, sans les mettre à zéro. Pour PRO, la mise en place est sur devis, sans montant publié.",
     },
     {
-      question: "L’essai de 15 jours comprend-il les devis et le stock ?",
-      answer: `Non. L’essai de ${offer.trial} ouvre ESSENTIEL : factures, règlements, journaux et déclaration de TVA. Les devis, les commandes, le stock et la paie sont dans PRO, qui ne s’essaie pas par l’essai public.`,
+      question: "L’essai de 15 jours comprend-il le stock et l’inventaire physique ?",
+      answer: `Non. L’essai de ${offer.trial} ouvre ESSENTIEL : factures, règlements, journaux et déclaration de TVA. Le stock, l’inventaire physique, les livraisons et la paie sont dans PRO, qui ne s’essaie pas par l’essai public.`,
     },
     {
       question: "Peut-on comparer avec le prix d’un autre éditeur ?",

@@ -47,7 +47,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "pro", title: "PRO, l’ERP complet sur devis",
     keywords: ["pro", "premium", "erp complet", "sur devis", "quote", "quotation", "advanced", "complete", "احترافي", "عرض السعر", "كامل"],
-    content: `PRO comprend ESSENTIEL et le périmètre ERP étendu : prospects, devis, commandes, livraisons et retours clients ; commandes et réceptions fournisseurs ; stock, emplacements et mouvements ; plan comptable, grand livre et balance ; préparation TVA ; rapprochement et prévisions de trésorerie ; dossiers du personnel et préparation RH/paie. Jusqu’à ${pro.limits.users} utilisateurs et ${pro.limits.storageMb / 1024} Go de stockage, pour ${pro.limits.organizations} entreprise. Les documents commerciaux n’ont pas de plafond mensuel annoncé dans PRO. PRO est exclusivement sur devis : demander une proposition à ${contact} ou avec le bouton Demander un devis. Aucun montant mensuel/annuel PRO n’est public. Certaines sous-fonctions restent préparatoires ou à finaliser ; ne pas promettre que tous les sous-menus sont aboutis.`,
+    content: `PRO comprend ESSENTIEL et le périmètre ERP étendu : prospects, commandes, livraisons et retours clients ; commandes et réceptions fournisseurs ; stock multi-emplacements, mouvements et inventaire physique ; plan comptable, grand livre et balance ; préparation TVA ; rapprochement et prévisions de trésorerie ; tableaux de bord ; dossiers du personnel et préparation RH/paie. Jusqu’à ${pro.limits.users} utilisateurs et ${pro.limits.storageMb / 1024} Go de stockage, pour ${pro.limits.organizations} entreprise. Les documents commerciaux n’ont pas de plafond mensuel annoncé dans PRO. PRO est exclusivement sur devis : demander une proposition à ${contact} ou avec le bouton Demander un devis. Aucun montant mensuel/annuel PRO n’est public. Certaines sous-fonctions restent préparatoires ou à finaliser ; ne pas promettre que tous les sous-menus sont aboutis.`,
     href: "/#pro",
   },
   {
@@ -59,13 +59,13 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "choose-plan", title: "Choisir entre ESSENTIEL et PRO",
     keywords: ["comparer", "comparaison", "différence", "difference", "choisir", "besoin", "conseil", "compare", "choose", "which plan", "شنو الفرق", "اختار", "نختار"],
-    content: "Choisissez ESSENTIEL si votre besoin principal est de gérer les ventes, achats, factures, règlements et trésorerie d’une petite équipe. Étudiez PRO si vous avez besoin de devis/commandes/livraisons, de stock multi-emplacements, de comptabilité avancée, de rapprochement ou prévisions, de RH, ou d’une équipe plus grande. Poser une question courte sur l’activité, la taille d’équipe ou les fonctions nécessaires aide à orienter. Les données de l’espace entreprise sont conservées lors de l’activation de PRO ; il ne faut pas promettre une activation automatique ou immédiate sans validation de l’équipe.",
+    content: "Choisissez ESSENTIEL si votre besoin principal est de gérer les ventes, achats, factures, règlements et trésorerie d’une petite équipe. Étudiez PRO si vous avez besoin de stock multi-emplacements, d’inventaire physique, de livraisons et réceptions, de comptabilité avancée, de rapprochement ou prévisions, de RH et de préparation de paie, ou d’une équipe plus grande. Poser une question courte sur l’activité, la taille d’équipe ou les fonctions nécessaires aide à orienter. Les données de l’espace entreprise sont conservées lors de l’activation de PRO ; il ne faut pas promettre une activation immédiate sans validation de l’équipe.",
     href: "/pricing",
   },
   {
     id: "trial", title: "Essai gratuit et inscription",
     keywords: ["essai", "gratuit", "tester", "test", "carte bancaire", "trial", "free", "register", "signup", "inscription", "تجربة", "التجربة", "المجانية", "مجانا", "نجرب", "njereb", "njarab"],
-    content: `L’essai standard porte sur ESSENTIEL pendant ${DEFAULT_TRIAL_DURATION_LABEL}, sans carte bancaire. Cliquez sur « Essai gratuit » ou ouvrez la page d’inscription, créez votre compte administrateur puis votre espace entreprise. Une inscription par email ou Google est proposée. Le choix PRO conduit à une demande de devis ; il n’existe pas d’essai PRO public automatiquement garanti. Ne pas promettre d’extension d’essai : demander à l’équipe si une exception est nécessaire.`,
+    content: `L’essai standard porte sur ESSENTIEL pendant ${DEFAULT_TRIAL_DURATION_LABEL}, sans carte bancaire. Cliquez sur « Essai gratuit » ou ouvrez la page d’inscription, créez votre compte administrateur puis votre espace entreprise. Une inscription par email ou Google est proposée. Le choix PRO conduit à une demande de devis ; il n’existe pas d’essai PRO public garanti sans demande à l’équipe. Ne pas promettre d’extension d’essai : demander à l’équipe si une exception est nécessaire.`,
     href: "/login?mode=register",
   },
   {
@@ -125,7 +125,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "purchases", title: "Achats, factures et avoirs fournisseurs",
     keywords: ["achat", "achats", "facture fournisseur", "dette", "purchase", "purchasing", "supplier invoice", "مشتريات", "شراء", "chra"],
-    content: "Dans Achats → Factures fournisseurs, choisissez le fournisseur et saisissez les lignes de sa facture, ses références, dates et montants. ESSENTIEL permet la saisie directe et le suivi des paiements et avoirs fournisseurs. PRO ajoute les commandes et réceptions liées au cycle d’achat. Vérifiez la facture source et les montants à payer avant validation ; l’enregistrement d’une facture fournisseur ne paie pas automatiquement le fournisseur.",
+    content: "Dans Achats → Factures fournisseurs, choisissez le fournisseur et saisissez les lignes de sa facture, ses références, dates et montants. ESSENTIEL permet la saisie directe et le suivi des paiements et avoirs fournisseurs. PRO ajoute les commandes et réceptions liées au cycle d’achat. Vérifiez la facture source et les montants à payer avant validation ; l’enregistrement d’une facture fournisseur ne paie pas le fournisseur.",
     href: "/achats/factures",
   },
   {
@@ -135,10 +135,10 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
     href: "/achats/paiements",
   },
   {
-    id: "commercial-cycle", title: "PRO : prospects, devis, commandes et livraisons",
+    id: "commercial-cycle", title: "PRO : prospects, commandes, livraisons et devis clients",
     keywords: ["devis", "prospect", "commande", "livraison", "retour", "crm", "pipeline", "quote", "estimate", "order", "delivery", "return", "طلب", "توصيل", "عرض"],
-    content: "PRO étend le cycle commercial avec prospects, devis, commandes clients, bons de livraison et retours. Les documents liés se suivent dans le même espace. Les livraisons et retours des articles stockables peuvent affecter le stock ; vérifiez les quantités et l’état du document avant toute opération. Un devis commercial créé par votre entreprise pour son client est différent d’un devis d’abonnement Felexia PRO demandé à l’équipe.",
-    href: "/vente/devis",
+    content: "PRO étend le cycle commercial avec prospects, commandes clients, bons de livraison et retours. Un devis commercial client reste disponible dans le même espace, distinct d’une demande de devis d’abonnement. Les documents liés se suivent dans le même espace. Les livraisons et retours des articles stockables peuvent affecter le stock ; vérifiez les quantités et l’état du document avant toute opération. Un devis commercial créé par votre entreprise pour son client est différent d’un devis d’abonnement Felexia PRO demandé à l’équipe.",
+    href: "/vente/commandes",
   },
   {
     id: "supplier-orders-receipts", title: "PRO : commandes et réceptions fournisseurs",
@@ -149,7 +149,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "stock", title: "PRO : stock, dépôts et mouvements",
     keywords: ["stock", "dépôt", "depot", "entrepôt", "entrepot", "emplacement", "entrée", "sortie", "transfert", "warehouse", "inventory movement", "مخزون", "مستودع", "ستوك", "stok"],
-    content: "Les fonctions de stock de PRO comprennent les articles stockables, emplacements, entrées, sorties, ajustements et mouvements, ainsi que les impacts des livraisons/retours et réceptions. Les transferts permettent de suivre des mouvements entre emplacements. L'inventaire physique par sessions de comptage est annoncé « à venir » et n'est pas encore disponible. Aucune valorisation comptable certifiée n'est proposée.",
+    content: "Les fonctions de stock de PRO comprennent les articles stockables, emplacements, entrées, sorties, ajustements et mouvements, ainsi que les impacts des livraisons/retours et réceptions. Les transferts permettent de suivre des mouvements entre emplacements. Les sessions d'inventaire physique comptent un emplacement puis valident l'écart. Ce n'est pas une valorisation comptable certifiée.",
     href: "/stock",
   },
   {
@@ -191,7 +191,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "dgi-signature", title: "DGI, conformité et signature électronique : périmètre réel",
     keywords: ["dgi", "certifié", "certifie", "certification", "homologué", "homologue", "conforme", "conformité", "conformite", "signature", "qualifiée", "officiel", "compliance", "certified", "legal", "ضرائب", "المديرية", "توقيع", "مطابق", "اعتماد"],
-    content: "Le parcours documentaire de facturation électronique est complet : PDF, XML, émission et archivage. Il n’attend plus que l’entrée en vigueur de la loi sur la facture électronique au Maroc. Il ne faut pas le présenter comme une connexion officielle DGI ou une signature qualifiée déjà obtenue : ces capacités officielles ne sont pas activées. Aucune facture n’est transmise automatiquement avant l’ouverture de la plateforme officielle. Le chatbot ne peut pas fournir une garantie juridique ou fiscale individuelle.",
+    content: "Le parcours documentaire de facturation électronique est complet : PDF, XML, émission et archivage. Il n’attend plus que l’entrée en vigueur de la loi sur la facture électronique au Maroc. Il ne faut pas le présenter comme une connexion officielle DGI ou une signature qualifiée déjà obtenue : ces capacités officielles ne sont pas activées. Aucune facture n’est transmise à la plateforme officielle avant son ouverture. Le chatbot ne peut pas fournir une garantie juridique ou fiscale individuelle.",
     href: "/#resources",
   },
   {
@@ -257,7 +257,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "unfinished-features", title: "Fonctions réservées et périmètre à confirmer",
     keywords: ["inventaire", "agenda", "rapport", "rapports", "analytique", "audit log", "outils", "attestation", "onboarding rh", "offboarding", "inventory", "calendar", "reporting", "roadmap", "planning", "bientôt", "bientot", "جرد", "تقارير", "رزنامة", "شهادة"],
-    content: "L'agenda reprend les échéances de factures, et les contrats ou congés en offre PRO. L'inventaire physique est annoncé « à venir » et n'est pas encore disponible. Les congés, absences, présences manuelles, avances, prêts, notes de frais, attestations et le solde de tout compte préparatoire sont disponibles. La liasse de gestion, le FEC de type texte et le rapprochement bancaire CSV/OFX sont disponibles sans être un dépôt officiel. Restent préparatoires : le télé-dépôt DGI et Damancom, la pointeuse, les évaluations et la discipline.",
+    content: "L'agenda reprend les échéances de factures, et les contrats ou congés en offre PRO. L'inventaire physique se fait par sessions de comptage. Les congés, absences, présences manuelles, avances, prêts, notes de frais, attestations et le solde de tout compte préparatoire sont disponibles. La liasse de gestion, le FEC de type texte et le rapprochement bancaire CSV/OFX sont disponibles sans être un dépôt officiel. Restent préparatoires : le télé-dépôt DGI et Damancom, la pointeuse, les évaluations et la discipline.",
     href: "/#contact",
   },
   {

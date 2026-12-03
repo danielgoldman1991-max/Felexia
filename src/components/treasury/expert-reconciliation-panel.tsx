@@ -91,7 +91,7 @@ export function ExpertReconciliationPanel({ view }: { view: ExpertReconciliation
           {!autoState.success && autoState.error ? <p className="w-full text-sm text-red-700">{autoState.error}</p> : null}
         </CardContent>
       </Card>
-      <Lines title="À rapprocher automatiquement" rows={auto} accountId={view.accountId} confirm />
+      <Lines title="Propositions de rapprochement" rows={auto} accountId={view.accountId} confirm />
       <Lines title="Suggestions à valider" rows={suggestions} accountId={view.accountId} confirm />
       <Lines title="À traiter" rows={todo} accountId={view.accountId} confirm={false} />
       <Card>

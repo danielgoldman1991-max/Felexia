@@ -132,7 +132,7 @@ const article: BlogArticle = {
       paragraphs: [[
         "La page ",
         { href: "/pro", label: "PRO" },
-        " décrit un ERP qui relie le devis, la commande, la livraison, le retour, les achats, les réceptions, les emplacements, les mouvements de stock, le plan comptable, le grand livre, la balance et les prévisions de trésorerie. Tout ESSENTIEL est inclus. La page indique jusqu’à ",
+        " décrit un ERP qui relie les livraisons, les retours, les achats, les réceptions, les emplacements, les mouvements de stock, l’inventaire physique, le plan comptable, le grand livre, la balance et les prévisions de trésorerie. Tout ESSENTIEL est inclus. La page indique jusqu’à ",
         `${offer.proUsers} utilisateurs et ${offer.proStorageGb} Go. Aucun prix PRO n’est publié : la mise en place est sur devis, et l’essai public ne l’ouvre pas. `,
       ], [
         "ESSENTIEL couvre clients, fournisseurs, factures, avoirs, règlements, banque, caisse et journaux. Le tarif affiché est ",
@@ -147,7 +147,7 @@ const article: BlogArticle = {
   questions: [
     {
       question: "Une PME a-t-elle besoin d’un ERP dès la première facture ?",
-      answer: "Non. La première facture, l’avoir et le règlement tiennent dans un logiciel de facturation. L’ERP devient utile quand le devis, la livraison, l’achat, le stock ou le suivi des comptes doivent se lire avec cette facture, et que la recopie entre fichiers crée des écarts.",
+      answer: "Non. La première facture, l’avoir et le règlement tiennent dans un logiciel de facturation. L’ERP devient utile quand la livraison, l’achat, le stock, l’inventaire physique ou le suivi des comptes doivent se lire avec cette facture, et que la recopie entre fichiers crée des écarts.",
     },
     {
       question: "Quelle est la différence entre un logiciel de facturation et un ERP ?",
@@ -184,7 +184,7 @@ const article: BlogArticle = {
   ],
   sources: [
     { label: "Direction générale des impôts — Code général des impôts, édition 2026 (fichier « CGI 2026 FR.pdf » sur tax.gov.ma). Préambule : loi de finances n° 50-25, Bulletin officiel n° 7465 bis du 16 décembre 2025. Articles 99-A, 99-B et 145 (III et XI).", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
-    { label: "Felexia — page PRO : devis, commandes, livraisons, achats, stock, plan comptable, grand livre, balance, prévisions, limites et devis", href: "/pro", consulted },
+    { label: "Felexia — page PRO : livraisons, achats, stock, inventaire physique, plan comptable, grand livre, balance, prévisions et limites", href: "/pro", consulted },
     { label: "Felexia — page ESSENTIEL : facturation, avoirs, achats, trésorerie, journaux, limites et essai", href: "/essentiel", consulted },
     { label: "Felexia — page Tarifs : 99 MAD HT par mois, 1 188 MAD HT par an, essai de 15 jours, PRO sur devis", href: "/pricing", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le socle facture, avoir et règlement", href: "/logiciel-facturation-maroc", consulted },

@@ -11,7 +11,7 @@ const discoverLinks = [
   { label: "Facture électronique", href: "/facturation-electronique-maroc" },
   { label: "Déclaration TVA", href: "/declaration-tva-maroc" },
   { label: "Comptabilité", href: "/logiciel-comptabilite-maroc" },
-  { label: "Devis et factures", href: "/logiciel-devis-facture-maroc" },
+  { label: "Facturation au Maroc", href: "/logiciel-facturation-maroc" },
   { label: "Stock", href: "/logiciel-gestion-stock-maroc" },
   { label: "Paie", href: "/logiciel-paie-maroc" },
   { label: "ERP PRO", href: "/pro" },

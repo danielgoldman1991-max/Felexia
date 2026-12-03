@@ -82,7 +82,7 @@ export function VatDeclarationDetail({ declaration, canWrite = false, simplIssue
             <Button variant="secondary" asChild><Link href="/comptabilite/tva/declarations"><ArrowLeft className="h-4 w-4" /> Retour</Link></Button>
             {canWrite && hasBlocking ? (
               <ActionForm
-                label="Corriger automatiquement"
+                label="Recalculer les écarts"
                 icon={<Wrench className="h-4 w-4" />}
                 variant="primary"
                 action={async (prev) => {
@@ -154,7 +154,7 @@ export function VatDeclarationDetail({ declaration, canWrite = false, simplIssue
               </div>
             </div>
             {canWrite ? <ActionForm
-              label="Corriger automatiquement"
+              label="Recalculer les écarts"
               icon={<Wrench className="h-4 w-4" />}
               variant="primary"
               action={async (prev) => {

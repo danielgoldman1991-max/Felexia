@@ -266,7 +266,7 @@ async function convertProspectToCustomerAfterOrderConfirmation(
     record_id: thirdParty.id,
     action: "convert_prospect_to_customer",
     changes: {
-      message: `Prospect converti automatiquement en client apres confirmation de la commande ${order.document_number}.`,
+      message: `Prospect converti en client après confirmation de la commande ${order.document_number}.`,
       order_id: order.id,
       order_number: order.document_number,
       previous_types: currentTypes,
