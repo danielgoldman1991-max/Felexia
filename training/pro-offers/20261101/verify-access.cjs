@@ -51,7 +51,10 @@ function workspace() {
 }
 function database({ supplied = false, membership = false } = {}) {
   return {
-    auth: { async getUser() { return { data: { user: scenario.anonymous ? null : { id: 'fixture-user' } } }; } },
+    auth: {
+      async getUser() { return { data: { user: scenario.anonymous ? null : { id: 'fixture-user' } } }; },
+      async getClaims() { return { data: { claims: scenario.anonymous ? null : { sub: 'fixture-user' } }, error: null }; },
+    },
     get storage() { return effect('storage'); },
     rpc() { return effect('rpc'); },
     from(table) {
@@ -93,7 +96,7 @@ function database({ supplied = false, membership = false } = {}) {
         async maybeSingle() {
           if (scenario.throwLookup && table === 'organization_subscriptions') throw new Error('Synthetic lookup unavailable');
           if (table === 'organization_members') return {
-            data: scenario.noMembership ? null : { organization_id: company, role: scenario.arrayRole ? [{ name: scenario.role }] : { name: scenario.role } },
+            data: scenario.noMembership ? null : { organization_id: company, role: scenario.arrayRole ? [{ name: scenario.role }] : { name: scenario.role }, organization: { product: scenario.product ?? 'erp', shop_addon: false } },
             error: scenario.membershipError ? { code: 'fixture_membership_error' } : null,
           };
           return { data: rawSubscription(), error: scenario.lookupError ? { code: 'fixture_lookup_error' } : null };
@@ -134,9 +137,16 @@ function load(relative) {
       if (name === '@/lib/supabase/server') return { createClient: async () => { traces.serverClients++; return database(); } };
       if (name === '@supabase/ssr') return { createServerClient: (_url, _key, options) => {
         const client = database({ supplied: true, membership: true });
-        client.auth.getUser = async () => {
+        const refreshSession = async () => {
           options.cookies.setAll([{ name: 'fixture-session', value: 'refreshed', options: { httpOnly: true, path: '/' } }], { 'cache-control': 'private, no-store', pragma: 'no-cache' });
+        };
+        client.auth.getUser = async () => {
+          await refreshSession();
           return { data: { user: scenario.anonymous ? null : { id: 'fixture-user' } } };
+        };
+        client.auth.getClaims = async () => {
+          await refreshSession();
+          return { data: { claims: scenario.anonymous ? null : { sub: 'fixture-user' } }, error: null };
         };
         return client;
       } };

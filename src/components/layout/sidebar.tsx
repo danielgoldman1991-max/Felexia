@@ -165,7 +165,7 @@ export function Sidebar({
       >
         <div className="relative z-10 flex h-full flex-col">
           <div className="app-sidebar-heading flex h-[76px] shrink-0 items-center justify-between px-6">
-            <Link href="/dashboard" className="app-sidebar-brand flex min-w-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]" onClick={onCloseMobile}>
+            <Link prefetch={false} href="/dashboard" className="app-sidebar-brand flex min-w-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]" onClick={onCloseMobile}>
               <BrandLogo variant="horizontal" size="sm" priority />
             </Link>
             <button
@@ -180,7 +180,7 @@ export function Sidebar({
           </div>
 
           <div className="app-sidebar-workspace-area px-4 pb-5 pt-2">
-            <Link
+            <Link prefetch={false}
               href={operator ? "/dashboard" : "/parametres/entreprise"}
               onClick={onCloseMobile}
               title={operator ? organizationName : "Paramètres de l’entreprise"}
@@ -205,7 +205,7 @@ export function Sidebar({
 
           <nav aria-label="Navigation principale" className="app-sidebar-nav relative z-10 min-h-0 flex-1 space-y-1 overflow-y-auto border-t border-[var(--sidebar-border)] px-3 py-4 scrollbar-thin">
             {essentialWriter && firstStepsPending ? (
-              <Link
+              <Link prefetch={false}
                 href="/dashboard?skipWelcome=1#premiers-pas"
                 onClick={onCloseMobile}
                 className="mb-3 flex min-h-11 items-center gap-3 rounded-xl border border-[color-mix(in_srgb,#2454D8_30%,transparent)] bg-[var(--primary-soft)] px-3 py-2.5 text-sm font-semibold text-[#2454D8] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
@@ -226,7 +226,7 @@ export function Sidebar({
               return (
                 <div key={section.key} className="app-nav-section" data-key={section.key}>
                   <div data-active={active} className={cn("app-nav-module flex items-center gap-1 rounded-xl transition-colors", active && "bg-[var(--primary-soft)]")}>
-                    <Link
+                    <Link prefetch={false}
                       href={section.href}
                       aria-current={active && !location.item ? location.isExact ? "page" : "location" : undefined}
                       onClick={onCloseMobile}
@@ -259,7 +259,7 @@ export function Sidebar({
                         const ItemIcon = item.icon;
                         const itemActive = location.item === item;
                         return (
-                          <Link
+                          <Link prefetch={false}
                             key={`${section.key}-${item.label}`}
                             href={item.href}
                             aria-current={itemActive ? location.isExact ? "page" : "location" : undefined}
@@ -302,7 +302,7 @@ export function Sidebar({
                     </span>
                   </div>
                 </div>
-                <Link
+                <Link prefetch={false}
                   href="/parametres/profil"
                   onClick={() => {
                     setAccountOpen(false);
@@ -313,7 +313,7 @@ export function Sidebar({
                   <User className="h-4 w-4 text-[var(--primary)]" />
                   Mon profil
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/parametres/securite"
                   onClick={() => {
                     setAccountOpen(false);

@@ -161,7 +161,7 @@ export function QuickCreateMenu({ fullAccess = false, operator = false }: { full
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     return (
-                      <Link
+                      <Link prefetch={false}
                         key={item.href}
                         href={item.href}
                         onClick={() => setOpen(false)}
