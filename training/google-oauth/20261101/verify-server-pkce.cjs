@@ -51,6 +51,7 @@ const safeConsole = {error:(...args)=>safeLogs.push(args),info:(...args)=>safeLo
 const cache = new Map();
 const modules = {
   '@supabase/ssr':realSdk,
+  '@/lib/workspace-memo':{trackWorkspaceMutations:(client)=>client,memoizeForRequest:(_key,load)=>load(),resetRequestMemo(){}},
   'next/server':{NextRequest,NextResponse},
   'next/headers':{cookies:async()=>callbackCookieStore},
   '@/lib/env':env,

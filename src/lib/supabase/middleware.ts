@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
+import { issueWorkspaceContext, WORKSPACE_CONTEXT_HEADER, WORKSPACE_CONTEXT_HEADERS, WORKSPACE_CONTEXT_SIG_HEADER } from "@/lib/workspace-context";
 import { getLaunchDestination } from "@/lib/launch-profile";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isReadOnlyRole } from "@/lib/auth/roles";
@@ -47,9 +48,11 @@ function membershipRoleName(role: { name: string } | { name: string }[] | null |
   return value?.name;
 }
 
+type MembershipOrganization = { id?: string; name?: string; slug?: string; product?: unknown; shop_addon?: boolean | null };
+
 function membershipOrganization(
-  organization: { product?: unknown; shop_addon?: boolean | null } | { product?: unknown; shop_addon?: boolean | null }[] | null | undefined,
-): { product?: unknown; shop_addon?: boolean | null } | null {
+  organization: MembershipOrganization | MembershipOrganization[] | null | undefined,
+): MembershipOrganization | null {
   if (!organization) return null;
   return Array.isArray(organization) ? organization[0] ?? null : organization;
 }
@@ -173,6 +176,8 @@ export async function updateSession(request: NextRequest) {
   // start a background token refresh even without calling getUser().
   const pathname = request.nextUrl.pathname;
   request.headers.set("x-felexia-path", pathname);
+  // Never trust a client-supplied identity header: drop them before anything is forwarded.
+  WORKSPACE_CONTEXT_HEADERS.forEach((name) => request.headers.delete(name));
   let supabaseResponse = NextResponse.next({ request });
   if (pathname === "/") return withShopDocumentCache(supabaseResponse, pathname);
   // The print fixture normally skips the session. This cookie makes /shop/app
@@ -248,14 +253,14 @@ export async function updateSession(request: NextRequest) {
     const loadMembership = Boolean(user) && needsMembershipLookup(request.method, pathname, request.nextUrl.search);
     const { data: activeMembership, error: membershipError } = user && loadMembership
       ? await supabase.from("organization_members")
-        .select("organization_id, role:roles(name), organization:organizations(product, shop_addon)")
+        .select("organization_id, role:roles(name), organization:organizations(id, name, slug, product, shop_addon)")
         .eq("user_id", user.id).eq("status", "active")
         .limit(1).maybeSingle()
       : { data: null, error: null };
     const membership = activeMembership as {
       organization_id?: string;
       role?: { name: string } | { name: string }[] | null;
-      organization?: { product?: unknown; shop_addon?: boolean | null } | { product?: unknown; shop_addon?: boolean | null }[] | null;
+      organization?: MembershipOrganization | MembershipOrganization[] | null;
     } | null;
     const activeRoleName = membershipRoleName(membership?.role);
     const memberOrganization = membershipOrganization(membership?.organization);
@@ -374,6 +379,32 @@ export async function updateSession(request: NextRequest) {
         url.pathname = membership ? launchDestination : "/onboarding/entreprise";
         url.search = "";
         return redirectWithSession(url, supabaseResponse);
+      }
+    }
+
+    // Hand the already-resolved identity to the page (signed, see workspace-context.ts).
+    if (user && activeMembership?.organization_id && memberOrganization?.id && !pathname.startsWith("/api/")) {
+      const issued = issueWorkspaceContext({
+        uid: user.id,
+        email: typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : null,
+        orgId: memberOrganization.id,
+        orgName: memberOrganization.name ?? "",
+        orgSlug: memberOrganization.slug ?? "",
+        role: activeRoleName ?? null,
+        product: memberOrganization.product,
+        shopAddon: memberOrganization.shop_addon ?? null,
+      });
+      if (issued) {
+        request.headers.set(WORKSPACE_CONTEXT_HEADER, issued.payload);
+        request.headers.set(WORKSPACE_CONTEXT_SIG_HEADER, issued.sig);
+        // NextResponse.next({ request }) snapshots the headers: rebuild it and keep the session cookies.
+        const forwarded = NextResponse.next({ request });
+        supabaseResponse.cookies.getAll().forEach((cookie) => forwarded.cookies.set(cookie));
+        SESSION_CACHE_HEADERS.forEach((headerName) => {
+          const value = supabaseResponse.headers.get(headerName);
+          if (value) forwarded.headers.set(headerName, value);
+        });
+        supabaseResponse = forwarded;
       }
     }
 

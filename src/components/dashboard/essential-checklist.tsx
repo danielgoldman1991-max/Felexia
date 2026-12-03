@@ -56,7 +56,7 @@ export function EssentialChecklistCard({ checklist, organizationId }: { checklis
               {!step.completed ? <span className="mt-0.5 block text-xs text-[var(--muted)]">{step.description}</span> : null}
             </span>
             {!step.completed ? (
-              <Button asChild variant={step.key === nextKey ? "primary" : "secondary"}><Link href={step.href}>{step.actionLabel}</Link></Button>
+              <Button asChild variant={step.key === nextKey ? "primary" : "secondary"}><Link prefetch={false} href={step.href}>{step.actionLabel}</Link></Button>
             ) : null}
           </li>
         ))}

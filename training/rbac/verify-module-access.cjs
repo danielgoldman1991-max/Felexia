@@ -64,6 +64,7 @@ const permission = compile("src/lib/auth/module-permission.ts", {
   "@/lib/supabase/server": { createClient: async () => permissionClient([]) },
   "@/lib/auth/module-catalog": catalog,
   "@/lib/auth/roles": compile("src/lib/auth/roles.ts", {}),
+  "@/lib/workspace-memo": { memoizeForRequest: (_key, load) => load() },
 });
 
 const workspace = (role) => ({ userId: "user-1", organization: { id: "org-1" }, role });
@@ -74,6 +75,7 @@ const workspace = (role) => ({ userId: "user-1", organization: { id: "org-1" }, 
     "@/lib/supabase/server": { createClient: async () => permissionClient([]) },
     "@/lib/auth/module-catalog": catalog,
     "@/lib/auth/roles": compile("src/lib/auth/roles.ts", {}),
+  "@/lib/workspace-memo": { memoizeForRequest: (_key, load) => load() },
   });
   check(await empty.hasModulePermission(workspace("comptable"), "comptabilite", "write") === true, "Empty matrix falls back to the legacy role logic");
   check(await empty.modulePermissionDecision(workspace("comptable"), "comptabilite", "write") === "legacy", "Empty matrix is reported as legacy");
@@ -81,6 +83,7 @@ const workspace = (role) => ({ userId: "user-1", organization: { id: "org-1" }, 
     "@/lib/supabase/server": { createClient: async () => permissionClient(["ventes.read"]) },
     "@/lib/auth/module-catalog": catalog,
     "@/lib/auth/roles": compile("src/lib/auth/roles.ts", {}),
+  "@/lib/workspace-memo": { memoizeForRequest: (_key, load) => load() },
   });
   check(await sales.hasModulePermission(workspace("commercial"), "ventes", "read") === true, "Stored ventes read is allowed");
   check(await sales.hasModulePermission(workspace("commercial"), "ventes", "write") === false, "Stored ventes read refuses a write");
@@ -89,12 +92,14 @@ const workspace = (role) => ({ userId: "user-1", organization: { id: "org-1" }, 
     "@/lib/supabase/server": { createClient: async () => permissionClient([], { failed: true }) },
     "@/lib/auth/module-catalog": catalog,
     "@/lib/auth/roles": compile("src/lib/auth/roles.ts", {}),
+  "@/lib/workspace-memo": { memoizeForRequest: (_key, load) => load() },
   });
   check(await failed.modulePermissionDecision(workspace("commercial"), "stock", "write") === "legacy", "A permission lookup failure keeps the legacy checks");
   const noRole = compile("src/lib/auth/module-permission.ts", {
     "@/lib/supabase/server": { createClient: async () => permissionClient([], { missingRole: true }) },
     "@/lib/auth/module-catalog": catalog,
     "@/lib/auth/roles": compile("src/lib/auth/roles.ts", {}),
+  "@/lib/workspace-memo": { memoizeForRequest: (_key, load) => load() },
   });
   check(await noRole.modulePermissionDecision(workspace(null), "ventes", "read") === "legacy", "A member without a role row keeps the legacy checks instead of being locked out");
   check(await noRole.moduleAccessErrorAny(workspace(null), ["rh", "paie"], "read") === null, "A member without a role row can still read grouped modules");

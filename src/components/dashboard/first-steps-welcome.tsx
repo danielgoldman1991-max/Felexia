@@ -40,7 +40,7 @@ export function FirstStepsWelcome({ firstName, organizationName }: { firstName?:
 
       <div className="grid gap-4 md:grid-cols-2">
         {choices.map(({ label, description, href, icon: Icon, primary, event }) => (
-          <Link
+          <Link prefetch={false}
             key={href}
             href={href}
             onClick={() => trackOnboardingEvent(event)}
@@ -60,7 +60,7 @@ export function FirstStepsWelcome({ firstName, organizationName }: { firstName?:
       </div>
 
       <p className="text-center text-sm text-[var(--muted)] sm:text-left">
-        <Link
+        <Link prefetch={false}
           href="/dashboard?skipWelcome=1#premiers-pas"
           onClick={() => trackOnboardingEvent("skip_welcome")}
           className="font-medium text-[var(--primary)] hover:underline"

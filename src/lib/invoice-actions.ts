@@ -8,7 +8,7 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { calculateInvoiceLine, calculateInvoiceTotals } from "@/lib/invoice-calculations";
 import { applyStoredCustomerPrices } from "@/lib/sales/customer-terms";
 import { assertDirectOrderInvoiceAllowed, getDeliveryNotesInvoicePreparation, listBillableDeliveryNotesByCustomer, validateInvoiceSourceBillingLock } from "@/lib/invoices";
-import { logAudit } from "@/lib/audit";
+import { logAudit, logAuditAfterResponse } from "@/lib/audit";
 import { isIndivisibleUnit } from "@/lib/sales-calculations";
 import type { InvoiceActionResult, InvoiceLineFormValue } from "@/lib/invoice-types";
 import { dueDateFromTerms } from "@/lib/payment-terms";
@@ -271,10 +271,11 @@ export async function createCustomerInvoice(prev: InvoiceActionResult, formData:
     p_lines: built.lines.map((line, index) => linePayload("", built.workspace.organization.id, line, index)),
   });
   if (error || !data) return { success: false, error: financialErrorMessage(error, "Impossible de créer la facture.") };
-  await logAudit(built.workspace.organization.id, "create_customer_invoice", "customer_invoices", String(data), {
+  // A new draft: the audit line is informational, written once the response is sent.
+  await logAuditAfterResponse(built.workspace.organization.id, "create_customer_invoice", "customer_invoices", String(data), {
     source_type: built.payload.source_type,
     total_ttc: built.payload.total_ttc,
-  });
+  }, { actorId: built.workspace.userId });
   revalidatePath("/facturation/factures");
   redirect(`/facturation/factures/${String(data)}`);
 }
@@ -309,20 +310,30 @@ export async function updateCustomerInvoice(prev: InvoiceActionResult, formData:
 async function updateInvoiceStatus(id: string, status: string, expected: string[]) {
   const workspace = await requireActiveWorkspace({ module: "ventes", level: "write" });
   const supabase = await createClient();
-  const { data: invoice, error } = await supabase
-    .from("customer_invoices")
-    .select("id, status, total_ttc, paid_amount, invoice_date")
-    .eq("organization_id", workspace.organization.id)
-    .eq("id", id)
-    .maybeSingle();
+  const { loadLockedPeriods, assertDateOutsideLockedPeriods } = await import("@/lib/accounting/period-lock");
+  // The invoice and the locked periods do not depend on each other: one round trip.
+  const [{ data: invoice, error }, lockedPeriods] = await Promise.all([
+    supabase
+      .from("customer_invoices")
+      .select("id, status, total_ttc, paid_amount, invoice_date")
+      .eq("organization_id", workspace.organization.id)
+      .eq("id", id)
+      .maybeSingle(),
+    status === "validated" ? loadLockedPeriods(supabase, workspace.organization.id) : Promise.resolve(null),
+  ]);
   if (error || !invoice) return { success: false, error: "Facture introuvable." };
   if (!expected.includes(invoice.status as string)) return { success: false, error: "Statut facture incompatible." };
   const payload: Record<string, unknown> = { status };
   if (status === "validated") {
     if (Number(invoice.total_ttc ?? 0) <= 0) return { success: false, error: "Le total TTC doit etre superieur a zero." };
     try {
-      const { assertDateInOpenPeriod } = await import("@/lib/accounting/period-lock");
-      await assertDateInOpenPeriod(supabase, workspace.organization.id, String(invoice.invoice_date ?? ""));
+      if (lockedPeriods && lockedPeriods.rows.length < 1000) {
+        assertDateOutsideLockedPeriods(lockedPeriods, String(invoice.invoice_date ?? ""));
+      } else if (lockedPeriods) {
+        // Unexpectedly long list: ask the database for the exact day instead of trusting a truncated read.
+        const { assertDateInOpenPeriod } = await import("@/lib/accounting/period-lock");
+        await assertDateInOpenPeriod(supabase, workspace.organization.id, String(invoice.invoice_date ?? ""));
+      }
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : "Période verrouillée." };
     }
@@ -333,10 +344,14 @@ async function updateInvoiceStatus(id: string, status: string, expected: string[
   if (status === "cancelled") payload.cancelled_at = new Date().toISOString();
   const { error: updateError } = await supabase.from("customer_invoices").update(payload).eq("organization_id", workspace.organization.id).eq("id", id);
   if (updateError) return { success: false, error: financialErrorMessage(updateError) };
-  await logAudit(workspace.organization.id, `invoice_${status}`, "customer_invoices", id, { status });
+  // Financial status change: the audit line stays awaited (never deferred) so it cannot be
+  // lost after the response. It is independent of the accounting post, so both run together.
+  const audit = logAudit(workspace.organization.id, `invoice_${status}`, "customer_invoices", id, { status }, { actorId: workspace.userId });
   if (status === "validated") {
     const { autoPostOnValidation } = await import("@/lib/accounting/auto-post");
-    await autoPostOnValidation(workspace.organization.id, "customer_invoice", id);
+    await Promise.all([audit, autoPostOnValidation(workspace.organization.id, "customer_invoice", id)]);
+  } else {
+    await audit;
   }
   revalidatePath(`/facturation/factures/${id}`);
   return { success: true };

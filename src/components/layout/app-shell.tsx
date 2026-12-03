@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { AppShellClient } from "@/components/layout/app-shell-client";
 import { redirectShopOnlyCompany, requireActiveWorkspace } from "@/lib/auth";
 import { getEssentialChecklist, getOnboardingChecklist, isOnboardingChecklistComplete } from "@/lib/onboarding";
-import { getUserOnboardingStatus } from "@/lib/saas";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isShopEnabled, isShopErpModuleEnabled } from "@/lib/feature-flags/shop";
 import { createClient } from "@/lib/supabase/server";
@@ -33,9 +32,11 @@ async function shopMenuModules(enabled: boolean, organizationId: string): Promis
 }
 
 export async function AppShell({ children }: { children: ReactNode }) {
-  await getUserOnboardingStatus();
   const workspace = await requireActiveWorkspace();
-  await redirectShopOnlyCompany(workspace.organization.id);
+  await redirectShopOnlyCompany(workspace.organization.id, {
+    product: workspace.organization.product,
+    shopAddon: workspace.organization.shopAddon,
+  });
   const fullAccess = await hasFullErpAccess(workspace.organization.id);
   let showWelcomeGuide = true;
 
