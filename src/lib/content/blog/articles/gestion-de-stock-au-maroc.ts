@@ -25,7 +25,7 @@ const article: BlogArticle = {
     "Le suivi des emplacements et des mouvements de stock est décrit dans Felexia PRO, pas sur les pages ESSENTIEL.",
     "PRO couvre les entrées, les sorties, les transferts, l’historique, les réceptions liées aux commandes fournisseurs, les livraisons et les retours clients.",
     "PRO se prépare sur devis et inclut tout ESSENTIEL, facturation comprise. L’essai gratuit ouvre d’abord ESSENTIEL.",
-    "L’inventaire physique par sessions de comptage est annoncé « à venir » : il n’est pas encore disponible.",
+    "Les sessions d'inventaire physique permettent de compter un emplacement, puis de valider l'écart.",
   ],
   introduction: [
     "Un logiciel de gestion de stock, pour une PME au Maroc, sert à savoir où sont les articles et quels documents ont fait entrer ou sortir une quantité. Dans Felexia, ce suivi fait partie de PRO. Il ne figure pas dans le descriptif public d’ESSENTIEL. ",
@@ -56,10 +56,10 @@ const article: BlogArticle = {
     },
     h2("lien-achats-ventes", "Le lien avec les achats et les ventes"),
     p("Côté achats, PRO ajoute les commandes fournisseurs et les réceptions aux factures et aux règlements déjà présents dans ESSENTIEL. La réception est liée à la commande. Elle dit ce qui est arrivé. La facture fournisseur dit ce qui est dû. Les deux pièces ne se confondent pas : l’une suit la marchandise, l’autre le paiement."),
-    p("Côté ventes, le devis peut devenir une commande, puis une livraison ou un retour. La commande garde le lien avec la proposition retenue. La livraison indique les articles et les quantités qui quittent le stock. Le retour les fait revenir. La facture de vente et le règlement restent le socle ESSENTIEL, inclus dans PRO."),
+    p("Côté ventes, la commande puis la livraison ou le retour suivent les quantités sorties. La commande garde le lien avec la vente retenue. La livraison indique les articles et les quantités qui quittent le stock. Le retour les fait revenir. La facture de vente et le règlement restent le socle ESSENTIEL, inclus dans PRO."),
     p("ESSENTIEL, lu seul, reste le logiciel de facturation et de trésorerie : clients, factures, avoirs et encaissements. Ses pages ne présentent pas le suivi des emplacements et des mouvements. Une PME qui ne fait que facturer des prestations n’a pas besoin de ce circuit pour commencer."),
     h3("un-circuit-simple", "Un circuit simple"),
-    p("Le circuit publié tient en trois temps. D’abord le devis, converti en commande si le client retient la proposition. Ensuite la livraison, avec les quantités à sortir. Enfin le pilotage : mouvements, factures, règlements et écritures au même endroit, pour échanger avec les conseils. L’inventaire physique, lui, reste à compter sur place."),
+    p("Le circuit publié tient en trois temps. D’abord la commande, si le client retient la vente. Ensuite la livraison, avec les quantités à sortir. Enfin le pilotage : mouvements, factures, règlements et écritures au même endroit, pour échanger avec les conseils. L’inventaire physique, lui, reste à compter sur place."),
     h2("exemple-fictif", "Exemple fictif : un distributeur à Casablanca"),
     p("Négoce des Oliviers est une société fictive. Elle range des ramettes de papier. Les quantités montrent une entrée, une sortie et un transfert, sans double compte et sans valorisation."),
     {
@@ -77,23 +77,23 @@ const article: BlogArticle = {
     },
     p("Le contrôle est arithmétique : 40 + 20 − 15 − 10 + 2 = 47 en réserve, et les 10 cartons transférés sont au comptoir. Si un écran ne permet pas de retrouver l’une de ces lignes, la quantité affichée ne suffit pas à expliquer l’écart. C’est le rapprochement décrit entre le terrain et les documents, pas une preuve comptable."),
     h2("checklist-devis", "Check-list avant de demander le devis"),
-    p("La demande est plus utile si elle décrit votre circuit réel. L’inventaire physique est annoncé « à venir » : ne le comptez pas parmi les fonctions attendues du devis."),
+    p("La demande est plus utile si elle décrit votre circuit réel. Les sessions d'inventaire physique font partie des fonctions PRO à préciser dans le devis."),
     {
       type: "checklist",
       title: "À préparer pour le devis PRO",
       items: [
         "Le nombre d’emplacements à suivre, même s’il n’y en a que deux.",
         "Qui commande chez les fournisseurs, et qui enregistre la réception.",
-        "Qui prépare le devis, qui le transforme en commande, qui livre.",
+        "Qui prépare la commande, qui livre, qui compte le stock.",
         "Si les retours clients doivent revenir sur un emplacement précis.",
         "Le nombre de personnes qui ouvriront le logiciel, dans la limite publiée de 25 utilisateurs.",
         "Ce qui doit rester dans le socle ESSENTIEL : factures, règlements, banque, journaux.",
-        "Votre circuit de comptage actuel (emplacement, qui compte, qui valide), à garder hors de Felexia : l’inventaire physique est « à venir ».",
+        "Le circuit d'inventaire physique à décrire : emplacement, qui compte, qui valide.",
         "Le canal de la demande : la page PRO, puis l’envoi effectif du message.",
       ],
     },
     h2("pas-encore-un-inventaire", "Ce qui n’est pas encore un inventaire utilisable"),
-    p("L’inventaire physique par sessions de comptage est annoncé « à venir » et n’est pas disponible aujourd’hui. Même livré, il ne remplacera pas le conseil sur la valorisation. L'agenda, lui, reprend les échéances déjà présentes dans les factures."),
+    p("Les sessions d'inventaire physique enregistrent un comptage par emplacement. Elles ne remplacent pas le conseil sur la valorisation. L'agenda, lui, reprend les échéances déjà présentes dans les factures."),
     p("Les quantités suivies aident le pilotage. Elles ne dispensent pas de contrôler les écarts sur le terrain. Elles ne disent pas, à elles seules, comment comptabiliser le stock. Ce traitement se valide avec votre conseil. Le site ne publie pas ici de méthode de coût unitaire moyen pondéré ni de premier entré, premier sorti."),
     {
       type: "callout",
@@ -107,7 +107,7 @@ const article: BlogArticle = {
     p("La première est de chercher les emplacements dans ESSENTIEL. Les pages de cette offre parlent de factures, d’achats, de règlements et de trésorerie. Le stock nommé sur le site est celui de PRO."),
     p("La deuxième est d’ouvrir l’essai gratuit en pensant compter les cartons. L’essai gratuit ouvre ESSENTIEL, pour facturer et suivre les règlements. " + offer.offerPitch),
     p("La troisième est de confondre la réception et la facture fournisseur, ou la livraison et la facture client. La marchandise et le paiement se suivent ensemble, mais ce ne sont pas les mêmes pièces. La quatrième est de prendre un transfert pour une sortie : la quantité change d’emplacement, elle ne quitte pas l’entreprise."),
-    p("La cinquième est d’ajouter l’inventaire physique à la liste des fonctions attendues le jour du devis. La sixième est de citer un gain de stock ou un pourcentage de chiffre d’affaires évité. Aucun de ces chiffres n’est publié par Felexia, et ce guide n’en crée pas."),
+    p("La cinquième est de prendre l’inventaire physique pour une valorisation comptable validée : la session compte un emplacement et enregistre l’écart. La sixième est de citer un gain de stock ou un pourcentage de chiffre d’affaires évité. Aucun de ces chiffres n’est publié par Felexia, et ce guide n’en crée pas."),
     {
       type: "callout",
       tone: "product",
@@ -129,7 +129,7 @@ const article: BlogArticle = {
     },
     {
       question: "Puis-je faire un inventaire physique ?",
-      answer: "Pas encore : l’inventaire physique par sessions de comptage est annoncé « à venir ». Il ne sera pas une valorisation comptable certifiée.",
+      answer: "Oui, par une session de comptage sur un emplacement, puis une validation de l'écart. Ce n'est pas une valorisation comptable certifiée.",
     },
     {
       question: "L’essai gratuit permet-il de tester le stock ?",
@@ -159,12 +159,12 @@ const article: BlogArticle = {
     { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
   ],
   sources: [
-    { label: "Felexia — page PRO : emplacements, mouvements, réceptions, livraisons, retours, limites et fonctions à venir", href: "/pro", consulted },
+    { label: "Felexia — page PRO : emplacements, mouvements, réceptions, livraisons, retours, inventaire physique et limites", href: "/pro", consulted },
     { label: "Felexia — page Tarifs : stock dans PRO, plafond de documents, 20 Go, 25 utilisateurs, essai ESSENTIEL", href: "/pricing", consulted },
     { label: "Felexia — page ESSENTIEL : facturation et trésorerie, sans suivi des emplacements", href: "/essentiel", consulted },
     { label: "Felexia — facturation électronique, incluse dans les deux offres après activation", href: "/facturation-electronique-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. L’inventaire physique est annoncé « à venir ». Le traitement comptable du stock se valide avec votre conseil. Mis à jour le 25 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les sessions d'inventaire physique sont disponibles dans PRO. Le traitement comptable du stock se valide avec votre conseil. Mis à jour le 25 novembre 2026.",
 };
 
 export default article;

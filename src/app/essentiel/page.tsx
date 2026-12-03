@@ -77,7 +77,7 @@ const content: ProductOfferContent = {
   ],
   electronicInvoicing: "Factures PDF et XML, émission et archivage : le parcours est en place dans ESSENTIEL, une fois activé par l’administrateur de votre espace. La connexion à la plateforme officielle n’est pas active aujourd’hui ; elle attend l’entrée en vigueur du texte au Maroc.",
   compareHeading: "ESSENTIEL ou PRO ?",
-  compareIntroduction: "La TVA et l’export SIMPL sont dans les deux offres. Les devis, le stock et la paie sont réservés à PRO.",
+  compareIntroduction: "La TVA et l’export SIMPL sont dans les deux offres. Le stock, l’inventaire physique et la paie sont réservés à PRO.",
   scopeHeading: "Bon à savoir avant de commencer",
   scopeIntroduction: "Les limites de l’offre et ce qui se passe après l’essai.",
   scope: [
@@ -91,7 +91,7 @@ const content: ProductOfferContent = {
     { question: "Puis-je travailler avec mes propres clients et fournisseurs ?", answer: "Oui. Vous pouvez créer leurs fiches et saisir vos documents dans votre propre entreprise. Vous pouvez aussi préparer des factures avec des lignes libres, sans devoir créer chaque prestation dans le catalogue d’articles." },
     { question: "Puis-je afficher mon logo et mon ICE sur mes factures ?", answer: "Oui. Renseignez le logo, les coordonnées et l’ICE de votre entreprise dans vos paramètres. Ces informations figurent sur les factures PDF ; vérifiez-les avant de transmettre vos documents à vos clients." },
     { question: "La déclaration de TVA est-elle incluse ?", answer: "Oui. ESSENTIEL prépare la déclaration et l’export XML SIMPL-TVA, comme PRO. Vous téléchargez le fichier et vous le déposez vous-même sur SIMPL." },
-    { question: "Quand choisir PRO plutôt qu’ESSENTIEL ?", answer: "PRO convient si vous enchaînez devis, commandes, livraisons, stock ou paie. La déclaration de TVA est déjà dans ESSENTIEL. PRO est proposé sur devis." },
+    { question: "Quand choisir PRO plutôt qu’ESSENTIEL ?", answer: "PRO convient si vous suivez le stock sur plusieurs emplacements, l’inventaire physique, les livraisons, les réceptions ou la préparation de paie. La déclaration de TVA est déjà dans ESSENTIEL. PRO est proposé sur devis." },
   ],
   nextHeading: "Essayez ESSENTIEL " + DEFAULT_TRIAL_DURATION_LABEL.replace(" ", "\u00a0") + ", sans carte bancaire",
   nextDescription: "Créez votre compte, confirmez votre entreprise et préparez votre première facture dans la foulée.",

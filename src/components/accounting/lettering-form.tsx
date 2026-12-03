@@ -75,7 +75,7 @@ export function LetteringForm({
     >
       {mode === "open" ? <label className="grid max-w-xs gap-1 text-sm">
         Code de lettrage
-        <input name="lettering_code" maxLength={6} defaultValue={suggestedCode} className="h-10 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 uppercase" placeholder="Proposé automatiquement" />
+        <input name="lettering_code" maxLength={6} defaultValue={suggestedCode} className="h-10 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 uppercase" placeholder="Code proposé" />
       </label> : <p className="text-sm text-[var(--muted)]">Ces lignes sont lettrées. Le code et la date restent sur le grand livre et le détail de l’écriture.</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

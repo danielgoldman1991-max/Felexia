@@ -38,7 +38,7 @@ const article: BlogArticle = {
   blocks: [
     h2("quotidien", "Que doit couvrir le logiciel au quotidien ?"),
     p("La facture, le règlement et le solde sont-ils au même endroit ? Une PME qui vend et qui achète a besoin des clients, des fournisseurs, des factures, des avoirs et des règlements. La banque, la caisse et les transferts vont avec, en dirhams. Un règlement, même partiel, se rattache à la facture."),
-    p("Les journaux et les exports préparent l’échange avec l’expert-comptable. Ils ne le remplacent pas. Les devis, les commandes, les livraisons et le stock sont un autre périmètre : vérifiez s’ils sont dans l’offre que vous essayez."),
+    p("Les journaux et les exports préparent l’échange avec l’expert-comptable. Ils ne le remplacent pas. Le stock multi-emplacements, l’inventaire physique, les livraisons et la préparation de paie sont un autre périmètre : vérifiez s’ils sont dans l’offre que vous essayez."),
     h2("dix-criteres", "Les 10 critères d’un logiciel de gestion pour une PME au Maroc"),
     p("Chaque ligne est une question à poser avant de payer. Les articles cités sont ceux de l’édition 2026 du CGI, état au 12 novembre 2026."),
     {
@@ -76,9 +76,9 @@ const article: BlogArticle = {
       { href: "/facturation-electronique-maroc", label: "la page Facture électronique au Maroc" },
       "."),
     h2("prix-essai", "Prix affiché, essai et nombre d’utilisateurs"),
-    p("Comparez des montants de même période. Un essai peut couvrir la facturation et laisser les devis ou le stock dans une autre offre."),
+    p("Comparez des montants de même période. Un essai peut couvrir la facturation et laisser le stock ou l’inventaire physique dans une autre offre."),
     p(`Sur les pages Felexia consultées le 12 novembre 2026, ESSENTIEL est à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, soit douze mois sans remise. L’offre indique 1 entreprise, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois et ${offer.storageGb} Go. L’essai des nouveaux comptes dure ${offer.trial} et ne demande pas de carte bancaire. À l’échéance, un abonnement actif est nécessaire pour poursuivre les créations et les modifications. Les données restent consultables selon les droits de chaque compte.`),
-    p(`PRO ajoute les devis, les commandes, les livraisons, le stock et les dossiers du personnel. La page indique jusqu’à ${offer.proUsers} utilisateurs, des documents sans plafond mensuel et ${offer.proStorageGb} Go. Aucun montant n’est publié : la mise en place est sur devis, et l’essai public ne l’ouvre pas. Le détail des deux offres est dans `,
+    p(`PRO ajoute le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions et les dossiers du personnel. La page indique jusqu’à ${offer.proUsers} utilisateurs, des documents sans plafond mensuel et ${offer.proStorageGb} Go. Aucun montant n’est publié : la mise en place est sur devis, et l’essai public ne l’ouvre pas. Le détail des deux offres est dans `,
       { href: "/blog/choisir-entre-essentiel-et-pro", label: "ESSENTIEL ou PRO" },
       "."),
     {
@@ -152,8 +152,8 @@ const article: BlogArticle = {
       answer: `Des montants de même période, hors taxe, avec ce qui est inclus. ESSENTIEL est affiché à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, sans remise. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix en ligne.`,
     },
     {
-      question: "L’essai donne-t-il les devis et le stock ?",
-      answer: `Non. L’essai de ${offer.trial} est celui d’ESSENTIEL. Les devis, les commandes, les livraisons et le stock sont dans le périmètre PRO, sur devis.`,
+      question: "L’essai donne-t-il le stock et l’inventaire physique ?",
+      answer: `Non. L’essai de ${offer.trial} est celui d’ESSENTIEL. Le stock multi-emplacements, l’inventaire physique, les livraisons et la préparation de paie sont dans le périmètre PRO, sur devis.`,
     },
     {
       question: "Felexia transmet-il la facture à la DGI ?",

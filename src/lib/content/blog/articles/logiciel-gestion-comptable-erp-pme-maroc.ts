@@ -23,10 +23,10 @@ const article: BlogArticle = {
     height: 900,
   },
   essentials: [
-    "Un logiciel de gestion comptable relie la facture, le règlement, les journaux et la TVA. Un ERP ajoute les devis, le stock, la paie et la comptabilité étendue.",
+    "Un logiciel de gestion comptable relie la facture, le règlement, les journaux et la TVA. Un ERP ajoute le stock, l’inventaire physique, la paie et la comptabilité étendue.",
     "Le cadre se lit dans le code général des impôts 2026 : télédéclaration pour toutes les entreprises depuis 2017, factures en série continue avec l’ICE, système informatique de facturation renvoyé à un texte réglementaire.",
     "La loi 69-21 sur les délais de paiement demande de suivre chaque facture, son échéance et son règlement. Le projet de loi de finances 2027 reste un projet tant qu’il n’est pas publié au Bulletin officiel.",
-    `FelexiaERP ESSENTIEL couvre facturation, règlements, journaux, TVA avec export SIMPL, achats et trésorerie simple, à ${offer.monthly} MAD HT par mois. Devis, stock et paie sont dans PRO, sur devis.`,
+    `FelexiaERP ESSENTIEL couvre facturation, règlements, journaux, TVA avec export SIMPL, achats et trésorerie simple, à ${offer.monthly} MAD HT par mois. Stock, inventaire physique et paie sont dans PRO, sur devis.`,
   ],
   introduction: [
     "Factures sur Word, TVA recalculée dans Excel, relevés envoyés en vrac au comptable : à Casablanca, Marrakech ou Tanger, beaucoup de PME gèrent encore leur activité avec des outils qui ne se parlent pas. ",
@@ -101,8 +101,8 @@ const article: BlogArticle = {
       { href: "/pricing", label: "la page Tarifs" },
       "."),
     h3("pro", "PRO : le mini-ERP, sur devis"),
-    p(`PRO ajoute ce qu’on attend d’un ERP pour PME : devis et commandes, gestion de stock, plan comptable organisé selon les classes du CGNC, grand livre, balance, rapprochement bancaire, prévisions de trésorerie et une liasse de gestion à relire. La paie prépare les bulletins, la CNSS, l’AMO et l’IR, sans dépôt Damancom. PRO va jusqu’à ${offer.proUsers} utilisateurs. Les devis sont présentés sur `,
-      { href: "/logiciel-devis-facture-maroc", label: "la page devis et factures" },
+    p(`PRO ajoute ce qu’on attend d’un ERP pour PME : stock multi-emplacements, inventaire physique, plan comptable organisé selon les classes du CGNC, grand livre, balance, rapprochement bancaire, prévisions de trésorerie et une liasse de gestion à relire. La paie prépare les bulletins, la CNSS, l’AMO et l’IR, sans dépôt Damancom. PRO va jusqu’à ${offer.proUsers} utilisateurs. Les devis sont présentés sur `,
+      { href: "/logiciel-gestion-stock-maroc", label: "la page gestion de stock" },
       "."),
     h3("limites", "Ce que Felexia ne prétend pas faire"),
     p("Felexia n’envoie ni factures ni déclarations à la DGI : la connexion officielle et la signature électronique ne sont pas activées. Le dépôt SIMPL, le dépôt Damancom et la validation de la liasse restent les vôtres, avec votre conseil."),
@@ -143,7 +143,7 @@ const article: BlogArticle = {
       tone: "product",
       title: "Avec Felexia",
       paragraphs: [[
-        "Commencez par ESSENTIEL pour la facturation, les journaux et la TVA, puis passez à PRO pour les devis, le stock et la paie. Voir ",
+        "Commencez par ESSENTIEL pour la facturation, les journaux et la TVA, puis passez à PRO pour le stock, l’inventaire physique et la paie. Voir ",
         { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation au Maroc" },
         ". ",
         offer.offerPitch,
@@ -153,7 +153,7 @@ const article: BlogArticle = {
   questions: [
     {
       question: "Quelle différence entre un logiciel de gestion comptable et un ERP ?",
-      answer: "Le logiciel de gestion comptable relie les factures, les règlements, les journaux et la TVA. L’ERP ajoute les devis, les commandes, le stock, la paie et la comptabilité étendue. Dans Felexia, le premier correspond à ESSENTIEL, le second à PRO.",
+      answer: "Le logiciel de gestion comptable relie les factures, les règlements, les journaux et la TVA. L’ERP ajoute le stock, l’inventaire physique, les livraisons, la paie et la comptabilité étendue. Dans Felexia, le premier correspond à ESSENTIEL, le second à PRO.",
     },
     {
       question: "Un logiciel de comptabilité en ligne est-il adapté à une PME au Maroc ?",
@@ -169,7 +169,7 @@ const article: BlogArticle = {
     },
     {
       question: "Combien coûte FelexiaERP ?",
-      answer: `ESSENTIEL coûte ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an. PRO, avec devis, stock et paie, est sur devis. L’essai dure ${offer.trial}, sans carte bancaire.`,
+      answer: `ESSENTIEL coûte ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an. PRO, avec stock, inventaire physique et paie, est sur devis. L’essai dure ${offer.trial}, sans carte bancaire.`,
     },
     {
       question: "Puis-je garder Excel à côté ?",

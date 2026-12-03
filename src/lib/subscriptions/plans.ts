@@ -240,9 +240,9 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
     features: PREMIUM_FEATURES,
     featureHighlights: [
       "Tout Essentiel, avec l’interface complète",
-      "Prospects, devis, commandes et livraisons",
+      "Prospects, commandes, livraisons et retours",
       "Commandes fournisseurs et réceptions",
-      "Stock, emplacements et mouvements",
+      "Stock multi-emplacements, mouvements et inventaire physique",
       "Plan comptable, grand livre et balance",
       "Préparation et suivi des déclarations TVA",
       "Personnel, congés et paie préparatoire",

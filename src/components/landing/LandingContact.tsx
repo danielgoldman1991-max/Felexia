@@ -29,7 +29,7 @@ export function LandingContact() {
           <article className={styles.path} data-reveal>
             <span className={styles.pathLabel}>PRO</span>
             <h3>PRO, sur devis</h3>
-            <p>Devis, commandes, stock et préparation de paie, en plus de tout ESSENTIEL.</p>
+            <p>Stock multi-emplacements, inventaire physique, livraisons et préparation de paie, en plus de tout ESSENTIEL.</p>
             <a href={PRO_QUOTE_FORM_PATH} className={`${styles.secondary} fx-pro-quote`}>Demander un devis PRO <ArrowRight size={18} aria-hidden="true" /></a>
             <a className={styles.whatsapp} href={getProWhatsAppHref()} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
           </article>

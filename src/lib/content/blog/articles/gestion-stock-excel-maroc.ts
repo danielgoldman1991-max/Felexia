@@ -25,7 +25,7 @@ const article: BlogArticle = {
     "Un tableur de stock reste lisible tant qu’il n’existe qu’en une version et que chaque quantité renvoie à une pièce : réception, livraison ou comptage.",
     "Sept signes montrent que le fichier ne décrit plus le stock : versions divergentes, dépendance à une personne, entrée sans réception, sortie sans livraison, emplacements mélangés, clôture impossible à reconstituer, marchandise confondue avec la facture.",
     "L’article 145-II du CGI, édition 2026, demande à la fin de chaque exercice des inventaires détaillés, en quantités et en valeurs. Le XI écarte cet article pour la contribution professionnelle unique et l’auto-entrepreneur, sauf l’adresse électronique.",
-    "Felexia PRO suit les emplacements, les mouvements, les réceptions et les livraisons. L’inventaire physique est annoncé « à venir ». Il ne calcule pas le prix de revient. L’essai public ouvre ESSENTIEL, sans ce suivi.",
+    "Felexia PRO suit les emplacements, les mouvements, les réceptions, les livraisons et un comptage par emplacement. Il ne calcule pas le prix de revient. L’essai public ouvre ESSENTIEL, sans ce suivi.",
   ],
   introduction: [
     "Une gestion de stock Excel au Maroc tient tant que le fichier est unique et que chaque quantité renvoie à une pièce. Elle ne tient plus quand deux versions divergent, ou quand personne ne peut reconstituer l’inventaire de clôture. ",
@@ -111,7 +111,7 @@ const article: BlogArticle = {
         { label: "Livraison", value: "− 12 cartons depuis la réserve", annotation: "La livraison porte la sortie. 100 − 12 = 88." },
         { label: "Transfert", value: "10 cartons vers le comptoir", annotation: "Réserve 78, comptoir 10. Total entreprise inchangé : 78 + 10 = 88." },
         { label: "Autre fichier", value: "La réserve y reste à 100", annotation: "La réception est notée, la livraison oubliée. 100 − 88 = 12 cartons." },
-        { label: "Comptage", value: "Réserve comptée à 76", annotation: "Écart de 2 avec les 78 attendus, à noter hors de Felexia : l’inventaire physique est « à venir ». Ce comptage ne donne pas le prix de revient." },
+        { label: "Comptage", value: "Réserve comptée à 76", annotation: "Écart de 2 avec les 78 attendus. La session l’enregistre. Elle ne donne pas le prix de revient." },
       ],
     },
     p("Le contrôle tient en une ligne : 80 + 20 − 12 − 10 = 78 en réserve, et les 10 cartons transférés sont au comptoir. Le total après la livraison reste 88. Le classeur qui affiche 100 décrit la réserve d’avant la sortie, pas le stock du soir."),
@@ -119,7 +119,7 @@ const article: BlogArticle = {
     p("Chercher les emplacements dans ESSENTIEL. Cette offre facture, encaisse et tient les journaux. Le suivi des quantités par emplacement est décrit dans PRO."),
     p(`Ouvrir l’essai de ${offer.trial} pour compter les cartons. Cet essai, sans carte bancaire, ouvre ESSENTIEL. PRO se demande à part. Le bouton de la page ouvre un brouillon : le message part quand vous l’envoyez.`),
     p("Noter un transfert comme une sortie. La quantité change de lieu. Elle ne quitte pas l’entreprise. Confondre aussi la réception et la facture fournisseur : l’une suit le carton, l’autre le montant dû."),
-    p("Tenir le comptage pour une valorisation. L’article 8-I parle de prix de revient et de cours du jour. Un comptage enregistre des quantités et un écart. Il ne signe pas cette valeur."),
+    p("Tenir le comptage pour une valorisation. L’article 8-I parle de prix de revient et de cours du jour. La session enregistre des quantités et un écart. Elle ne signe pas cette valeur."),
     p("Croire qu’une facture en PDF met le stock à jour. Felexia est prêt pour la facture électronique : il produit un PDF et un XML, puis les archive, après activation par l’administrateur. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Les fonctions seront mises à jour à la publication des textes. Ce parcours ne modifie pas une quantité."),
     {
       type: "callout",
@@ -170,7 +170,7 @@ const article: BlogArticle = {
     },
     {
       question: "L’essai gratuit permet-il de suivre le stock ?",
-      answer: `Non. L’essai de ${offer.trial}, sans carte bancaire, ouvre ESSENTIEL : factures, règlements et journaux. Les emplacements, les mouvements, les réceptions, les livraisons sont dans PRO, sur devis. L’inventaire physique est annoncé « à venir ».`,
+      answer: `Non. L’essai de ${offer.trial}, sans carte bancaire, ouvre ESSENTIEL : factures, règlements et journaux. Les emplacements, les mouvements, les réceptions, les livraisons et le comptage sont dans PRO, sur devis.`,
     },
     {
       question: "Felexia calcule-t-il le prix de revient des stocks ?",
@@ -202,7 +202,7 @@ const article: BlogArticle = {
     { label: "Felexia — page PRO : emplacements, mouvements, réceptions, livraisons, retours, limites et devis.", href: "/pro", consulted },
     { label: "Felexia — page ESSENTIEL : facturation, règlements et journaux, sans suivi des emplacements.", href: "/essentiel", consulted },
     { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours, PRO sur devis, documents commerciaux sans plafond mensuel et 20 Go.", href: "/pricing", consulted },
-    { label: "Felexia — logiciel de gestion de stock : mouvements, réceptions, livraisons, alerte de seuil dans PRO.", href: "/logiciel-gestion-stock-maroc", consulted },
+    { label: "Felexia — logiciel de gestion de stock : mouvements, réceptions, livraisons, alerte de seuil et inventaire physique dans PRO.", href: "/logiciel-gestion-stock-maroc", consulted },
     { label: "Felexia — facturation électronique : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI.", href: "/facturation-electronique-maroc", consulted },
     { label: "Felexia — logiciel de facturation au Maroc, pour le quotidien de facturation cité dans l’encadré.", href: "/logiciel-facturation-maroc", consulted },
   ],

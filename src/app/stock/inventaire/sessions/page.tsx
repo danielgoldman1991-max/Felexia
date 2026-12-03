@@ -20,7 +20,7 @@ export default async function InventorySessionsPage() {
   if (isMissingSchema(error)) return <ModulePage><PageHeader title="Inventaire physique" description={SCHEMA_PENDING_MESSAGE} /></ModulePage>;
   return (
     <ModulePage>
-      <PageHeader title="Inventaire physique" description="À venir : l’inventaire physique n’est pas encore disponible dans l’offre PRO. Une session fige le stock théorique, recueille le comptage, puis génère les ajustements à la validation." actions={<Button asChild><Link href="/stock/inventaire/sessions/new">Nouvelle session</Link></Button>} />
+      <PageHeader title="Inventaire physique" description="Une session fige le stock théorique, recueille le comptage, puis génère les ajustements à la validation." actions={<Button asChild><Link href="/stock/inventaire/sessions/new">Nouvelle session</Link></Button>} />
       {(data ?? []).length === 0 ? <EmptyState title="Aucune session d’inventaire" description="Ouvrez une session par emplacement pour compter le stock et historiser les écarts." /> : (
         <Table>
           <thead><tr><Th>Session</Th><Th>Date</Th><Th>Statut</Th><Th>Validée le</Th></tr></thead>

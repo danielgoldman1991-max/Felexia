@@ -54,7 +54,7 @@ export async function HrRecordDetail({
           ))}
         </form>
       </HrManagementAction>
-      <p className="mt-3 text-sm text-[var(--muted)]">Le changement de statut est interne. Une avance ou une note de frais payée ne crée pas automatiquement un mouvement de trésorerie : enregistrez-le dans Trésorerie si le règlement a lieu.</p>
+      <p className="mt-3 text-sm text-[var(--muted)]">Le changement de statut est interne. Une avance ou une note de frais payée ne crée pas, à elle seule, un mouvement de trésorerie : enregistrez-le dans Trésorerie si le règlement a lieu.</p>
     </ModulePage>
   );
 }

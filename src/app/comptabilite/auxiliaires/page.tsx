@@ -22,7 +22,7 @@ export default async function AuxiliariesPage() {
     <ModulePage>
       <PageHeader title="Auxiliaires" description="Comptes auxiliaires des clients (3421) et des fournisseurs (4411)." actions={canWrite ? <GenerateAuxiliariesButton action={generateAccountingAuxiliaries} /> : null} />
       {auxiliaries.length === 0 ? (
-        <EmptyState title="Aucun auxiliaire" description="Les auxiliaires sont generes automatiquement depuis les clients et fournisseurs." />
+        <EmptyState title="Aucun auxiliaire" description="Les auxiliaires sont générés à partir des clients et fournisseurs." />
       ) : (
         <Table>
           <thead>

@@ -75,7 +75,7 @@ export function SettingsForm({ action, settings }: Props) {
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" name="auto_post_on_validation" defaultChecked={settings?.auto_post_on_validation === true} className="mt-1" />
             <span>
-              <span className="font-medium">Comptabiliser automatiquement à la validation</span>
+              <span className="font-medium">Comptabiliser à la validation</span>
               <span className="mt-1 block text-[var(--muted)]">Factures, avoirs et règlements validés passent au journal sans ouvrir « Comptabiliser ». Désactivé par défaut.</span>
             </span>
           </label>

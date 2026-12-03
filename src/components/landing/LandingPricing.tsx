@@ -23,7 +23,7 @@ const essentialFeatures = [
   "Factures PDF/XML et archivage, prêt pour la facture électronique",
 ];
 const proFeatures = [
-  "Prospects, devis et commandes clients",
+  "Prospects, commandes clients, livraisons et retours",
   "Bons de livraison et retours clients",
   "Commandes fournisseurs et réceptions",
   "Stock par emplacement et mouvements",
@@ -49,7 +49,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
       <div className="marketing-container">
         <div className="fx-offers__head">
           <Heading id="conversion-pricing-title" className="fx-offers__title">{standalone ? "Tarifs du logiciel de facturation au Maroc" : `ESSENTIEL à ${formatPrice(essentialPlan.monthlyPrice)}\u00a0MAD\u00a0HT/mois, PRO sur devis`}</Heading>
-          <p className="fx-offers__lead">ESSENTIEL pour facturer, encaisser et déclarer la TVA. PRO ajoute les devis, le stock et la paie.</p>
+          <p className="fx-offers__lead">ESSENTIEL pour facturer, encaisser et déclarer la TVA. PRO ajoute le stock multi-emplacements, l’inventaire physique, la préparation de paie et les tableaux de bord.</p>
         </div>
         <div className="fx-offers__grid">
           {plans.map((plan) => {
@@ -62,7 +62,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
                   <PlanHeading id={headingId} className="fx-plan__name">{isPro ? "PRO" : "ESSENTIEL"}</PlanHeading>
                   <span className="fx-plan__tag">{isPro ? `Jusqu’à ${plan.limits.users} utilisateurs` : `Essai ${DEFAULT_TRIAL_DURATION_LABEL} sans carte`}</span>
                 </div>
-                <p className="fx-plan__for">{isPro ? "Pour les PME qui gèrent des devis, du stock ou une équipe." : "Pour facturer, suivre les règlements et préparer la TVA."}</p>
+                <p className="fx-plan__for">{isPro ? "Pour les PME qui gèrent le stock, une équipe ou plusieurs utilisateurs." : "Pour facturer, suivre les règlements et préparer la TVA."}</p>
                 {isPro ? null : (
                   <div className="fx-plan__cycle" data-yearly={yearly} role="group" aria-label="Période de facturation ESSENTIEL">
                     <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>Mensuel</button>

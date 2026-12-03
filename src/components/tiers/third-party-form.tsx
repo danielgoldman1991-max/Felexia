@@ -154,7 +154,7 @@ export function ThirdPartyForm({ mode, thirdParty, action, initialType, customer
           </div>
           {!fullAccess && hasProspect ? <input type="hidden" name="type_prospect" value="on" /> : null}
           {fullAccess ? <Field label="Code tiers">
-            <Input name="code" value={thirdParty?.code ?? "Généré automatiquement"} disabled readOnly />
+            <Input name="code" value={thirdParty?.code ?? "Attribué à l’enregistrement"} disabled readOnly />
           </Field> : null}
           {fullAccess ? <Field label="Statut">
             <Select name="status" defaultValue={thirdParty?.status ?? "active"}>

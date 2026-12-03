@@ -13,7 +13,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Que comprend l’offre Essentiel ?",
     answer:
-      "ESSENTIEL couvre la facturation (factures, avoirs, PDF, mentions ICE, IF et RC), les règlements, les journaux comptables, la déclaration de TVA et l’export XML SIMPL-TVA, ainsi que la facturation électronique PDF/XML avec archivage, jusqu’à 3 utilisateurs. Vous préparez la déclaration dans Felexia et vous la déposez vous-même sur SIMPL. Les devis, les commandes, le stock et la paie sont dans PRO.",
+      "ESSENTIEL couvre la facturation (factures, avoirs, PDF, mentions ICE, IF et RC), les règlements, les journaux comptables, la déclaration de TVA et l’export XML SIMPL-TVA, ainsi que la facturation électronique PDF/XML avec archivage, jusqu’à 3 utilisateurs. Vous préparez la déclaration dans Felexia et vous la déposez vous-même sur SIMPL. Le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions et la préparation de paie sont dans PRO.",
   },
   {
     question: "Comment fonctionne l’essai gratuit ?",
@@ -32,7 +32,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
   {
     question: "Que change l’offre PRO ?",
     answer:
-      "PRO reprend ESSENTIEL, déclaration de TVA comprise, et ajoute les devis, les prospects, les commandes, les livraisons, les achats et réceptions, le stock, la comptabilité étendue, les prévisions de trésorerie, la pré-saisie des factures fournisseurs depuis un scan et les RH, jusqu’à 25 utilisateurs.",
+      "PRO reprend ESSENTIEL, déclaration de TVA comprise, et ajoute les prospects, les commandes, les livraisons, les achats et réceptions, le stock multi-emplacements, l’inventaire physique, la comptabilité étendue, les prévisions de trésorerie, la pré-saisie des factures fournisseurs depuis un scan, les tableaux de bord et les RH, jusqu’à 25 utilisateurs.",
   },
   {
     question: "Comment obtenir une proposition PRO ?",
@@ -90,7 +90,7 @@ export const HOME_FAQS: readonly PublicFaqItem[] = [
 export const PRICING_FAQS: readonly PublicFaqItem[] = [
   {
     question: `Qu’est-ce qui est inclus à ${price} MAD HT/mois ?`,
-    answer: `La facturation (factures, avoirs, PDF avec ICE et IF), les règlements, les achats fournisseurs, la banque et la caisse, les journaux comptables et la déclaration de TVA avec l’export XML SIMPL-TVA. Jusqu’à ${essential.limits.users} utilisateurs, ${essential.limits.commercialDocumentsPerMonth?.toLocaleString("fr-FR")} documents commerciaux par mois et ${essential.limits.storageMb / 1024} Go de stockage. Les devis, le stock et la paie sont dans PRO.`,
+    answer: `La facturation (factures, avoirs, PDF avec ICE et IF), les règlements, les achats fournisseurs, la banque et la caisse, les journaux comptables et la déclaration de TVA avec l’export XML SIMPL-TVA. Jusqu’à ${essential.limits.users} utilisateurs, ${essential.limits.commercialDocumentsPerMonth?.toLocaleString("fr-FR")} documents commerciaux par mois et ${essential.limits.storageMb / 1024} Go de stockage. Le stock, l’inventaire physique et la paie sont dans PRO.`,
   },
   {
     question: "Mensuel ou annuel : quelle différence ?",
@@ -114,11 +114,11 @@ export const PRICING_FAQS: readonly PublicFaqItem[] = [
   },
   {
     question: "Puis-je passer d’ESSENTIEL à PRO ?",
-    answer: "Oui, sur devis. Vous gardez la même entreprise et les mêmes données : les modules PRO (devis, commandes, stock, RH) s’ajoutent à votre espace. Écrivez-nous sur WhatsApp ou par e-mail avec votre activité et le nombre d’utilisateurs.",
+    answer: "Oui, sur devis. Vous gardez la même entreprise et les mêmes données : les modules PRO (stock, inventaire physique, commandes et réceptions, RH et paie) s’ajoutent à votre espace. Écrivez-nous sur WhatsApp ou par e-mail avec votre activité et le nombre d’utilisateurs.",
   },
   {
     question: "Pourquoi PRO n’a-t-il pas de prix public ?",
-    answer: `PRO dépend des métiers à mettre en place : devis, commandes, livraisons, stock, comptabilité ou dossiers du personnel. La proposition se fait avec vous, sans achat direct en ligne. L’essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} concerne uniquement ESSENTIEL.`,
+    answer: `PRO dépend des métiers à mettre en place : stock et inventaire physique, livraisons, réceptions, comptabilité ou dossiers du personnel. La proposition se fait avec vous, sans achat direct en ligne. L’essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} concerne uniquement ESSENTIEL.`,
   },
   {
     question: "La facture électronique est-elle comprise dans le prix ?",

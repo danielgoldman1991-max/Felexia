@@ -32,10 +32,10 @@ const DANGEROUS_CODES = new Set([
 
 export function classifyVatAnomaly(issue: DgiVatValidationIssue): VatAnomalyClassification {
   if (AUTO_FIXABLE_CODES.has(issue.code)) {
-    return { fixability: "auto_fixable", reason: "Anomalie technique corrigeable par recalcul.", actionLabel: "Corriger automatiquement" };
+    return { fixability: "auto_fixable", reason: "Anomalie technique corrigeable par recalcul.", actionLabel: "Recalculer les écarts" };
   }
   if (DANGEROUS_CODES.has(issue.code)) {
-    return { fixability: "dangerous_do_not_fix", reason: "Nécessite une intervention métier ou une saisie de donnée réelle.", actionLabel: "Ne pas corriger automatiquement" };
+    return { fixability: "dangerous_do_not_fix", reason: "Nécessite une intervention métier ou une saisie de donnée réelle.", actionLabel: "Ne pas recalculer" };
   }
   return { fixability: "manual_required", reason: "Nécessite une saisie manuelle de donnée fiscale ou métier.", actionLabel: "Corriger manuellement" };
 }

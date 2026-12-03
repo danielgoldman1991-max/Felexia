@@ -71,7 +71,7 @@ const article: BlogArticle = {
     p("Réglez la numérotation : le premier numéro du logiciel doit suivre le dernier numéro réellement émis dans Excel, sans trou volontaire et sans recommencer à 1 si la série de l’année est déjà commencée. Le détail est dans ",
       { href: "/blog/numerotation-facture-maroc", label: "Numérotation des factures au Maroc" },
       "."),
-    p("Si vous avez besoin des devis, du stock ou de la paie dès le premier jour, ce n’est plus le périmètre d’un essai ESSENTIEL. Ces fonctions sont dans PRO, présenté sur ",
+    p("Si vous avez besoin du stock, de l’inventaire physique ou de la paie dès le premier jour, ce n’est plus le périmètre d’un essai ESSENTIEL. Ces fonctions sont dans PRO, présenté sur ",
       { href: "/pro#demande-devis", label: "la demande de devis PRO" },
       "."),
     h3("etape-4", "Étape 4 — Recoller les pièces ouvertes et tester"),
@@ -115,7 +115,7 @@ const article: BlogArticle = {
       ["Recommencer la numérotation à 1 alors que l’année est déjà commencée."],
       ["Importer des clients en double, ou sans ICE, et découvrir le problème à la première facture utile."],
       ["Continuer à facturer dans Excel « au cas où », en parallèle du logiciel."],
-      ["Attendre de l’essai public les devis, le stock ou la paie, qui sont dans PRO."],
+      ["Attendre de l’essai public le stock, l’inventaire physique ou la paie, qui sont dans PRO."],
       ["Oublier les acomptes déjà encaissés, et relancer le TTC entier."],
       ["Importer tout l’historique clos, puis passer des jours à corriger des lignes qui n’avaient plus à vivre dans l’outil."],
     ]),
@@ -157,7 +157,7 @@ const article: BlogArticle = {
       answer: "Oui, pour analyser, budgéter ou préparer un tableau de bord, à partir de données exportées. Une fois la bascule faite, Excel ne doit plus servir à émettre les factures ni à suivre les règlements.",
     },
     {
-      question: "Les devis et le stock sont-ils inclus dans l’essai public ?",
+      question: "Le stock et l’inventaire physique sont-ils inclus dans l’essai public ?",
       answer: "Non. L’essai ouvre ESSENTIEL : facturation, règlements, journaux, TVA, achats et trésorerie simple. Devis, stock et paie sont dans PRO, proposé sur devis.",
     },
     {
