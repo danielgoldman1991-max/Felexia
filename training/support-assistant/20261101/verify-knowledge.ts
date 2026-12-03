@@ -30,7 +30,7 @@ check("PRO user quota follows the actual plan config", byId("pro").content.inclu
 check("PRO quotation-only policy is explicit", byId("pro").content.includes("exclusivement sur devis") && byId("pro").content.includes("Aucun montant mensuel/annuel PRO"));
 check("DGI acceptance is never inferred from an XML export", byId("dgi-signature").content.includes("ces capacités officielles ne sont pas activées"));
 check("Email status action does not pretend to send email", byId("invoice-email").content.includes("ce bouton n’envoie pas d’email"));
-check("Inventory sessions are described without claiming a certified valuation", byId("stock").content.includes("sessions d'inventaire physique"));
+check("Physical inventory is described as coming soon, without claiming a certified valuation", byId("stock").content.includes("inventaire physique par sessions de comptage est annoncé « à venir »"));
 check("Payroll is accurately marked preparatory", byId("payroll").content.includes("paie de PRO est préparatoire"));
 check("RH keeps a manual limit", byId("hr").content.includes("Il n'y a pas de pointeuse"));
 check("Visitor bot cannot see private tenant data", byId("support-scope").content.includes("Il ne voit pas les comptes ou données d’entreprise"));

@@ -41,7 +41,7 @@ export default async function TreasuryDashboardPage() {
       />
       <div className="space-y-6">
         <TreasuryDashboardCards counters={dashboard} fullAccess={fullAccess} />
-        <p className="text-sm text-[var(--muted)]">Pour régler une facture, utilisez <Link href="/facturation/paiements/new" className="font-medium text-[var(--primary)] underline">un règlement client</Link> ou <Link href="/achats/paiements/new" className="font-medium text-[var(--primary)] underline">un règlement fournisseur</Link>. Le mouvement de trésorerie sera créé automatiquement.</p>
+        <p className="text-sm text-[var(--muted)]">Pour régler une facture, utilisez <Link href="/facturation/paiements/new" className="font-medium text-[var(--primary)] underline">un règlement client</Link> ou <Link href="/achats/paiements/new" className="font-medium text-[var(--primary)] underline">un règlement fournisseur</Link>. Le mouvement de trésorerie est créé lorsque vous enregistrez le règlement.</p>
         <Card>
           <CardHeader><h2 className="font-semibold">Comptes avec soldes</h2></CardHeader>
           <CardContent><TreasuryAccountsTable rows={dashboard.accounts} canManage={canWrite} /></CardContent>

@@ -66,6 +66,12 @@ function hiddenShopResponse(
   return response;
 }
 
+/** Public offer pages: visitors without a session read them; a signed-in shop-only company still leaves the ERP. */
+function isPublicOfferPath(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return path === "/essentiel" || path === "/pro";
+}
+
 function shopEntry(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   return path === "/shop" || path.startsWith("/shop/");
@@ -179,6 +185,8 @@ export async function updateSession(request: NextRequest) {
     }) === "allow" && (isShopPlatformPublicPath(pathname) || isShopStaticAssetPath(pathname))) {
       return supabaseResponse;
     }
+
+    if (!user && isPublicOfferPath(pathname)) return supabaseResponse;
 
     if (!user && pathname !== "/login") {
       const hiddenShop = hiddenAnonymousShop(request, supabaseResponse, database);
@@ -319,6 +327,7 @@ export async function updateSession(request: NextRequest) {
 
     return withShopDocumentCache(supabaseResponse, pathname);
   } catch {
+    if (isPublicOfferPath(pathname)) return supabaseResponse;
     if (pathname !== "/login") {
       const hiddenShop = hiddenAnonymousShop(request, supabaseResponse);
       if (hiddenShop) return hiddenShop;

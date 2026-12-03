@@ -149,7 +149,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "stock", title: "PRO : stock, dépôts et mouvements",
     keywords: ["stock", "dépôt", "depot", "entrepôt", "entrepot", "emplacement", "entrée", "sortie", "transfert", "warehouse", "inventory movement", "مخزون", "مستودع", "ستوك", "stok"],
-    content: "Les fonctions de stock de PRO comprennent les articles stockables, emplacements, entrées, sorties, ajustements et mouvements, ainsi que les impacts des livraisons/retours et réceptions. Les transferts permettent de suivre des mouvements entre emplacements. Les sessions d'inventaire physique comptent un emplacement puis valident l'écart. Ce n'est pas une valorisation comptable certifiée.",
+    content: "Les fonctions de stock de PRO comprennent les articles stockables, emplacements, entrées, sorties, ajustements et mouvements, ainsi que les impacts des livraisons/retours et réceptions. Les transferts permettent de suivre des mouvements entre emplacements. L'inventaire physique par sessions de comptage est annoncé « à venir » et n'est pas encore disponible. Aucune valorisation comptable certifiée n'est proposée.",
     href: "/stock",
   },
   {
@@ -257,7 +257,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "unfinished-features", title: "Fonctions réservées et périmètre à confirmer",
     keywords: ["inventaire", "agenda", "rapport", "rapports", "analytique", "audit log", "outils", "attestation", "onboarding rh", "offboarding", "inventory", "calendar", "reporting", "roadmap", "planning", "bientôt", "bientot", "جرد", "تقارير", "رزنامة", "شهادة"],
-    content: "L'agenda reprend les échéances de factures, et les contrats ou congés en offre PRO. L'inventaire physique se fait par sessions de comptage. Les congés, absences, présences manuelles, avances, prêts, notes de frais, attestations et le solde de tout compte préparatoire sont disponibles. La liasse de gestion, le FEC de type texte et le rapprochement bancaire CSV/OFX sont disponibles sans être un dépôt officiel. Restent préparatoires : le télé-dépôt DGI et Damancom, la pointeuse, les évaluations et la discipline.",
+    content: "L'agenda reprend les échéances de factures, et les contrats ou congés en offre PRO. L'inventaire physique est annoncé « à venir » et n'est pas encore disponible. Les congés, absences, présences manuelles, avances, prêts, notes de frais, attestations et le solde de tout compte préparatoire sont disponibles. La liasse de gestion, le FEC de type texte et le rapprochement bancaire CSV/OFX sont disponibles sans être un dépôt officiel. Restent préparatoires : le télé-dépôt DGI et Damancom, la pointeuse, les évaluations et la discipline.",
     href: "/#contact",
   },
   {

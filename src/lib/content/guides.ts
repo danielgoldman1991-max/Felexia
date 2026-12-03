@@ -585,7 +585,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       {
         heading: "Inventaire physique, sans valorisation imposée",
         paragraphs: [
-          "Une session d’inventaire physique permet de compter un emplacement, puis de valider l’écart. Elle n’invente pas une méthode comptable et ne remplace pas l’avis de votre expert-comptable sur la valorisation.",
+          "L’inventaire physique par sessions de comptage est annoncé « à venir » : il n’est pas encore disponible. Même livré, il n’inventera pas une méthode comptable et ne remplacera pas l’avis de votre expert-comptable sur la valorisation.",
           "Felexia n’est pas une caisse de magasin. Il n’y a pas de point de vente boutique ou restaurant dans ce parcours.",
         ],
       },
@@ -601,7 +601,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Puis-je faire un inventaire ?",
-        answer: "Oui, dans PRO : une session compte un emplacement et enregistre l’écart. Ce comptage ne vaut pas une valorisation comptable validée.",
+        answer: "Pas encore : l’inventaire physique est annoncé « à venir ». Les mouvements et les emplacements de PRO restent disponibles ; un comptage ne vaudra pas une valorisation comptable validée.",
       },
       {
         question: "Comment voir le détail ?",
