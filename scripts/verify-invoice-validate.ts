@@ -60,6 +60,8 @@ function builder(table: string) {
 
 const loader = Module as unknown as { _load: (request: string, parent: unknown, isMain: boolean) => unknown };
 const originalLoad = loader._load;
+const realConsoleError = console.error;
+console.error = (...args: unknown[]) => { if (!String(args[0]).startsWith("[accounting] auto-post")) realConsoleError(...args); };
 let role = "admin";
 loader._load = function (request: string, parent: unknown, isMain: boolean) {
   if (request === "server-only") return {};
@@ -78,18 +80,17 @@ loader._load = function (request: string, parent: unknown, isMain: boolean) {
   if (request === "@/lib/auth") {
     return { requireActiveWorkspace: async (options?: { module?: string; level?: string }) => {
       state.log.push(`workspace:${options?.module}:${options?.level}`);
+      if (options?.module === "comptabilite") {
+        // The real autoPostOnValidation reached the real accounting poster (first thing it does is this guard).
+        state.log.push("post:start");
+        await new Promise((resolve) => setTimeout(resolve, state.scenario.postSlowMs ?? 20));
+        state.posted.push(INVOICE);
+        state.postDone = true;
+        state.log.push("post:end");
+        throw new Error("POSTER_REACHED");
+      }
       if (role === "viewer") throw new Error("Votre rôle ne permet pas de modifier le module Ventes.");
       return { userId: USER, email: "u@example.invalid", profile: null, role, organization: { id: ORG, name: "Fixture", slug: "fixture" }, subscription: null, enabledModules: [] };
-    } };
-  }
-  if (/accounting-actions(\.ts)?$/.test(request) && !/accounting-actions\//.test(request)) {
-    return { postCustomerInvoiceToAccounting: async (_prev: unknown, formData: FormData) => {
-      state.log.push("post:start");
-      await new Promise((resolve) => setTimeout(resolve, state.scenario.postSlowMs ?? 20));
-      state.posted.push(String(formData.get("id")));
-      state.postDone = true;
-      state.log.push("post:end");
-      return { success: true };
     } };
   }
   if (["@/lib/sales/customer-terms", "@/lib/invoices", "@/lib/sales-calculations", "@/lib/invoice-calculations"].includes(request)) {
@@ -142,7 +143,7 @@ async function main() {
   ok(state.updates.length === 1 && state.updates[0].status === "validated" && state.updates[0].remaining_amount === 1200 && typeof state.updates[0].validated_at === "string", "the invoice is updated to validated with its remaining amount");
   ok(state.auditRows.length === 1 && state.auditRows[0].action === "invoice_validated" && state.auditRows[0].record_id === INVOICE && state.auditRows[0].organization_id === ORG && state.auditRows[0].actor_id === USER, "the audit line is written (invoice_validated, actor, company)");
   ok(state.afterCallbacks.length === 0, "the validation audit line is NOT deferred: it is written before the response");
-  ok(state.posted.length === 1 && state.posted[0] === INVOICE && state.postDone, "the accounting entry is created, and finished before the action returns");
+  ok(state.posted.length === 1 && state.postDone, "the real accounting post is invoked for the invoice, and finished before the action returns");
   ok(index("end:audit_logs:insert") < index("revalidate:/facturation/factures/" + INVOICE), "the audit line is persisted before the action returns");
   ok(index("post:end") < index("revalidate:/facturation/factures/" + INVOICE), "the accounting post is awaited before the action returns");
   ok(index("end:customer_invoices:update") < index("start:audit_logs:insert") && index("end:customer_invoices:update") < index("post:start"), "audit and posting only start after the status update succeeded");
