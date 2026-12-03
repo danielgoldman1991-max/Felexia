@@ -1,0 +1,178 @@
+import { publicOfferCopy } from "@/lib/content/blog/offers";
+import { bullets, h2, h3, p, type BlogArticle } from "@/lib/content/blog/types";
+
+const offer = publicOfferCopy();
+const consulted = "03/12/2026";
+
+const article: BlogArticle = {
+  slug: "mouvements-stock-pme",
+  path: "/blog/mouvements-stock-pme",
+  title: "Mouvements de stock : entrées, sorties, transferts | Felexia",
+  description: "Mouvements de stock d’une PME au Maroc : entrées, sorties, transferts entre emplacements, bons de réception et de livraison, écarts et exemple fictif.",
+  h1: "Entrées, sorties, transferts : comprendre les mouvements de stock d’une PME",
+  category: "stock-achats",
+  publishedAt: "2026-12-03",
+  updatedAt: "2026-12-03",
+  author: "Équipe Felexia",
+  featured: true,
+  cover: {
+    webp: "/images/blog/blog-mouvements-stock-pme.webp",
+    avif: "/images/blog/blog-mouvements-stock-pme.avif",
+    alt: "Illustration d’étagères de cartons reliées par des flèches d’entrée, de sortie et de transfert, en bleu et menthe",
+    width: 1600,
+    height: 900,
+  },
+  essentials: [
+    "Un mouvement de stock, c’est une quantité qui change sur un emplacement, à une date, pour une raison écrite : une entrée, une sortie ou un transfert.",
+    "Chaque mouvement s’appuie sur une pièce : bon de réception pour une entrée fournisseur, bon de livraison pour une sortie client, retour pour ce qui revient.",
+    "Un transfert entre emplacements déplace la marchandise sans changer le total de l’entreprise. Le compter comme une vente ou un achat fausse le stock.",
+    "Un écart entre le compté et le théorique se lit d’abord dans l’historique des mouvements. On corrige ensuite, avec un motif, sans effacer la trace.",
+  ],
+  introduction: [
+    "Le logiciel indique 20 cartons, l’étagère en montre 14. Dans beaucoup de PME, la différence vient moins d’un vol que d’un mouvement oublié : une livraison sortie sans bon, un transfert vers le magasin jamais noté, un retour client posé dans un coin.",
+    "Ce guide explique les mouvements de stock un par un : ce qu’est une entrée, une sortie, un transfert, quelle pièce les justifie, et comment lire un écart. Il ne revient pas sur le choix d’un outil, traité dans ",
+    { href: "/blog/gestion-de-stock-au-maroc", label: "Gestion de stock au Maroc" },
+    ", ni sur les limites d’un classeur, traitées dans ",
+    { href: "/blog/gestion-stock-excel-maroc", label: "Gestion de stock sur Excel" },
+    ".",
+  ],
+  blocks: [
+    h2("definition", "Ce qu’est un mouvement de stock"),
+    p("Un mouvement de stock répond à quatre questions : quel article, quelle quantité, sur quel emplacement, et pourquoi. Sans la quatrième, le chiffre existe, mais personne ne peut l’expliquer trois semaines plus tard."),
+    p("Le stock du jour est le résultat de ces mouvements. Dès qu’un mouvement manque, l’écart s’installe et grossit en silence."),
+    p("Un mouvement n’est pas une écriture comptable. Il suit la marchandise. La facture fournisseur, la facture client et le règlement suivent l’argent. Les deux fils se croisent, sans se remplacer."),
+    h2("types", "Les types de mouvements de stock : entrées, sorties, transferts"),
+    p("Les entrées et sorties de stock se rangent en quelques familles. Le tableau ci-dessous les résume, avec la pièce qui devrait accompagner chacune et la question à se poser au moment de l’enregistrer."),
+    {
+      type: "table",
+      caption: "Les mouvements de stock d’une PME et leur pièce justificative",
+      columns: ["Mouvement", "Effet sur la quantité", "Pièce d’origine", "Question de contrôle"],
+      rows: [
+        ["Entrée sur réception fournisseur", "Augmente un emplacement", "Bon de réception lié à la commande fournisseur", "La quantité reçue correspond-elle à la commande ?"],
+        ["Sortie sur livraison client", "Diminue un emplacement", "Bon de livraison lié à la commande client", "Ce qui part est-il ce qui a été commandé ?"],
+        ["Retour client", "Augmente un emplacement", "Retour rattaché à la livraison d’origine", "L’article revient-il en état d’être revendu ?"],
+        ["Transfert entre emplacements", "Diminue l’un, augmente l’autre", "Mouvement interne daté", "Le total de l’entreprise est-il inchangé ?"],
+        ["Sortie interne", "Diminue un emplacement", "Note interne motivée (casse, échantillon, usage)", "Le motif est-il écrit et validé ?"],
+        ["Correction d’écart", "Augmente ou diminue", "Constat de comptage, avec motif", "L’historique explique-t-il la différence ?"],
+      ],
+    },
+    h2("pieces", "Bons de réception et de livraison : la pièce derrière chaque mouvement"),
+    h3("reception", "La réception fournisseur"),
+    p("La commande fournisseur dit ce que vous attendez. La réception dit ce qui est réellement arrivé, et sur quel emplacement. Si 24 cartons sont commandés et 20 livrés, l’entrée en stock est de 20, pas de 24. Le solde de la commande reste ouvert."),
+    p("La facture fournisseur, elle, dit ce qui est dû. Elle peut arriver avant ou après la marchandise. Rapprocher commande, réception et facture permet de ne payer que ce qui est entré."),
+    h3("livraison", "La livraison et le retour client"),
+    p("Côté ventes, le bon de livraison accompagne la marchandise qui quitte l’emplacement. Il fixe la date et la quantité de la sortie. Le fil du devis à la facture est détaillé dans ",
+      { href: "/blog/devis-bon-commande-livraison-facture-maroc", label: "Devis, bon de commande, livraison et facture" },
+      "."),
+    p("Un retour client fait l’inverse : il remet une quantité en stock. Le rattacher à la livraison d’origine évite deux erreurs, le retour compté deux fois et le retour jamais saisi. Si l’article revient abîmé, mieux vaut le noter sur un emplacement distinct que le mélanger au stock vendable."),
+    h2("transferts", "Transfert de stock entre emplacements"),
+    p("Un emplacement est un lieu où l’on retrouve une quantité : dépôt, magasin, rayon, véhicule de tournée. Dès qu’une PME en a deux, le transfert devient le mouvement le plus fréquent, et le plus souvent oublié."),
+    p("Un transfert sort une quantité d’un emplacement et la fait entrer dans un autre, à la même date. Le total de l’entreprise ne bouge pas. Si le transfert n’est pas noté, le dépôt paraît trop plein et le magasin trop vide, alors que rien n’a été vendu."),
+    p("Deux règles simples suffisent : un transfert a toujours une origine et une destination, et il se saisit au moment où la marchandise bouge, pas en fin de semaine de mémoire."),
+    h2("tracabilite", "La traçabilité : ce que chaque mouvement doit dire"),
+    p("La traçabilité ne demande pas de matériel particulier, seulement des lignes complètes, pour remonter d’un solde à ses causes."),
+    {
+      type: "checklist",
+      title: "Les informations d’un mouvement bien enregistré",
+      items: [
+        "La date réelle du mouvement, pas celle de la saisie tardive.",
+        "L’article et la quantité, dans une unité constante (pièce, carton, kilo).",
+        "L’emplacement concerné, ou l’origine et la destination pour un transfert.",
+        "La pièce liée : commande fournisseur, réception, livraison, retour.",
+        "Le motif écrit pour toute sortie interne ou correction.",
+        "La personne qui a saisi le mouvement.",
+      ],
+    },
+    h2("exemple", "Exemple fictif : un article, deux emplacements, une semaine"),
+    {
+      type: "example",
+      kicker: "Exemple fictif",
+      title: "Quincaillerie Tensift, cartons d’ampoules",
+      note: "Société fictive, ICE de démonstration 000000000000000, montants en dirhams. Départ : Dépôt 30 cartons, Magasin 8 cartons, soit 38 au total.",
+      rows: [
+        { label: "Entreprise", value: "Quincaillerie Tensift SARL, Marrakech, ICE 000000000000000", annotation: "Identifiants de démonstration, à ne pas recopier sur une pièce réelle." },
+        { label: "Réception", value: "+ 24 cartons au Dépôt, sur commande fournisseur", annotation: "Dépôt 54, total 62. La facture fournisseur : 24 × 45 = 1 080 MAD HT, TVA 20 % 216 MAD, soit 1 296 MAD TTC. Elle suit l’argent, la réception suit les cartons." },
+        { label: "Transfert", value: "12 cartons du Dépôt vers le Magasin", annotation: "Dépôt 42, Magasin 20. Le total reste 62 : rien n’a été vendu." },
+        { label: "Livraison", value: "− 15 cartons depuis le Magasin", annotation: "Magasin 5, total 47. Le bon de livraison porte la date et la quantité." },
+        { label: "Retour client", value: "+ 2 cartons au Magasin", annotation: "Magasin 7, total 49. Le retour est rattaché à la livraison d’origine." },
+        { label: "Comptage", value: "6 cartons comptés au Magasin, pour 7 attendus", annotation: "Écart d’un carton. L’historique montre les quatre mouvements ; il reste à chercher le cinquième, non saisi (casse, sortie sans bon)." },
+      ],
+    },
+    p("Sans le transfert noté, le Magasin aurait affiché 8 − 15 + 2, soit un solde négatif : le signe immédiat qu’un mouvement manque. C’est l’intérêt d’un historique par emplacement : l’anomalie apparaît là où elle se produit."),
+    h2("ecarts", "Écarts de stock : comprendre avant de corriger"),
+    p("Un écart est la différence entre la quantité comptée et la quantité attendue. Avant de le corriger, on relit les mouvements de la période : réception saisie sur le mauvais emplacement, transfert à moitié noté, livraison partie sans bon, retour oublié."),
+    p("Une fois la cause trouvée, ou faute de cause, on enregistre une correction datée, avec son motif. On ne modifie pas le solde à la main en effaçant l’historique : c’est la trace qui permet, la fois suivante, de repérer une cause qui revient."),
+    p("Le comptage n’est pas qu’une affaire interne. L’article 145-II du Code général des impôts, édition 2026, demande aux contribuables d’établir, à la fin de chaque exercice, des inventaires détaillés en quantités et en valeurs des marchandises, produits, emballages et matières achetés pour la revente ou l’exploitation. Le paragraphe XI écarte l’article 145 pour les personnes physiques à la contribution professionnelle unique et pour l’auto-entrepreneur, sauf l’adresse électronique. Des mouvements bien tenus toute l’année rendent ce travail de clôture plus court."),
+    h2("erreurs", "Erreurs fréquentes"),
+    bullets([
+      ["Saisir une réception pour la quantité commandée, et non pour la quantité réellement livrée."],
+      ["Traiter un transfert entre emplacements comme une sortie, puis comme une nouvelle entrée sans lien."],
+      ["Laisser partir une marchandise sans bon de livraison, en promettant de régulariser plus tard."],
+      ["Remettre un retour client en rayon sans le saisir, ou le saisir deux fois."],
+      ["Corriger un écart en écrasant la quantité, sans date ni motif."],
+      ["Confondre la réception, qui suit la marchandise, et la facture fournisseur, qui suit le montant dû."],
+    ]),
+    {
+      type: "callout",
+      tone: "accountant",
+      title: "À vérifier avec votre expert-comptable",
+      paragraphs: [[
+        "La valorisation du stock, le traitement d’un écart important et la présentation de l’inventaire de clôture se décident sur votre dossier. L’historique des mouvements donne des quantités et des dates ; il ne fixe ni une méthode de valorisation, ni un résultat. En cas de doute, l’avis de votre conseil prime sur ce guide.",
+      ]],
+    },
+    {
+      type: "callout",
+      tone: "product",
+      title: "Avec Felexia",
+      paragraphs: [[
+        "Felexia PRO suit les emplacements et les mouvements de stock : entrées, sorties, transferts et historique. Il relie les quantités aux pièces : commande fournisseur et réception pour les entrées, livraison et retour client pour ce qui sort ou revient. PRO est proposé sur devis et inclut le socle ESSENTIEL, factures et règlements compris. Le détail est sur ",
+        { href: "/logiciel-gestion-stock-maroc", label: "la page logiciel de gestion de stock au Maroc" },
+        `. L’essai gratuit de ${offer.trial}, sans carte bancaire, ouvre ESSENTIEL, à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an ensuite ; il ne donne pas accès au stock.`,
+      ]],
+    },
+  ],
+  questions: [
+    {
+      question: "Quelle différence entre un mouvement de stock et un inventaire ?",
+      answer: "Le mouvement enregistre un changement de quantité au fil de l’eau : entrée, sortie, transfert. L’inventaire compte ce qui est réellement présent à une date. Le premier donne la quantité attendue, le second la quantité constatée ; l’écart entre les deux se lit dans l’historique.",
+    },
+    {
+      question: "Un transfert entre emplacements change-t-il la valeur du stock ?",
+      answer: "Non. Il déplace une quantité d’un emplacement à un autre, à l’intérieur de l’entreprise. Le total ne change pas. Seules les entrées et les sorties qui viennent d’un fournisseur, d’un client ou d’une correction modifient le total.",
+    },
+    {
+      question: "Faut-il saisir une entrée en stock avant de recevoir la facture fournisseur ?",
+      answer: "On saisit la réception quand la marchandise arrive, pour la quantité livrée. La facture peut arriver avant ou après. Rapprocher la commande, la réception et la facture permet de vérifier qu’on paie ce qui est entré.",
+    },
+    {
+      question: "Comment enregistrer de la casse ou un échantillon offert ?",
+      answer: "Comme une sortie interne, avec un motif écrit et la personne qui l’a constatée. Ne pas la saisir crée un écart au prochain comptage. Le traitement comptable et fiscal de ces sorties se vérifie avec votre expert-comptable.",
+    },
+    {
+      question: "Le suivi des mouvements de stock est-il inclus dans l’essai gratuit ?",
+      answer: "Non. Dans Felexia, les emplacements et les mouvements de stock font partie de PRO, proposé sur devis. L’essai de 15 jours sans carte bancaire ouvre ESSENTIEL : factures, règlements, trésorerie et TVA.",
+    },
+  ],
+  cta: {
+    label: "Demander un devis PRO",
+    href: "/pro",
+    note: `Le stock, les réceptions et les livraisons sont dans PRO, sur devis. L’essai public ne donne pas accès à PRO. ${offer.offerPitch}`,
+  },
+  related: [
+    { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
+    { href: "/blog/gestion-de-stock-au-maroc", label: "Gestion de stock au Maroc" },
+    { href: "/blog/gestion-stock-excel-maroc", label: "Gestion de stock sur Excel" },
+    { href: "/blog/devis-bon-commande-livraison-facture-maroc", label: "Devis, bon de commande, livraison et facture" },
+    { href: "/blog/erp-maroc-pme", label: "ERP au Maroc pour une PME" },
+  ],
+  sources: [
+    { label: "Direction générale des impôts — Code général des impôts, édition 2026 (fichier « CGI 2026 FR.pdf », édition listée au 30 décembre 2025). Article 145-II (inventaires de fin d’exercice en quantités et en valeurs) et article 145-XI (exclusion de la contribution professionnelle unique et de l’auto-entrepreneur, sauf l’adresse électronique).", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
+    { label: "Direction générale des impôts — page Documentation fiscale, rubrique Code général des impôts, édition 2026 indiquée au 30 décembre 2025.", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
+    { label: "Felexia — page Logiciel de gestion de stock : emplacements, entrées, sorties, transferts, réceptions fournisseurs, livraisons et retours dans PRO.", href: "/logiciel-gestion-stock-maroc", consulted },
+    { label: "Felexia — page Tarifs : stock par emplacement et mouvements dans PRO, sur devis ; ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire.", href: "/pricing", consulted },
+    { label: "Felexia — page PRO : périmètre et demande de devis.", href: "/pro", consulted },
+  ],
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 3 décembre 2026.",
+};
+
+export default article;

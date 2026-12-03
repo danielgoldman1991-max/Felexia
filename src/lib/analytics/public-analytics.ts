@@ -66,6 +66,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/logiciel-gestion-comptable-erp-pme-maroc": "Logiciel de gestion comptable et ERP — FelexiaERP",
   "/blog/migrer-excel-logiciel-gestion": "Passer d’Excel à un logiciel de gestion — FelexiaERP",
   "/blog/suivi-tresorerie-pme-maroc": "Suivi de trésorerie d’une PME au Maroc — FelexiaERP",
+  "/blog/mouvements-stock-pme": "Mouvements de stock d’une PME — FelexiaERP",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
