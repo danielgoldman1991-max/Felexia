@@ -123,7 +123,7 @@ export function CustomerInvoiceForm({
   const effectiveLines = useMemo(() => (pendingLine.line ? [...lines, pendingLine.line] : lines), [lines, pendingLine.line]);
   const totals = useMemo(() => calculateInvoiceTotals(effectiveLines), [effectiveLines]);
   const missingStep = !customerId
-    ? "Choisissez un client, ou créez-le avec « + Nouveau client »."
+    ? "Choisissez un client, ou créez-le avec « Nouveau client »."
     : pendingLine.error
       ? `La ligne en cours n’est pas complète : ${pendingLine.error}`
       : effectiveLines.length === 0
@@ -237,11 +237,11 @@ export function CustomerInvoiceForm({
         <CardContent className="grid gap-4 lg:grid-cols-2">
           <label className="space-y-1.5 text-sm lg:col-span-2">
             <span className="font-medium text-[var(--muted)]">Client *</span>
-            <CustomerCombobox customers={customers} value={customerId} onChange={handleCustomerChange} placeholder={customers.length === 0 ? "Aucun client pour l’instant" : "Rechercher un client…"} />
+            <CustomerCombobox customers={customers} value={customerId} onChange={handleCustomerChange} placeholder={customers.length === 0 ? "Aucun client pour l’instant" : "Rechercher un client…"} onCreate={() => setQuickCustomerOpen(true)} createLabel="Nouveau client" />
           </label>
           <div className="flex flex-wrap items-center gap-3 text-sm lg:col-span-2">
             <Button type="button" variant="secondary" onClick={() => setQuickCustomerOpen(true)}><UserPlus className="h-4 w-4" /> Nouveau client</Button>
-            {customers.length === 0 ? <span className="text-[var(--muted)]">Créez votre premier client ici, sans quitter la facture.</span> : null}
+            {customers.length === 0 ? <span className="min-w-0 flex-1 text-[var(--muted)]">Créez votre premier client ici, sans quitter la facture.</span> : null}
           </div>
           <label className="space-y-1.5 text-sm">
             <span className="font-medium text-[var(--muted)]">Date de facture</span>
@@ -363,20 +363,20 @@ export function CustomerInvoiceForm({
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>
       ) : null}
 
-      <div className="erp-form-actions flex flex-col items-end gap-2">
-        <div className="flex flex-wrap justify-end gap-3">
+      <div className="erp-form-actions">
+        <div className="flex w-full flex-wrap justify-end gap-3">
           <Button type="button" variant="secondary" asChild><Link href={cancelHref}>Annuler</Link></Button>
           <Button type="submit" disabled={pending}>{pending ? "Enregistrement…" : submitLabel}</Button>
         </div>
-        {submitHint ? (
-          <p role="alert" className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-right text-sm text-amber-900">{submitHint}</p>
-        ) : missingStep ? (
-          <p className="max-w-xl text-right text-xs text-[var(--muted)]">Pour enregistrer : {missingStep.charAt(0).toLowerCase() + missingStep.slice(1)}</p>
-        ) : null}
-        {!invoiceId ? (
-          <p className="max-w-xl text-right text-xs text-[var(--muted)]">La facture est d’abord enregistrée en brouillon : vous pourrez la relire et la modifier, puis cliquer sur « Valider » pour la rendre définitive.</p>
-        ) : null}
       </div>
+      {submitHint ? (
+        <p role="alert" className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm text-amber-900 sm:ml-auto sm:text-right">{submitHint}</p>
+      ) : missingStep ? (
+        <p className="max-w-xl text-left text-xs text-[var(--muted)] sm:ml-auto sm:text-right">Pour enregistrer : {missingStep.charAt(0).toLowerCase() + missingStep.slice(1)}</p>
+      ) : null}
+      {!invoiceId ? (
+        <p className="max-w-xl text-left text-xs text-[var(--muted)] sm:ml-auto sm:text-right">La facture est d’abord enregistrée en brouillon : vous pourrez la relire et la modifier, puis cliquer sur « Valider » pour la rendre définitive.</p>
+      ) : null}
 
       <QuickCustomerDialog open={quickCustomerOpen} onOpenChange={setQuickCustomerOpen} onCreated={handleQuickCustomerCreated} />
 

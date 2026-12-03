@@ -24,6 +24,9 @@ type CustomerComboboxProps = {
   onChange: (customerId: string) => void;
   name?: string;
   placeholder?: string;
+  /** When set, the empty state stays on this page instead of leaving for /tiers/new. */
+  onCreate?: () => void;
+  createLabel?: string;
 };
 
 function normalize(value: string | null | undefined) {
@@ -57,6 +60,8 @@ export function CustomerCombobox({
   onChange,
   name,
   placeholder = "Rechercher un client ou prospect...",
+  onCreate,
+  createLabel = "Nouveau client",
 }: CustomerComboboxProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -214,13 +219,30 @@ export function CustomerCombobox({
               })
             ) : (
               <div className="px-3 py-3">
-                <p className="text-sm font-medium text-slate-900">Aucun client ou prospect trouve</p>
-                <Link
-                  href="/tiers/new?type=prospect"
-                  className="mt-2 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-700"
-                >
-                  Créer un client ou prospect
-                </Link>
+                <p className="text-sm font-medium text-slate-900">
+                  {onCreate && customers.length === 0
+                    ? "Aucun client pour l’instant"
+                    : "Aucun client ou prospect trouvé"}
+                </p>
+                {onCreate ? (
+                  <button
+                    type="button"
+                    className="mt-2 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                    onClick={() => {
+                      setOpen(false);
+                      onCreate();
+                    }}
+                  >
+                    {createLabel}
+                  </button>
+                ) : (
+                  <Link
+                    href="/tiers/new?type=prospect"
+                    className="mt-2 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-700"
+                  >
+                    Créer un client ou prospect
+                  </Link>
+                )}
               </div>
             )}
           </div>
@@ -229,7 +251,7 @@ export function CustomerCombobox({
 
       {selectedCustomer ? (
         <p className="mt-1 text-xs text-slate-500">
-          Client / Prospect selectionne : {selectedCustomer.name}
+          Client / Prospect sélectionné : {selectedCustomer.name}
         </p>
       ) : null}
     </div>

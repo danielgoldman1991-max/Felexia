@@ -149,7 +149,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="flex flex-col gap-1 text-xs lg:col-span-2">
             <span className="font-medium text-[var(--muted)]">Description</span>
-            <Input ref={descriptionRef} value={draft.description} onChange={(event) => update({ ...draft, description: event.target.value })} />
+            <Input ref={descriptionRef} value={draft.description} onChange={(event) => update({ ...draft, description: event.target.value })} placeholder="Ex. : Prestation de conseil" />
           </label>
           {fullAccess ? <label className="flex flex-col gap-1 text-xs">
             <span className="font-medium text-[var(--muted)]">Unité</span>
@@ -209,7 +209,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
         </thead>
         <tbody>
           {lines.length === 0 ? (
-            <tr><td colSpan={fullAccess ? 12 : 8} className="border-t border-[var(--border)] px-4 py-8 text-center text-sm text-[var(--muted)]">Aucune ligne. Ajoutez une ligne ci-dessus.</td></tr>
+            <tr><td colSpan={fullAccess ? 12 : 8} className="border-t border-[var(--border)] px-4 py-8 text-center text-sm text-[var(--muted)]">Les lignes de la facture apparaîtront ici.</td></tr>
           ) : lines.map((line, index) => (
             <tr key={line.id}>
               <Td>{index + 1}</Td>{fullAccess ? <><Td>{line.source_label || "-"}</Td><Td>{line.product_name || "Ligne libre"}</Td></> : null}<Td>{line.description}</Td><Td>{line.quantity}</Td>{fullAccess ? <Td>{line.unit_name || "-"}</Td> : null}

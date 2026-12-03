@@ -101,6 +101,7 @@
 }
 .felexia-app .erp-form-index a:hover { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
 .felexia-app .erp-form-index a > span { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.felexia-app .erp-form { padding-bottom: 24px; }
 .felexia-app .erp-form-actions {
   position: sticky;
   inset-block-end: 12px;
@@ -161,6 +162,7 @@
   .erp-form-dialog :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]), select, textarea) { min-height: 46px; font-size: 16px; }
   .felexia-app .erp-form-index { gap: 6px; }
   .felexia-app .erp-form-index a { min-height: 44px; padding-inline: 10px; font-size: 12px; }
+  .felexia-app .erp-form { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .felexia-app .erp-form-actions { inset-block-end: 0; gap: 8px; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
   .felexia-app .erp-form-actions .ui-button { flex: 1 1 120px; padding-inline: 14px; }
   .felexia-app .erp-form-summary { padding: 16px; }
