@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { essentialCompanyStepStatus } from "@/lib/essential-company-step";
 
 export type OnboardingChecklistStepKey = "company" | "customer" | "supplier" | "treasury" | "invoice";
 export type OnboardingChecklistStep = {
@@ -90,6 +91,7 @@ export async function hasNoBusinessDocument(organizationId: string): Promise<boo
   }
 }
 
+
 export type EssentialChecklistStep = {
   key: "company" | "customer" | "invoice" | "purchase";
   title: string;
@@ -107,8 +109,9 @@ export type EssentialChecklist = {
 };
 
 /**
- * ESSENTIEL getting-started list: three required steps (company, first client,
- * first invoice) and one optional step (first purchase invoice, not counted).
+ * ESSENTIEL getting-started list: required steps (company when name or city is missing,
+ * first client, first invoice) and optional steps (address-only company completion,
+ * first purchase invoice). Optional steps are not counted.
  * Read-only; the PRO checklist above is untouched.
  */
 export async function getEssentialChecklist(organizationId: string): Promise<EssentialChecklist> {
@@ -123,8 +126,9 @@ export async function getEssentialChecklist(organizationId: string): Promise<Ess
   const name = organization.data?.name || settings.data?.legal_name;
   const address = organization.data?.address || settings.data?.address;
   const city = organization.data?.city || settings.data?.city;
+  const company = essentialCompanyStepStatus({ name, address, city });
   const steps: EssentialChecklistStep[] = [
-    { key: "company", title: "Compléter mon entreprise", description: "Adresse et ICE : ils apparaissent sur vos factures.", actionLabel: "Compléter", href: "/parametres/entreprise", completed: [name, address, city].every(hasText) },
+    { key: "company", title: "Compléter mon entreprise", description: company.optional ? "L’adresse apparaîtra sur vos factures. Vous pourrez la compléter avant de valider une facture." : "Adresse et ville : elles apparaissent sur vos factures.", actionLabel: "Compléter", href: "/parametres/entreprise", completed: company.completed, optional: company.optional },
     { key: "customer", title: "Ajouter mon premier client", description: "Le nom suffit pour commencer.", actionLabel: "Ajouter un client", href: "/tiers/new?type=customer", completed: (customers.count ?? 0) > 0 },
     { key: "invoice", title: "Créer ma première facture", description: "Quelques lignes, et c’est fait.", actionLabel: "Créer la facture", href: "/facturation/factures/new", completed: (invoices.count ?? 0) > 0 },
     { key: "purchase", title: "Saisir une facture d’achat", description: "Facultatif : une facture reçue d’un fournisseur.", actionLabel: "Saisir la facture", href: "/achats/factures/new", completed: (purchases.count ?? 0) > 0, optional: true },

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
+import { useOnboardingFormFunnel } from "@/lib/onboarding-form-funnel";
 import { FileText, UserPlus } from "lucide-react";
 import { BillableDeliveryNotesModal } from "@/components/invoices/billable-delivery-notes-modal";
 import { CustomerCombobox } from "@/components/sales/customer-combobox";
@@ -84,6 +85,7 @@ export function CustomerInvoiceForm({
   currency = "MAD",
 }: Props) {
   const [state, formAction, pending] = useActionState(action, { success: true });
+  const invoiceFunnel = useOnboardingFormFunnel("invoice_form_shown", "invoice_form_abandoned", !invoiceId);
   const [customers, setCustomers] = useState<InvoiceCustomerOption[]>(initialCustomers);
   const [quickCustomerOpen, setQuickCustomerOpen] = useState(false);
   const [pendingLine, setPendingLine] = useState<{ line: InvoiceLineFormValue | null; error: string | null }>({ line: null, error: null });
@@ -135,6 +137,7 @@ export function CustomerInvoiceForm({
       return;
     }
     setSubmitHint(null);
+    invoiceFunnel.markSubmitted();
   }
 
   function handleQuickCustomerCreated(customer: InvoiceCustomerOption) {

@@ -9,6 +9,12 @@ export const ONBOARDING_EVENT_STEPS = [
   "welcome_click_invoice",
   "welcome_click_customer",
   "welcome_click_purchase",
+  "skip_welcome",
+  "dashboard_shown",
+  "invoice_form_shown",
+  "purchase_form_shown",
+  "invoice_form_abandoned",
+  "purchase_form_abandoned",
 ] as const;
 
 export type OnboardingEventStep = (typeof ONBOARDING_EVENT_STEPS)[number];

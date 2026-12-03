@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, useCallback, useMemo } from "react";
+import { useOnboardingFormFunnel } from "@/lib/onboarding-form-funnel";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ export function SupplierInvoiceForm({
 
   const action = isEdit ? updateSupplierInvoice : createSupplierInvoice;
   const [state, formAction, pending] = useActionState(action, { success: true });
+  const purchaseFunnel = useOnboardingFormFunnel("purchase_form_shown", "purchase_form_abandoned", !isEdit);
   const totals = useMemo(() => lines.reduce((sum, line) => {
     const calculated = calculateSupplierInvoiceLine(line);
     return { ht: roundInvoice2(sum.ht + calculated.subtotal_ht - calculated.discount_amount), tax: roundInvoice2(sum.tax + calculated.tax_amount), ttc: roundInvoice2(sum.ttc + calculated.total_ttc) };
@@ -137,6 +139,7 @@ export function SupplierInvoiceForm({
     if (notes) formData.set("notes", notes);
     if (sourceReceiptId) formData.set("source_receipt_id", sourceReceiptId);
     formData.set("lines", JSON.stringify(lines.map((l) => ({ ...l, unit_id: l.unit_id || null, unit_name: l.unit_name || null, tax_rate_id: l.tax_rate_id || null }))));
+    purchaseFunnel.markSubmitted();
     formAction(formData);
   }
 
