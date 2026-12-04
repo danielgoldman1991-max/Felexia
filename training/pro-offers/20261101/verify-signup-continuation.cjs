@@ -36,7 +36,7 @@ const element = (type, props) => ({ type, props });
 const Flow = () => null;
 const fixtures = {
   "next/navigation": { redirect, useRouter: () => ({ replace: destination => state.redirects.push(destination) }) },
-  "next/server": { NextResponse: { redirect: (url, init) => ({ location: String(url), headers: new Headers(typeof init === "object" ? init.headers : undefined) }) } },
+  "next/server": { after: () => {}, NextResponse: { redirect: (url, init) => ({ location: String(url), headers: new Headers(typeof init === "object" ? init.headers : undefined) }) } },
   "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "fragment" },
   react: { useState: initial => [initial === "lookup" ? state.lookupStep : initial, () => {}], useRef: () => ({ current: null }), useEffect: () => {}, useActionState: () => [{ error: null }, () => {}, false] },
   "lucide-react": new Proxy({}, { get: (_object, key) => key }),
@@ -50,6 +50,8 @@ const fixtures = {
   "@/lib/auth/recovery-session": { allowPasswordRecovery: async () => {} },
   "@/lib/env": { hasServiceRoleKey: () => false },
   "@/lib/org-defaults": { initializeOrganizationDefaults: async () => {} },
+  "@/lib/supabase/service": { createClient: () => ({}) },
+  "@/lib/welcome-email/send": { sendWelcomeEmail: async () => "not_configured" },
   "@/lib/accounting": { ensureAccountingBaseSetup: async () => ({ settings: {} }) },
   "@/lib/morocco-format": { isValidMoroccanPhone: () => true },
   "@/lib/organization-actions": { uploadOrganizationLogoForOrganization: async () => { throw Error("Unexpected upload"); } },

@@ -1,8 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAppUrl } from "@/lib/app-url";
 import { hasServiceRoleKey } from "@/lib/env";
+import { createClient as createServiceClient } from "@/lib/supabase/service";
+import { sendWelcomeEmail } from "@/lib/welcome-email/send";
 import { initializeOrganizationDefaults } from "@/lib/org-defaults";
 import { ensureAccountingBaseSetup } from "@/lib/accounting";
 import { isValidMoroccanPhone } from "@/lib/morocco-format";
@@ -245,6 +249,23 @@ export async function createEntrepriseAction(
     return {
       error: "Votre entreprise a été créée, mais l’activation de l’essai Essentiel ou des modules a échoué. Veuillez contacter le support ou réessayer.",
     };
+  }
+
+  // Welcome e-mail: once per new account, after the company and the trial exist. Never blocks or fails the onboarding.
+  if (hasServiceRoleKey()) {
+    const welcome = {
+      user: { id: user.id, email: user.email, created_at: user.created_at, app_metadata: user.app_metadata as Record<string, unknown> | undefined },
+      organizationId: orgId,
+      organizationName: raisonSociale,
+      firstName: adminFirstName || null,
+    };
+    after(async () => {
+      try {
+        await sendWelcomeEmail(welcome, { client: createServiceClient() as never, appUrl: getAppUrl() });
+      } catch (welcomeError) {
+        console.warn("[WELCOME] unexpected error", { reason: welcomeError instanceof Error ? welcomeError.message : "unknown" });
+      }
+    });
   }
 
   let defaultsIncomplete = false;
