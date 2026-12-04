@@ -1,6 +1,9 @@
 /* Business data entry only: public pages, sign-in and table filters keep their own layout. */
 .felexia-app .erp-form {
   max-inline-size: 1180px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   margin-inline: auto;
   scroll-padding-block: 112px;
 }
@@ -128,7 +131,11 @@
   font-variant-numeric: tabular-nums;
 }
 .felexia-app .erp-form-summary :where(strong) { color: var(--foreground); }
-.felexia-app .erp-form-lines { min-width: 0; }
+.felexia-app .erp-form-lines { min-width: 0; max-width: 100%; }
+.felexia-app .erp-form > .ui-card,
+.felexia-app .erp-form > details { min-width: 0; max-width: 100%; }
+.felexia-app .erp-form .ui-card-content { min-width: 0; }
+.felexia-app .erp-form .ui-table-shell { max-width: 100%; }
 .felexia-app .erp-form-line-entry { padding: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 .felexia-app .erp-form-lines :where(table) { font-variant-numeric: tabular-nums; }
 .felexia-app .erp-form-lines :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select) { min-height: 40px; }

@@ -11,8 +11,11 @@ import { amountInWordsSentence } from "@/lib/amount-in-words";
 import {
   DOCUMENT_COLUMNS,
   DOCUMENT_THEMES,
+  LOGO_HEIGHT_PRESETS,
   VAT_RATE_CHOICES,
   WATERMARK_MODES,
+  clampLogoHeight,
+  logoFrameSize,
   normalizeHexColor,
   readableTextOn,
   toDocumentPresentation,
@@ -43,10 +46,12 @@ export function DocumentSettingsForm({
   settings,
   canEdit,
   companyName = "Votre entreprise",
+  logoUrl = null,
 }: {
   settings: Record<string, unknown> | null;
   canEdit: boolean;
   companyName?: string;
+  logoUrl?: string | null;
 }) {
   const [state, formAction, pending] = useActionState(updateDocumentSettingsAction, initialState);
   const s = settings ?? {};
@@ -58,6 +63,7 @@ export function DocumentSettingsForm({
   const [watermarkMode, setWatermarkMode] = useState<WatermarkMode>(initial.watermarkMode);
   const [watermarkText, setWatermarkText] = useState(initial.watermarkText ?? "");
   const [opacity, setOpacity] = useState(initial.watermarkOpacity);
+  const [logoHeight, setLogoHeight] = useState(initial.logoHeight);
   const [columns, setColumns] = useState(initial.columns);
   const [amountWords, setAmountWords] = useState(initial.showAmountInWords);
   const [stamp, setStamp] = useState(initial.showStampSignature);
@@ -153,9 +159,37 @@ export function DocumentSettingsForm({
       <Card>
         <CardHeader>
           <h2 className="font-semibold">Logo, filigrane et identité visuelle</h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">Le logo se change dans <Link className="font-semibold text-[var(--primary)] underline" href="/parametres/entreprise">Entreprise</Link>. Le filigrane est centré, discret, derrière le contenu de chaque page.</p>
+          <p className="mt-1 text-xs text-[var(--muted)]">Taille du logo sur vos PDF, puis filigrane centré et discret derrière le contenu de chaque page.</p>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div>
+            <p className={labelClass} id="pdf-logo-size-label">Taille du logo sur le PDF</p>
+            <p className="mb-2 text-xs text-[var(--muted)]">Les proportions de votre fichier sont conservées. Le logo se change dans <Link className="font-semibold text-[var(--primary)] underline" href="/parametres/entreprise">Entreprise</Link>.</p>
+            <input type="hidden" name="pdf_logo_height" value={logoHeight} />
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="pdf-logo-size-label">
+              {LOGO_HEIGHT_PRESETS.map((preset) => (
+                <button key={preset.key} type="button" role="radio" aria-checked={logoHeight === preset.height} onClick={() => setLogoHeight(preset.height)}
+                  className={`min-h-11 rounded-xl border px-3 text-sm font-medium ${logoHeight === preset.height ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]" : "border-[var(--border)] bg-white"}`}>{preset.label}</button>
+              ))}
+            </div>
+            <label className={`${labelClass} mt-3`} htmlFor="pdf_logo_height_slider">Hauteur : {logoHeight} px</label>
+            <input id="pdf_logo_height_slider" type="range" min={32} max={96} step={1} value={logoHeight} aria-valuemin={32} aria-valuemax={96} aria-valuenow={logoHeight} aria-valuetext={`${logoHeight} pixels`} onChange={(event) => setLogoHeight(clampLogoHeight(event.target.value))} className="w-full accent-[var(--primary)]" data-testid="pdf-logo-height" />
+            <div className="relative mt-2 overflow-hidden rounded-xl border border-[var(--border)] bg-white p-3" data-testid="pdf-logo-preview">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">Aperçu sur le document</p>
+              <div className="mt-2 flex items-start gap-3">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt="" className="object-contain object-left" style={{ height: logoFrameSize(logoHeight).height, width: logoFrameSize(logoHeight).width, maxWidth: "45%" }} />
+                ) : (
+                  <span className="flex shrink-0 items-center justify-center rounded-lg border border-[#dce3ed] bg-[#edf2ff] font-bold text-[#2454D8]" style={{ height: Math.round(logoHeight * 0.9), width: Math.round(logoHeight * 0.9), fontSize: Math.round(logoHeight * 0.32) }} aria-hidden="true">{companyName.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase() || "E"}</span>
+                )}
+                <div className="min-w-0 pt-0.5">
+                  <p className="text-sm font-semibold text-[#14213d]">{companyName}</p>
+                  <p className="text-[11px] text-[var(--muted)]">{logoUrl ? "Ajustez la taille, les proportions restent les mêmes." : "Ajoutez un logo dans Entreprise pour le voir ici à l’échelle."}</p>
+                </div>
+              </div>
+            </div>
+          </div>
           <input type="hidden" name="watermark_mode" value={watermarkMode} />
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Filigrane">
             {WATERMARK_MODES.map((mode) => (

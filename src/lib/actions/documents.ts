@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { DOCUMENT_COLUMNS, VAT_RATE_CHOICES, WATERMARK_MODES, clampOpacity, normalizeHexColor, themeByKey } from "@/lib/document-presentation";
+import { DOCUMENT_COLUMNS, VAT_RATE_CHOICES, WATERMARK_MODES, clampLogoHeight, clampOpacity, normalizeHexColor, themeByKey } from "@/lib/document-presentation";
 
 export type DocState = { error: string | null; success: boolean; notice?: string | null };
 
@@ -61,6 +61,7 @@ export async function updateDocumentSettingsAction(
       show_amount_in_words: getBool("show_amount_in_words"),
       stamp_signature_label: getVal("stamp_signature_label", 60),
       default_tax_rate: rate,
+      pdf_logo_height: clampLogoHeight(getVal("pdf_logo_height")),
     };
 
     const { data: existing, error: readError } = await supabase.from("document_settings")
@@ -73,6 +74,13 @@ export async function updateDocumentSettingsAction(
     let saved: Record<string, unknown> = { ...base, ...personalization };
     let notice: string | null = null;
     let { error } = await write(saved);
+    if (isMissingColumn(error) && "pdf_logo_height" in saved) {
+      const withoutLogo = { ...saved };
+      delete withoutLogo.pdf_logo_height;
+      saved = withoutLogo;
+      ({ error } = await write(saved));
+      if (!error) notice = "Les autres réglages sont enregistrés. La taille du logo le sera après l’activation de ce réglage par l’équipe Felexia.";
+    }
     if (isMissingColumn(error)) {
       saved = base;
       ({ error } = await write(saved));

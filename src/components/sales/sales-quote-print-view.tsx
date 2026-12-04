@@ -15,6 +15,7 @@ import { PrintSignature } from "@/components/print/PrintSignature";
 import { PrintFooter } from "@/components/print/PrintFooter";
 import { PrintSummary } from "@/components/print/PrintSummary";
 import { PrintTaxSummary } from "@/components/print/PrintTaxSummary";
+import { documentStyleVars, toDocumentPresentation, type DocumentPresentation } from "@/lib/document-presentation";
 
 function clientLines(document: SalesDocumentRecord) {
   return [
@@ -31,15 +32,19 @@ export function SalesQuotePrintView({
   document,
   lines,
   identity,
+  presentation,
   title = "DEVIS",
   showSignature = false,
 }: {
   document: SalesDocumentRecord;
   lines: SalesDocumentLineRecord[];
   identity: OrganizationIdentity;
+  presentation?: DocumentPresentation;
   title?: string;
   showSignature?: boolean;
 }) {
+  const look = presentation ?? toDocumentPresentation(null);
+
   const isDelivery = document.document_type === "delivery_note";
   const isReturn = document.document_type === "return_note";
   const isLogisticsDocument = isDelivery || isReturn;
@@ -52,7 +57,7 @@ export function SalesQuotePrintView({
   const companyContact = documentIdentityContact(identity);
 
   return (
-    <PrintPage>
+    <PrintPage style={documentStyleVars(look)}>
       <PrintHeader>
         <PrintOrganizationIdentity identity={identity} infoLines={companyInfoLines} contact={companyContact} />
         <PrintDocumentTitle title={title} documentNumber={document.document_number}>

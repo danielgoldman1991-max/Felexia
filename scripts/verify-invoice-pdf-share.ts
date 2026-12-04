@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { amountInWordsSentence } from "../src/lib/amount-in-words";
 import { buildInvoiceWhatsAppMessage, invoiceWhatsAppHref, normalizeWhatsAppPhone } from "../src/lib/invoice-share";
-import { applyDefaultTaxRate, clampOpacity, normalizeColumns, toDocumentPresentation } from "../src/lib/document-presentation";
+import { applyDefaultTaxRate, clampLogoHeight, clampOpacity, logoFrameSize, normalizeColumns, toDocumentPresentation } from "../src/lib/document-presentation";
 import { CustomerInvoicePrintView } from "../src/components/invoices/customer-invoice-print-view";
 import type { CustomerInvoiceLineRecord, CustomerInvoiceRecord } from "../src/lib/invoice-types";
 import type { OrganizationIdentity } from "../src/lib/company-identity";
@@ -49,7 +49,9 @@ assert(amountInWordsSentence(100, "EUR") === null, "pas de montant en lettres ho
 
 // 4. Réglages PDF
 const standard = toDocumentPresentation(null);
-assert(!standard.customized && standard.titleColor === "#2454D8" && standard.showAmountInWords && standard.showStampSignature, "sans réglage : apparence Felexia, bleu #2454D8, montant en lettres et cachet");
+assert(!standard.customized && standard.titleColor === "#2454D8" && standard.showAmountInWords && standard.showStampSignature && standard.logoHeight === 52, "sans réglage : apparence Felexia, bleu #2454D8, montant en lettres, cachet, logo 52 px");
+assert(clampLogoHeight(80) === 80 && clampLogoHeight(10) === 32 && clampLogoHeight(200) === 96 && clampLogoHeight("abc") === 52, "hauteur du logo bornée entre 32 et 96 px");
+assert(logoFrameSize(52).width === 128 && logoFrameSize(80).width === 197, "le cadre du logo garde le rapport 128/52");
 assert(!toDocumentPresentation({ primary_color: "#111827" }).customized, "l’ancienne valeur par défaut #111827 n’active pas de thème");
 const custom = toDocumentPresentation({ pdf_theme: "bordeaux", primary_color: "#c82103", table_header_color: "#C82103", table_header_text_color: "#ffffff", watermark_mode: "text", watermark_text: "ORIGINAL", watermark_opacity: 0.9, visible_columns: { unit: false, discount: false, foo: true }, default_tax_rate: 14 });
 assert(custom.customized && custom.titleColor === "#C82103" && custom.tableHeaderTextColor === "#FFFFFF", "couleurs personnalisées normalisées");
@@ -71,6 +73,9 @@ assert(htmlStandard.includes("print-page-standard") && !htmlStandard.includes("p
 assert(htmlStandard.includes("Mille deux cents dirhams") && htmlStandard.includes("Cachet et signature"), "PDF : montant en lettres et emplacement cachet");
 const htmlCustom = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity, amountInWords: amountInWordsSentence(1200, "MAD"), presentation: toDocumentPresentation({ pdf_theme: "emeraude", watermark_mode: "text", watermark_text: "ORIGINAL", visible_columns: { unit: false, index: false }, show_amount_in_words: false, show_stamp_signature: false, footer_note: "RIB fictif 000" }) }));
 assert(htmlCustom.includes("print-page-themed") && htmlCustom.includes("--doc-accent:#0F9D58"), "PDF personnalisé : thème appliqué");
+assert(htmlStandard.includes("--doc-logo-height:52px") && htmlStandard.includes("--doc-logo-width:128px"), "PDF sans réglage : logo à la taille moyenne");
+const htmlLogo = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity, presentation: toDocumentPresentation({ pdf_logo_height: 80 }) }));
+assert(htmlLogo.includes("--doc-logo-height:80px") && htmlLogo.includes("--doc-logo-width:197px"), "PDF : hauteur de logo 80 px appliquée, proportions conservées");
 assert(htmlCustom.includes("ORIGINAL") && htmlCustom.includes("print-watermark"), "PDF : filigrane texte");
 assert(!htmlCustom.includes(">Unité<") && !htmlCustom.includes("<th>#</th>") && htmlCustom.includes(">Quantité<"), "PDF : colonnes masquées, quantité toujours visible");
 assert(!htmlCustom.includes("dirhams") && !htmlCustom.includes("Cachet et signature") && htmlCustom.includes("RIB fictif 000"), "PDF : options désactivées, pied de page personnalisé");
@@ -82,5 +87,11 @@ assert(!/fetch\(|sendMessage|api\.whatsapp|graph\.facebook/.test(read("src/lib/i
 const migration = read("supabase/migrations/20261204130000_document_pdf_personalization.sql").replace(/^--.*$/gm, "");
 assert(!/\bdrop\b|\bdelete\b|\bupdate\b|\btruncate\b/i.test(migration) && /add column if not exists/.test(migration), "migration additive (ajout de colonnes uniquement)");
 assert(existsSync(resolve(root, "supabase/rollbacks/20261204130000_document_pdf_personalization_rollback.sql")), "script de rollback présent");
+const logoMigration = read("supabase/migrations/20261204160000_document_pdf_logo_size.sql").replace(/^--.*$/gm, "");
+assert(!/\bdrop\b|\bdelete\b|\bupdate\b|\btruncate\b/i.test(logoMigration) && /add column if not exists pdf_logo_height/.test(logoMigration), "migration taille du logo additive");
+assert(existsSync(resolve(root, "supabase/rollbacks/20261204160000_document_pdf_logo_size_rollback.sql")), "rollback de la taille du logo présent");
+const settingsUi = read("src/components/settings/document-settings-form.tsx");
+assert(settingsUi.includes("data-testid=\"pdf-logo-height\"") && settingsUi.includes("data-testid=\"pdf-logo-preview\"") && settingsUi.includes("Les proportions"), "réglage de la taille du logo avec aperçu");
+assert(read("src/lib/actions/documents.ts").includes("pdf_logo_height") && read("src/lib/actions/documents.ts").includes("withoutLogo"), "enregistrement de la hauteur, avec repli si la colonne n’existe pas encore");
 
 console.log(`\n${count} contrôles PR A réussis.`);

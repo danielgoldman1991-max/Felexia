@@ -42,6 +42,29 @@ export type WatermarkMode = (typeof WATERMARK_MODES)[number]["key"];
 
 export const VAT_RATE_CHOICES = [20, 14, 10, 7, 0] as const;
 
+/** Hauteur du logo sur le PDF, en pixels. Le rapport largeur/hauteur du fichier est conservé (object-fit: contain). */
+export const DEFAULT_LOGO_HEIGHT = 52;
+export const MIN_LOGO_HEIGHT = 32;
+export const MAX_LOGO_HEIGHT = 96;
+export const LOGO_HEIGHT_PRESETS = [
+  { key: "small", label: "Petit", height: 36 },
+  { key: "medium", label: "Moyen", height: 52 },
+  { key: "large", label: "Grand", height: 80 },
+] as const;
+/** Cadre du logo : 128×52 à la taille moyenne, pour laisser de la place aux logos larges. */
+export const LOGO_FRAME_RATIO = 128 / 52;
+
+export function clampLogoHeight(value: unknown): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return DEFAULT_LOGO_HEIGHT;
+  return Math.min(MAX_LOGO_HEIGHT, Math.max(MIN_LOGO_HEIGHT, Math.round(n)));
+}
+
+export function logoFrameSize(height: number): { height: number; width: number } {
+  const logoHeight = clampLogoHeight(height);
+  return { height: logoHeight, width: Math.round(logoHeight * LOGO_FRAME_RATIO) };
+}
+
 export type DocumentPresentation = {
   /** false tant qu’aucun thème ni couleur n’a été choisi : le PDF garde exactement l’apparence Felexia actuelle. */
   customized: boolean;
@@ -52,6 +75,7 @@ export type DocumentPresentation = {
   watermarkMode: WatermarkMode;
   watermarkText: string | null;
   watermarkOpacity: number;
+  logoHeight: number;
   columns: DocumentColumns;
   showAmountInWords: boolean;
   showStampSignature: boolean;
@@ -115,6 +139,7 @@ export function toDocumentPresentation(row: Record<string, unknown> | null | und
     watermarkMode: mode,
     watermarkText: text(s.watermark_text, 40),
     watermarkOpacity: clampOpacity(s.watermark_opacity),
+    logoHeight: clampLogoHeight(s.pdf_logo_height ?? s.logo_height),
     columns: normalizeColumns(s.visible_columns),
     showAmountInWords: s.show_amount_in_words !== false,
     showStampSignature: s.show_stamp_signature !== false,
@@ -138,11 +163,14 @@ export function readableTextOn(hex: string): "#FFFFFF" | "#14213D" {
 
 /** Variables CSS posées sur la page imprimée. */
 export function documentStyleVars(p: DocumentPresentation): Record<string, string> {
+  const logo = logoFrameSize(p.logoHeight);
   return {
     "--doc-accent": p.titleColor,
     "--doc-table-head-bg": p.tableHeaderColor,
     "--doc-table-head-ink": p.tableHeaderTextColor,
     "--doc-watermark-opacity": String(p.watermarkOpacity),
+    "--doc-logo-height": `${logo.height}px`,
+    "--doc-logo-width": `${logo.width}px`,
   };
 }
 
