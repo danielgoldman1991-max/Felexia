@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, ListOrdered, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,12 @@ function DocumentNumberingRow({ item, today, saveAction, open }: { item: Documen
   const [padding, setPadding] = useState(String(item.padding));
   const [next, setNext] = useState(String(item.nextNumber));
   const [reason, setReason] = useState("");
-  const [state, formAction, pending] = useActionState(saveAction, { success: false, error: null });
+  // The row remounts after a save (its key carries the revision), so the toast is raised from the action itself.
+  const [state, formAction, pending] = useActionState<Awaited<ReturnType<SaveAction>>, FormData>(async (previous, formData) => {
+    const result = await saveAction(previous, formData);
+    if (result.success && result.message) toast.success(result.message);
+    return result;
+  }, { success: false, error: null });
   const paddingValue = Number(padding);
   const nextValue = /^\d+$/.test(next) ? Number(next) : Number.NaN;
   const draft = checkNumberingDraft(parts, paddingValue, nextValue, today);
@@ -39,15 +44,6 @@ function DocumentNumberingRow({ item, today, saveAction, open }: { item: Documen
     const nextParts = { ...current, ...patch };
     return nextParts.year === "none" ? { ...nextParts, month: false } : nextParts;
   });
-  const toasted = useRef(false);
-  useEffect(() => {
-    if (pending) toasted.current = false;
-    if (!pending && state.success && state.message && !toasted.current) {
-      toasted.current = true;
-      toast.success(state.message);
-    }
-  }, [pending, state.success, state.message]);
-
   return (
     <details className="group rounded-xl border border-[var(--border)] bg-[var(--card)]" open={open} data-testid={`document-numbering-${item.key}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3">
