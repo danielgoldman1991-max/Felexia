@@ -45,6 +45,7 @@ ok(documentNumberingTypes(true).length === 12 && documentNumberingTypes(true).so
 ok(/autre type de document/.test(documentNumberingErrorMessage({ message: "NUMBERING_PREFIX_IN_USE" })), "message : début de numéro déjà utilisé");
 ok(/Actualisez/.test(documentNumberingErrorMessage({ code: "PT409", message: "NUMBERING_CONFLICT" })), "message : conflit PT409");
 ok(/activation/.test(documentNumberingErrorMessage({ code: "PGRST202", message: "Could not find the function public.set_document_numbering" })), "message : migration non appliquée");
+ok(readFileSync(new URL("../src/components/settings/document-numbering-formats.tsx", import.meta.url), "utf8").includes("toast.success(state.message)"), "un toast confirme l’enregistrement de la numérotation");
 ok(/administrateur/.test(documentNumberingErrorMessage({ code: "42501", message: "NUMBERING_ADMIN_REQUIRED" })), "message : administrateur requis");
 
 // 5. Écran (données fictives)

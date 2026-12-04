@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, ListOrdered, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -38,6 +39,14 @@ function DocumentNumberingRow({ item, today, saveAction, open }: { item: Documen
     const nextParts = { ...current, ...patch };
     return nextParts.year === "none" ? { ...nextParts, month: false } : nextParts;
   });
+  const toasted = useRef(false);
+  useEffect(() => {
+    if (pending) toasted.current = false;
+    if (!pending && state.success && state.message && !toasted.current) {
+      toasted.current = true;
+      toast.success(state.message);
+    }
+  }, [pending, state.success, state.message]);
 
   return (
     <details className="group rounded-xl border border-[var(--border)] bg-[var(--card)]" open={open} data-testid={`document-numbering-${item.key}`}>

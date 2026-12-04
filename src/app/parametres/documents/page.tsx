@@ -2,6 +2,7 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/erp/page-header";
 import { DocumentSettingsForm } from "@/components/settings/document-settings-form";
+import { getOrganizationDocumentIdentity } from "@/lib/company-identity";
 
 export default async function DocumentsPage() {
   const workspace = await requireActiveWorkspace();
@@ -14,6 +15,7 @@ export default async function DocumentsPage() {
     .maybeSingle();
 
   const isAdmin = workspace.role === "owner" || workspace.role === "admin";
+  const identity = await getOrganizationDocumentIdentity(workspace.organization.id);
 
   return (
     <div>
@@ -22,6 +24,7 @@ export default async function DocumentsPage() {
         settings={docSettings as Record<string, unknown> | null}
         canEdit={isAdmin}
         companyName={workspace.organization.name}
+        logoUrl={identity.logoUrl}
       />
     </div>
   );
