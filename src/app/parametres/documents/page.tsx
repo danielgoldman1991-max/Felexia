@@ -17,10 +17,11 @@ export default async function DocumentsPage() {
 
   return (
     <div>
-      <PageHeader title="Documents commerciaux" description="Préfixes, numérotation et mentions légales sur vos PDF." />
+      <PageHeader title="Documents commerciaux" description="Couleurs, filigrane, colonnes, mentions et conditions de règlement de vos PDF." />
       <DocumentSettingsForm
         settings={docSettings as Record<string, unknown> | null}
         canEdit={isAdmin}
+        companyName={workspace.organization.name}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { describeLineCalc } from "@/lib/line-calculation";
 import { useActionState } from "react";
-import { AlertTriangle, Bell, BookOpenCheck, CheckCircle2, FileText, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
+import { AlertTriangle, Bell, BookOpenCheck, CheckCircle2, FileText, MessageCircle, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { PageHeader } from "@/components/erp/page-header";
@@ -21,6 +21,7 @@ import type { CustomerInvoiceLineRecord, CustomerInvoiceRecord, InvoiceActionRes
 import type { DocumentFlowStep } from "@/lib/document-flow-types";
 import { formatDate } from "@/lib/format";
 import type { NumberingWarning } from "@/lib/invoice-numbering-model";
+import { buildInvoiceWhatsAppMessage, invoiceWhatsAppHref, normalizeWhatsAppPhone } from "@/lib/invoice-share";
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return <div><p className="text-xs font-medium uppercase text-[var(--muted)]">{label}</p><div className="mt-1 text-sm">{value ?? "-"}</div></div>;
@@ -52,8 +53,14 @@ type AccountingEntryInfo = {
   lines: Array<Record<string, unknown>>;
 };
 
-export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false, missingLegalMentions = [], numberingWarnings = [] }: { missingLegalMentions?: string[]; numberingWarnings?: NumberingWarning[]; invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
+export function CustomerInvoiceDetail({ companyName = null, invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false, missingLegalMentions = [], numberingWarnings = [] }: { companyName?: string | null; missingLegalMentions?: string[]; numberingWarnings?: NumberingWarning[]; invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
   const discountPresent = hasDiscount(lines);
+  const shareable = !["draft", "cancelled"].includes(invoice.status);
+  const customerWhatsApp = normalizeWhatsAppPhone(invoice.customer_phone);
+  const whatsAppHref = shareable ? invoiceWhatsAppHref(invoice.customer_phone, buildInvoiceWhatsAppMessage({
+    invoiceNumber: invoice.invoice_number, invoiceDate: invoice.invoice_date, dueDate: invoice.due_date, customerName: invoice.customer_name ?? null,
+    companyName, totalTtc: invoice.total_ttc, remaining: invoice.remaining_amount, currency: invoice.currency,
+  })) : null;
   return (
     <div className="space-y-6">
       <PageHeader
@@ -61,6 +68,11 @@ export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documen
         description={invoice.customer_name ?? ""}
         actions={(
           <>
+            {whatsAppHref ? (
+              <Button type="button" asChild>
+                <a href={whatsAppHref} target="_blank" rel="noopener noreferrer" data-testid="invoice-whatsapp"><MessageCircle className="h-4 w-4" aria-hidden="true" /> Envoyer par WhatsApp</a>
+              </Button>
+            ) : null}
             <Button type="button" variant="secondary" asChild><Link href={`/facturation/factures/${invoice.id}/print`} target="_blank"><Printer className="h-4 w-4" /> Imprimer / PDF</Link></Button>
             {!["draft", "cancelled"].includes(invoice.status) ? <Button type="button" variant="secondary" asChild><Link href={`/facturation/electronique/factures/${invoice.id}`}><FileText className="h-4 w-4" />Documents électroniques</Link></Button> : null}
             {canWrite && !["draft", "cancelled", "paid"].includes(invoice.status) && invoice.remaining_amount > 0 ? (
@@ -101,7 +113,12 @@ export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documen
         </div>
       ) : null}
       {fullAccess ? <DocumentFlowMap steps={documentFlow ?? []} /> : null}
-      {invoice.status === "validated" || invoice.status === "sent" ? <p className="text-sm text-[var(--muted)]">Pour transmettre cette facture, téléchargez son PDF depuis Imprimer puis joignez-le à votre email. « Marquer comme envoyée » met à jour le suivi ; ce bouton n’envoie pas d’email.</p> : null}
+      {whatsAppHref ? (
+        <p className="text-sm text-[var(--muted)]" data-testid="invoice-share-help">
+          « Envoyer par WhatsApp » ouvre WhatsApp sur votre téléphone avec un message prêt{customerWhatsApp ? ` pour ${invoice.customer_name ?? "votre client"}` : " ; choisissez le contact du client"}. Joignez le PDF (Imprimer / PDF, puis Enregistrer) avant d’envoyer. Felexia n’envoie rien à votre place.
+        </p>
+      ) : null}
+      {invoice.status === "validated" || invoice.status === "sent" ? <p className="text-sm text-[var(--muted)]">Par email : téléchargez le PDF depuis Imprimer puis joignez-le à votre message. « Marquer comme envoyée » met à jour le suivi ; ce bouton n’envoie pas d’email.</p> : null}
       <Card><CardContent className="flex flex-wrap items-center gap-3"><InvoiceStatusBadge status={invoice.status} /><InvoicePaymentStatusBadge status={invoice.payment_status} /><span className="text-sm text-[var(--muted)]">Cree le {formatDate(invoice.created_at)}</span></CardContent></Card>
       <Card>
         <CardHeader><h2 className="font-semibold">Informations facture</h2></CardHeader>
