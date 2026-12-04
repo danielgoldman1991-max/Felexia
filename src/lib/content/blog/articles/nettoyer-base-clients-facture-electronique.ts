@@ -1,0 +1,177 @@
+import { publicOfferCopy } from "@/lib/content/blog/offers";
+import { bullets, h2, h3, p, type BlogArticle } from "@/lib/content/blog/types";
+
+const offer = publicOfferCopy();
+const consulted = "04/12/2026";
+
+const article: BlogArticle = {
+  slug: "nettoyer-base-clients-facture-electronique",
+  path: "/blog/nettoyer-base-clients-facture-electronique",
+  title: "Nettoyer sa base clients : ICE, adresses, doublons | Felexia",
+  description: "Base clients et ICE client : nettoyer le fichier clients avant la facture électronique. Adresses, doublons, contrôles et exemple fictif pour une PME.",
+  h1: "Nettoyer sa base clients avant la facture électronique : ICE, adresses, doublons",
+  category: "facture-electronique",
+  publishedAt: "2026-12-04",
+  updatedAt: "2026-12-04",
+  author: "Équipe Felexia",
+  featured: true,
+  cover: {
+    webp: "/images/blog/blog-nettoyer-base-clients-facture-electronique.webp",
+    avif: "/images/blog/blog-nettoyer-base-clients-facture-electronique.avif",
+    alt: "Illustration d’un fichier de fiches clients examiné à la loupe, deux fiches en double réunies en une, en bleu et menthe",
+    width: 1600,
+    height: 900,
+  },
+  essentials: [
+    "La base clients est une donnée de référence : chaque facture recopie le nom, l’adresse et l’ICE de la fiche. Une fiche fausse produit des factures fausses, une par une.",
+    "L’article 145-III-4° du CGI, édition 2026, demande sur la facture la raison sociale ou le nom, l’adresse du client et son identifiant commun de l’entreprise (ICE).",
+    "Au 4 décembre 2026, aucun décret sur la facture électronique n’est repéré dans les sommaires indexés du Bulletin officiel. Une base propre sert dès aujourd’hui, quel que soit le calendrier.",
+    "Le nettoyage tient en quatre gestes : inventorier, compléter l’ICE et l’adresse, réunir les doublons, archiver les fiches mortes. Puis une règle de saisie pour la suite.",
+  ],
+  introduction: [
+    "Dans un logiciel de gestion comme dans un ERP, la base clients est rarement la priorité. On la remplit au fil des devis, on recopie un ancien classeur Excel, et trois fiches finissent par désigner le même client. Le jour où les factures doivent circuler sous forme de données, ces écarts ne passent plus inaperçus.",
+    "Ce guide explique comment nettoyer un fichier clients : quels champs contrôler, comment repérer les doublons, que faire des fiches inactives. Le détail de l’ICE lui-même est dans ",
+    { href: "/blog/ice-facture-maroc", label: "ICE sur la facture" },
+    ", et la liste complète des mentions dans ",
+    { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
+    ".",
+  ],
+  blocks: [
+    h2("donnees-reference", "Pourquoi la base clients est une donnée de référence"),
+    p("Une donnée de référence est saisie une fois et reprise partout : sur le devis, la facture, l’avoir, la relance et le règlement. Dans un système d’information de PME, le fichier clients joue ce rôle. Si l’adresse est fausse dans la fiche, elle sera fausse sur chaque facture émise."),
+    p("Sur papier ou en PDF, un lecteur corrige de lui-même une adresse incomplète ou un nom mal orthographié. Une facture transmise sous forme de fichier structuré est lue par un programme, champ par champ. Un ICE vide ou une raison sociale différente d’une facture à l’autre deviennent des anomalies visibles."),
+    h2("ce-que-dit-le-texte", "ICE client et mentions obligatoires : ce que dit le texte en vigueur"),
+    p("L’article 145-III du Code général des impôts, édition 2026, liste les mentions des factures ou mémoires délivrés aux acheteurs ou clients. Le 4° vise les nom, prénoms ou raison sociale et l’adresse des acheteurs ou clients, et leur identifiant commun de l’entreprise. Le VIII demande au vendeur d’inscrire son propre ICE sur les factures qu’il délivre."),
+    p("L’article 146 ajoute un point qui explique l’insistance de vos clients : pour justifier une dépense, la facture doit comporter les indications de l’article 145, paragraphes III et VIII. Un client professionnel a donc besoin que sa raison sociale, son adresse et son ICE soient justes sur la pièce que vous lui adressez."),
+    p("Deux nuances. Pour une vente de produits ou de marchandises à des particuliers, le texte admet le ticket de caisse, dont la liste minimale ne comporte pas l’ICE du client. Et le paragraphe XI écarte l’article 145, sauf l’adresse électronique, pour les personnes physiques à la contribution professionnelle unique et pour l’auto-entrepreneur."),
+    p("L’ICE lui-même a été institué par le décret n° 2-11-63 du 20 mai 2011, publié au Bulletin officiel n° 5952 du 16 juin 2011."),
+    h2("statut", "Facture électronique : en vigueur, annoncé, non confirmé"),
+    {
+      type: "table",
+      caption: "Statut au 4 décembre 2026, selon les textes et la recherche au Bulletin officiel",
+      columns: ["Point", "Statut", "Ce que cela veut dire pour la base clients"],
+      rows: [
+        ["Mentions de l’article 145-III et VIII (nom, adresse, ICE)", "En vigueur", "Les fiches doivent déjà les porter correctement."],
+        ["Article 145-IX : système informatique de facturation, modalités par voie réglementaire", "En vigueur, sans texte d’application repéré", "Aucune date ni format officiel à attendre pour commencer le nettoyage."],
+        ["Amendement à l’article 145-IX dans le projet de loi de finances 2027", "Annoncé, en discussion", "Selon la presse, recours d’abord facultatif, puis par seuil fixé plus tard. Rien n’est en vigueur."],
+        ["Date d’obligation, seuils, sanctions propres à la facture électronique", "Non confirmé", "Aucun texte paru au Bulletin officiel : aucune date n’est donnée ici."],
+      ],
+    },
+    p("Le 4 décembre 2026, la recherche dans les sommaires du Bulletin officiel sur le site du Secrétariat général du gouvernement, de 2018 à cette date, ne renvoie aucun texte pour « facturation électronique », « facture électronique » ou « système informatique de facturation ». Le sommaire le plus récent indexé est le n° 7558 du 5 novembre 2026."),
+    p("Selon Médias24, dans un article du 2 décembre 2026, la commission des finances de la Chambre des conseillers a adopté le 1er décembre un amendement au projet de loi de finances 2027 qui rend le recours à la facturation électronique d’abord facultatif. Un projet de loi n’est pas une loi : il faut attendre le texte publié au Bulletin officiel. Le suivi complet est dans l’",
+      { href: "/blog/facturation-electronique-maroc-etat-des-lieux", label: "état des lieux de la facturation électronique" },
+      "."),
+    h2("nettoyer", "Nettoyer le fichier clients en quatre étapes"),
+    h3("inventaire", "1. Inventorier les fiches et les champs"),
+    p("Commencez par une liste complète : raison sociale, ICE, identifiant fiscal, RC, adresse, ville, e-mail, téléphone. Triez-la par nom, puis par ICE : doublons et cases vides ressortent. Séparez les clients professionnels des particuliers."),
+    h3("completer", "2. Compléter l’ICE et l’adresse"),
+    p("Pour chaque client professionnel, demandez le numéro sur un document du client : certificat négatif, bulletin d’identification ou attestation ICE. Ne le recopiez pas d’une ancienne facture sans contrôle. Vérifiez qu’il compte bien 15 chiffres, sans espace ni lettre, avec l’outil ",
+      { href: "/verifier-ice", label: "Vérifier un ICE" },
+      ". Cet outil contrôle le format seulement : il ne confirme pas que le numéro existe."),
+    p("Pour l’adresse, gardez une écriture stable : rue, numéro, quartier, ville, dans des champs séparés quand l’outil le permet. Une adresse rangée en un seul bloc de texte se relit mal et se compare mal."),
+    h3("doublons", "3. Repérer et réunir les doublons"),
+    p("Un doublon, c’est deux fiches pour la même entreprise : « Riad Menara SARL » et « RIAD MENARA » (noms fictifs), ou deux fiches avec le même ICE. Le même ICE est le signal le plus sûr. Un nom proche est un indice, à confirmer avec l’adresse."),
+    p("Choisissez la fiche qui porte l’historique principal, complétez-la, puis cessez d’utiliser l’autre. Ne supprimez pas une fiche qui porte des factures : la trace des pièces émises doit rester lisible."),
+    h3("archiver", "4. Archiver les fiches mortes et fixer une règle"),
+    p("Un client sans facture depuis longtemps ne doit plus apparaître dans la liste de saisie, mais son historique doit rester consultable. L’archivage répond aux deux besoins."),
+    p("Fixez enfin une règle de saisie simple : qui crée une fiche, avec quels champs obligatoires pour un client professionnel, et qui vérifie l’ICE avant la première facture."),
+    {
+      type: "checklist",
+      title: "Une fiche client professionnelle prête à facturer",
+      items: [
+        "Raison sociale écrite comme sur les documents officiels du client.",
+        "ICE de 15 chiffres, repris d’un document du client.",
+        "Adresse complète, ville comprise.",
+        "Identifiant fiscal et RC s’ils sont connus.",
+        "Une seule fiche active pour ce client.",
+        "Un e-mail de facturation, pour l’envoi des pièces.",
+      ],
+    },
+    h2("exemple", "Exemple fictif : trois fiches pour un seul client"),
+    {
+      type: "example",
+      kicker: "Exemple fictif",
+      title: "Riad Menara SARL, trois fiches dans la base",
+      note: "Société fictive, ICE de démonstration 000000000000000, montants en dirhams. Aucune donnée réelle.",
+      rows: [
+        { label: "Fiche A", value: "Riad Menara SARL, ICE 000000000000000, adresse complète", annotation: "Fiche la plus complète. Elle porte deux factures encore ouvertes." },
+        { label: "Fiche B", value: "RIAD MENARA, ICE vide, ville seule", annotation: "Créée à la hâte pour un devis, au lieu de chercher la fiche A." },
+        { label: "Fiche C", value: "Riad Ménara, ICE 00000000000000 (14 chiffres)", annotation: "Erreur de saisie : un chiffre manque. Un contrôle du format l’aurait signalée." },
+        { label: "Factures ouvertes", value: "2 000 MAD HT + TVA 20 % 400 MAD = 2 400 MAD TTC", annotation: "Montant porté par la fiche A, qui reste la fiche de référence." },
+        { label: "Décision", value: "Garder A, compléter si besoin, archiver B et C", annotation: "Les nouvelles pièces partent de A. B et C restent consultables pour l’historique." },
+      ],
+    },
+    h2("erreurs", "Erreurs fréquentes"),
+    bullets([
+      ["Mettre l’identifiant fiscal ou le RC dans la case ICE : ce ne sont pas les mêmes numéros."],
+      ["Recopier un ICE depuis une ancienne facture, sans le document du client."],
+      ["Supprimer une fiche qui porte des factures, au lieu de l’archiver."],
+      ["Importer un vieux classeur Excel tel quel, avec ses doublons et ses cases vides."],
+      ["Attendre un décret pour corriger : les mentions de l’article 145-III s’appliquent déjà."],
+    ]),
+    {
+      type: "callout",
+      tone: "accountant",
+      title: "À vérifier avec votre expert-comptable",
+      paragraphs: [[
+        "La correction d’une facture déjà émise avec une mention erronée, le choix entre avoir et nouvelle facture, et la situation d’un client à un régime particulier se décident sur votre dossier. Ce guide traite la qualité de la base, pas le traitement fiscal des pièces passées. Pour corriger une pièce, voyez ",
+        { href: "/blog/avoir-facture-maroc", label: "Avoir ou annulation d’une facture" },
+        ".",
+      ]],
+    },
+    {
+      type: "callout",
+      tone: "product",
+      title: "Avec Felexia",
+      paragraphs: [[
+        "Dans ESSENTIEL, la fiche client refuse un ICE qui n’a pas 15 chiffres et signale un tiers existant avec le même ICE ou le même nom. Les fiches ne sont pas fusionnées : vous choisissez. Une fiche peut être archivée puis restaurée. L’import de clients depuis un fichier CSV ou Excel affiche un aperçu, contrôle l’ICE, l’IF, le RC, l’e-mail, le téléphone et les doublons, puis n’ajoute que les lignes valides. Felexia est prêt pour la facture électronique : il produit des factures en PDF et XML et les archive. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. Nous mettrons à jour nos fonctions à la publication des textes. Voyez ",
+        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation au Maroc" },
+        ".",
+      ]],
+    },
+  ],
+  questions: [
+    {
+      question: "L’ICE du client est-il obligatoire sur la facture ?",
+      answer: "L’article 145-III-4° du CGI, édition 2026, demande sur la facture le nom ou la raison sociale, l’adresse du client et son identifiant commun de l’entreprise. Pour une vente de produits à un particulier, le ticket de caisse peut tenir lieu de facture et sa liste minimale ne comporte pas l’ICE du client.",
+    },
+    {
+      question: "Comment savoir si un ICE client est juste ?",
+      answer: "Demandez-le sur un document du client : certificat négatif, bulletin d’identification ou attestation ICE. Vérifiez ensuite qu’il compte 15 chiffres. Un contrôle de format ne prouve pas que le numéro existe ; en cas de doute, le portail officiel ice.gov.ma permet de s’informer.",
+    },
+    {
+      question: "Faut-il supprimer les doublons de la base clients ?",
+      answer: "Non, si la fiche porte déjà des factures. Gardez une fiche de référence, complétez-la, et archivez l’autre pour que l’historique reste lisible. Supprimer une fiche liée à des pièces émises casse la trace.",
+    },
+    {
+      question: "La facture électronique est-elle obligatoire au Maroc ?",
+      answer: "Au 4 décembre 2026, aucun décret n’est repéré au Bulletin officiel. L’article 145-IX renvoie les modalités à un texte réglementaire, et l’amendement discuté dans le projet de loi de finances 2027 n’est pas en vigueur. Aucune date d’obligation n’est donc donnée ici.",
+    },
+    {
+      question: "Peut-on importer un fichier clients Excel dans Felexia ?",
+      answer: "Oui, dans ESSENTIEL : un modèle est proposé, le fichier CSV ou Excel est relu dans un aperçu, et seules les lignes valides sont ajoutées. Nettoyez d’abord le classeur : l’import signale les doublons, il ne choisit pas à votre place.",
+    },
+  ],
+  cta: {
+    label: `Essayez Felexia ${offer.trial}, sans carte bancaire`,
+    href: "/login?mode=register",
+    note: offer.offerPitch,
+  },
+  related: [
+    { href: "/facturation-electronique-maroc", label: "Facturation électronique au Maroc" },
+    { href: "/blog/preparer-facture-electronique-pme", label: "Préparer la facture électronique dans une PME" },
+    { href: "/blog/ice-facture-maroc", label: "ICE sur la facture" },
+    { href: "/blog/migrer-excel-logiciel-gestion", label: "Passer d’Excel à un logiciel de gestion" },
+  ],
+  sources: [
+    { label: "Direction générale des impôts — Code général des impôts, édition 2026 (fichier « CGI 2026 FR.pdf »). Articles 145 (III, VIII, IX, XI) et 146, relus le 4 décembre 2026.", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
+    { label: "Direction générale des impôts — page Documentation fiscale, rubrique Code général des impôts, édition 2026.", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
+    { label: "Secrétariat général du gouvernement — recherche des sommaires du Bulletin officiel : décret n° 2-11-63 du 20 mai 2011 instituant l’identifiant commun de l’entreprise, Bulletin officiel n° 5952 du 16 juin 2011 ; aucun résultat, du 1er janvier 2018 au 4 décembre 2026, pour « facturation électronique », « facture électronique » et « système informatique de facturation » ; sommaire le plus récent indexé : n° 7558 du 5 novembre 2026. Recherche limitée aux sommaires indexés.", href: "https://www.sgg.gov.ma/Legislation/rechercheSommairesBO.aspx", consulted },
+    { label: "Médias24, 2 décembre 2026 — « PLF 2027. La facturation électronique sera d’abord facultative » : amendement adopté en commission des finances de la Chambre des conseillers. Source de contexte, pas une règle publiée.", href: "https://medias24.com/2026/12/02/plf-2027-la-facturation-electronique-sera-dabord-facultative-1797609/", consulted },
+    { label: "Felexia — outil Vérifier un ICE : contrôle du format à 15 chiffres, sans confirmation d’existence.", href: "/verifier-ice", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+  ],
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 4 décembre 2026.",
+};
+
+export default article;
