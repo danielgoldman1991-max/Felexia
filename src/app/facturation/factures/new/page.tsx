@@ -11,6 +11,7 @@ import {
   listInvoiceProducts,
   listInvoiceTaxRates,
   listInvoiceUnits,
+  organizationHasNoCustomerInvoices,
 } from "@/lib/invoices";
 import type { InvoiceLineFormValue } from "@/lib/invoice-types";
 import { requireActiveWorkspace } from "@/lib/auth";
@@ -102,7 +103,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
     );
   }
 
-  const [customers, products, units, taxRates, sourcePreparation] = await Promise.all([
+  const [customers, products, units, taxRates, sourcePreparation, hasNoInvoices] = await Promise.all([
     listInvoiceCustomers(),
     listInvoiceProducts(),
     listInvoiceUnits(),
@@ -110,6 +111,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
     initialCustomerId && initialDeliveryNoteId
         ? getDeliveryNotesInvoicePreparation(initialCustomerId, [initialDeliveryNoteId])
         : Promise.resolve(null),
+    organizationHasNoCustomerInvoices(),
   ]);
 
   const orderSourceDocument = isOrderPreparation(sourcePreparation) ? sourcePreparation.document : null;
@@ -131,6 +133,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
         taxRates={taxRates}
         initialCustomerId={initialCustomer}
         initialLines={initialLines}
+        prefillExampleLine={hasNoInvoices && initialLines.length === 0}
         initialDeliveryNotes={initialDeliveryNotes}
         initialSelectedDeliveryNoteIds={initialDeliveryNoteId ? [initialDeliveryNoteId] : []}
         sourceType={sourceType}
