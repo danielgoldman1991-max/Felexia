@@ -68,7 +68,7 @@ export function CustomerInvoiceDetail({ companyName = null, invoice, lines, acco
         actions={(
           <>
             {whatsAppHref ? (
-              <Button type="button" asChild className="bg-[#128C4A] text-white hover:bg-[#0f7a40]">
+              <Button type="button" asChild>
                 <a href={whatsAppHref} target="_blank" rel="noopener noreferrer" data-testid="invoice-whatsapp"><MessageCircle className="h-4 w-4" aria-hidden="true" /> Envoyer par WhatsApp</a>
               </Button>
             ) : null}
