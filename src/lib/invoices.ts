@@ -1,3 +1,4 @@
+import { isLineCalcMode } from "@/lib/line-calculation";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { calculateInvoiceLine } from "@/lib/invoice-calculations";
@@ -31,13 +32,6 @@ const INVOICE_SELECT = `
   notes, internal_notes, validated_at, sent_at,
   cancelled_at, created_by, created_at, updated_at, archived_at,
   customer:customer_id (name, address, city, phone, email, ice, rc, if_number, patente)
-`;
-
-const INVOICE_LINE_SELECT = `
-  id, organization_id, invoice_id, source_line_id, source_document_id, line_order,
-  product_id, product_name, description, quantity, unit_id, unit_name, unit_price_ht,
-  discount_rate, tax_rate_id, tax_rate, subtotal_ht, discount_amount, tax_amount,
-  total_ttc, created_at, updated_at
 `;
 
 const PRODUCT_SELECT = `
@@ -184,9 +178,16 @@ function mapLine(raw: unknown): CustomerInvoiceLineRecord {
     discount_amount: Number(row.discount_amount ?? 0),
     tax_amount: Number(row.tax_amount ?? 0),
     total_ttc: Number(row.total_ttc ?? 0),
+    ...lineCalcFromRow(row),
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   };
+}
+
+function lineCalcFromRow(row: Record<string, unknown>) {
+  if (!isLineCalcMode(row.calc_mode)) return {};
+  const numeric = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+  return { calc_mode: row.calc_mode, calc_width: numeric(row.calc_width), calc_height: numeric(row.calc_height), calc_count: numeric(row.calc_count) };
 }
 
 async function activeOrganizationId() {
@@ -354,7 +355,8 @@ export async function getCustomerInvoiceDetail(id: string) {
   const supabase = await createClient();
   const [invoiceResult, linesResult] = await Promise.all([
     supabase.from("customer_invoices").select(INVOICE_SELECT).eq("organization_id", organizationId).eq("id", id).maybeSingle(),
-    supabase.from("customer_invoice_lines").select(INVOICE_LINE_SELECT).eq("organization_id", organizationId).eq("invoice_id", id).order("line_order"),
+    // « * » : inclut les dimensions de calcul quand la migration est appliquée, sans dépendre d’elle.
+    supabase.from("customer_invoice_lines").select("*").eq("organization_id", organizationId).eq("invoice_id", id).order("line_order"),
   ]);
 
   if (invoiceResult.error) throw new Error(invoiceResult.error.message);

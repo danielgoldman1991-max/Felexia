@@ -11,6 +11,7 @@ import { calculateInvoiceLine, calculateInvoiceTotals, createEmptyInvoiceLine, q
 import { createExampleInvoiceLine, isDraftLineStarted, isPristineExampleLine } from "@/lib/invoice-example-line";
 import { isIndivisibleUnit, normalizeIndivisibleQuantity } from "@/lib/sales-calculations";
 import type { InvoiceLineFormValue, InvoiceProductOption } from "@/lib/invoice-types";
+import { LINE_CALC_LABELS, LINE_CALC_MODES, computeCalcQuantity, describeLineCalc, normalizeLineCalc, usesDimensions, type LineCalcMode } from "@/lib/line-calculation";
 import type { TaxRateForSalesSelect, UnitForSalesSelect } from "@/lib/sales-types";
 
 export { isDraftLineStarted, isPristineExampleLine } from "@/lib/invoice-example-line";
@@ -44,6 +45,12 @@ export function prepareDraftLine(draft: InvoiceLineFormValue, quantityText: stri
   let prepared = calculateInvoiceLine({ ...draft, quantity: Number(quantityText.replace(",", ".")) });
   if (prepared.mode === "product" && !prepared.product_id) return { line: null, error: "Sélectionnez un article ou un service." };
   if (!prepared.description.trim()) return { line: null, error: "Saisissez une description." };
+  const calc = normalizeLineCalc(prepared as unknown as Record<string, unknown>, 1);
+  if (!calc.ok) return { line: null, error: calc.error.replace("Ligne 1 : i", "I") };
+  if (calc.quantity !== null) {
+    prepared = calculateInvoiceLine({ ...prepared, ...calc.fields, quantity: calc.quantity });
+    quantityText = String(calc.quantity);
+  }
   if (quantityDraftError(quantityText)) return { line: null, error: "La quantité ne peut pas être négative." };
   if (!(Number(quantityText.replace(",", ".")) > 0)) return { line: null, error: "La quantité doit être supérieure à zéro." };
   if (isIndivisibleUnit(prepared, units) && !Number.isInteger(prepared.quantity)) return { line: null, error: "La quantité doit être entière pour l’unité U." };
@@ -67,6 +74,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
     prefillExampleLine ? createExampleInvoiceLine(taxRates, fullAccess ? "product" : "free") : emptyLine()
   ));
   const [quantityText, setQuantityTextState] = useState("1");
+  const [dims, setDims] = useState({ width: "", height: "", count: "1" });
 
   function report(nextDraft: InvoiceLineFormValue, nextQuantityText: string) {
     if (!onPendingLineChange) return;
@@ -112,6 +120,33 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
     setError(null);
   }
 
+  const calcMode: LineCalcMode = draft.calc_mode ?? "unit";
+  const dimensional = usesDimensions(calcMode);
+
+  function parseDim(value: string) {
+    const number = Number(value.replace(",", "."));
+    return value.trim() && Number.isFinite(number) ? number : null;
+  }
+
+  function changeCalcMode(mode: LineCalcMode) {
+    const unitLabel = LINE_CALC_LABELS[mode].unit;
+    const previousLabel = LINE_CALC_LABELS[calcMode].unit;
+    const unitName = mode === "unit" ? (draft.unit_name === previousLabel ? "" : draft.unit_name) : unitLabel;
+    const next = { ...draft, calc_mode: mode === "unit" ? null : mode, calc_width: null, calc_height: null, calc_count: null, unit_id: mode === "unit" ? draft.unit_id : "", unit_name: unitName };
+    setDims({ width: "", height: "", count: "1" });
+    update(next);
+    setError(null);
+  }
+
+  function changeDims(nextDims: typeof dims) {
+    setDims(nextDims);
+    const fields = { calc_mode: calcMode, calc_width: parseDim(nextDims.width), calc_height: calcMode === "area" ? parseDim(nextDims.height) : null, calc_count: parseDim(nextDims.count) };
+    const quantity = computeCalcQuantity(fields);
+    const text = quantity === null ? "" : String(quantity);
+    setQuantityTextState(text);
+    update({ ...draft, ...fields, quantity: quantity ?? 0 }, text);
+  }
+
   function addLine() {
     if (isPristineExampleLine(draft, quantityText)) {
       return setError("Indiquez un prix pour ajouter la ligne, ou remplacez la description d’exemple.");
@@ -121,6 +156,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
     onChange([...lines, prepared.line]);
     setDraftState(emptyLine());
     setQuantityTextState("1");
+    setDims({ width: "", height: "", count: "1" });
     onPendingLineChange?.({ line: null, error: null });
     setError(null);
   }
@@ -168,12 +204,32 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
             </Select>
           </label> : null}
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-medium text-[var(--muted)]">Prix HT</span>
+            <span className="font-medium text-[var(--muted)]">Calcul</span>
+            <Select value={calcMode} data-testid="line-calc-mode" onChange={(event) => changeCalcMode(event.target.value as LineCalcMode)}>
+              {LINE_CALC_MODES.map((mode) => <option key={mode} value={mode}>{LINE_CALC_LABELS[mode].label}</option>)}
+            </Select>
+          </label>
+          {dimensional ? <>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-[var(--muted)]">{calcMode === "area" ? "Largeur (m)" : "Longueur (m)"}</span>
+              <Input type="text" inputMode="decimal" data-testid="line-calc-width" value={dims.width} onChange={(event) => changeDims({ ...dims, width: event.target.value })} placeholder="Ex. : 2,50" />
+            </label>
+            {calcMode === "area" ? <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-[var(--muted)]">Hauteur (m)</span>
+              <Input type="text" inputMode="decimal" data-testid="line-calc-height" value={dims.height} onChange={(event) => changeDims({ ...dims, height: event.target.value })} placeholder="Ex. : 1,20" />
+            </label> : null}
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-[var(--muted)]">Nombre</span>
+              <Input type="text" inputMode="decimal" data-testid="line-calc-count" value={dims.count} onChange={(event) => changeDims({ ...dims, count: event.target.value })} />
+            </label>
+          </> : null}
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="font-medium text-[var(--muted)]">Prix HT{calcMode !== "unit" ? ` / ${LINE_CALC_LABELS[calcMode].unit}` : ""}</span>
             <Input type="number" min="0" step="0.01" value={draft.unit_price_ht === 0 ? "" : draft.unit_price_ht} onChange={(event) => update({ ...draft, unit_price_ht: toNumber(event.target.value) })} />
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-medium text-[var(--muted)]">Quantité</span>
-            <Input type="text" inputMode="decimal" value={quantityText} onChange={(event) => {
+            <span className="font-medium text-[var(--muted)]">{LINE_CALC_LABELS[calcMode].quantityLabel}</span>
+            <Input type="text" inputMode="decimal" data-testid="line-quantity" value={quantityText} readOnly={dimensional} aria-readonly={dimensional} className={dimensional ? "bg-[var(--surface-muted,#F3F6FB)] font-semibold" : undefined} onChange={(event) => {
               const raw = event.target.value;
               setQuantityText(raw);
               if (quantityDraftError(raw)) {
@@ -201,6 +257,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
             </Select>
           </label>
         </div>
+        {dimensional && describeLineCalc(draft) ? <p className="mt-3 text-xs text-[var(--muted)]" data-testid="line-calc-preview">Calcul : <span className="font-semibold text-[var(--foreground)]">{describeLineCalc(draft)}</span></p> : null}
         {error ? <p className="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button type="button" variant="secondary" onClick={addLine}>Ajouter la ligne</Button>
@@ -217,7 +274,7 @@ export function InvoiceLinesEditor({ lines, onChange, products, units, taxRates,
             <tr><td colSpan={fullAccess ? 12 : 8} className="border-t border-[var(--border)] px-4 py-8 text-center text-sm text-[var(--muted)]">Les lignes de la facture apparaîtront ici.</td></tr>
           ) : lines.map((line, index) => (
             <tr key={line.id}>
-              <Td>{index + 1}</Td>{fullAccess ? <><Td>{line.source_label || "-"}</Td><Td>{line.product_name || "Ligne libre"}</Td></> : null}<Td>{line.description}</Td><Td>{line.quantity}</Td>{fullAccess ? <Td>{line.unit_name || "-"}</Td> : null}
+              <Td>{index + 1}</Td>{fullAccess ? <><Td>{line.source_label || "-"}</Td><Td>{line.product_name || "Ligne libre"}</Td></> : null}<Td>{line.description}</Td><Td>{line.quantity}{describeLineCalc(line) ? <span className="block text-[11px] text-[var(--muted)]">{describeLineCalc(line)}</span> : null}</Td>{fullAccess ? <Td>{line.unit_name || "-"}</Td> : null}
               <Td><MoneyDisplay value={line.unit_price_ht} /></Td>{fullAccess ? <Td>{line.discount_rate > 0 ? `${line.discount_rate}%` : "-"}</Td> : null}<Td><MoneyDisplay value={line.subtotal_ht} /></Td><Td>{`${line.tax_rate}%`}</Td><Td><MoneyDisplay value={line.total_ttc} /></Td>
               <Td><Button type="button" variant="ghost" aria-label={`Supprimer la ligne ${index + 1}`} onClick={() => onChange(lines.filter((item) => item.id !== line.id))}>Supprimer</Button></Td>
             </tr>

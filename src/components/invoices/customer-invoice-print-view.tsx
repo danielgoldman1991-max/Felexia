@@ -1,4 +1,5 @@
 import { documentIdentityInfoLines, documentIdentityContact, documentPaymentMethodLabel, documentTaxRateLabel, documentTaxSummary, formatDocumentMoney, formatDocumentNumber, partyLegalLines } from "@/lib/print-format";
+import { describeLineCalc } from "@/lib/line-calculation";
 import { formatDate, formatNumber } from "@/lib/format";
 import { getPaymentTermLabel } from "@/lib/payment-terms";
 import { INVOICE_PAYMENT_STATUS_LABELS, INVOICE_STATUS_LABELS } from "@/lib/invoice-types";
@@ -91,6 +92,7 @@ export function CustomerInvoicePrintView({
             <td>
               <p className="strong">{line.description}</p>
               {line.product_name ? <p className="muted">{line.product_name}</p> : null}
+              {describeLineCalc(line) ? <p className="muted print-line-calc">{describeLineCalc(line)}</p> : null}
             </td>
             <td className="num">{formatNumber(line.quantity)}</td>
             {columns.unit ? <td>{line.unit_name ?? "-"}</td> : null}

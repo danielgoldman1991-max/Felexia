@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { describeLineCalc } from "@/lib/line-calculation";
 import { useActionState } from "react";
 import { AlertTriangle, Bell, BookOpenCheck, CheckCircle2, FileText, MessageCircle, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
@@ -142,7 +143,7 @@ export function CustomerInvoiceDetail({ companyName = null, invoice, lines, acco
           {lines.length === 0 ? <EmptyState title="Aucune ligne" description="Cette facture ne contient aucune ligne." /> : (
             <Table>
               <thead><tr><Th>#</Th><Th>Produit</Th><Th>Description</Th><Th>Quantité</Th><Th>Unite</Th><Th>Prix HT</Th>{discountPresent ? <Th>Remise</Th> : null}<Th>Total HT</Th><Th>TVA</Th><Th>Total TTC</Th></tr></thead>
-              <tbody>{lines.map((line, index) => <tr key={line.id}><Td>{index + 1}</Td><Td>{line.product_name || "Ligne libre"}</Td><Td>{line.description}</Td><Td>{line.quantity}</Td><Td>{line.unit_name ?? "-"}</Td><Td><MoneyDisplay value={line.unit_price_ht} /></Td>{discountPresent ? <Td>{line.discount_rate > 0 ? `${line.discount_rate}%` : "-"}</Td> : null}<Td><MoneyDisplay value={line.subtotal_ht} /></Td><Td>{line.tax_rate > 0 ? `${line.tax_rate}%` : "-"}</Td><Td><MoneyDisplay value={line.total_ttc} /></Td></tr>)}</tbody>
+              <tbody>{lines.map((line, index) => <tr key={line.id}><Td>{index + 1}</Td><Td>{line.product_name || "Ligne libre"}</Td><Td>{line.description}</Td><Td>{line.quantity}{describeLineCalc(line) ? <span className="block text-[11px] text-[var(--muted)]">{describeLineCalc(line)}</span> : null}</Td><Td>{line.unit_name ?? "-"}</Td><Td><MoneyDisplay value={line.unit_price_ht} /></Td>{discountPresent ? <Td>{line.discount_rate > 0 ? `${line.discount_rate}%` : "-"}</Td> : null}<Td><MoneyDisplay value={line.subtotal_ht} /></Td><Td>{line.tax_rate > 0 ? `${line.tax_rate}%` : "-"}</Td><Td><MoneyDisplay value={line.total_ttc} /></Td></tr>)}</tbody>
             </Table>
           )}
         </CardContent>

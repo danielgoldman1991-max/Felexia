@@ -10,6 +10,7 @@ import { applyStoredCustomerPrices } from "@/lib/sales/customer-terms";
 import { assertDirectOrderInvoiceAllowed, getDeliveryNotesInvoicePreparation, listBillableDeliveryNotesByCustomer, validateInvoiceSourceBillingLock } from "@/lib/invoices";
 import { logAudit, logAuditAfterResponse } from "@/lib/audit";
 import { isIndivisibleUnit } from "@/lib/sales-calculations";
+import { normalizeLineCalc } from "@/lib/line-calculation";
 import type { InvoiceActionResult, InvoiceLineFormValue } from "@/lib/invoice-types";
 import { dueDateFromTerms } from "@/lib/payment-terms";
 import { analyzeInvoiceNumber, invoiceNumberingErrorMessage } from "@/lib/invoice-numbering-model";
@@ -48,15 +49,18 @@ function normalizeInvoiceLines(rawLines: Record<string, unknown>[]) {
 
   const lines: InvoiceLineFormValue[] = [];
   for (const [index, raw] of rawLines.entries()) {
+    const calc = normalizeLineCalc(raw, index + 1);
+    if (!calc.ok) return { lines: [], error: calc.error };
     const line = calculateInvoiceLine({
       id: typeof raw.id === "string" && raw.id ? raw.id : `line-${index + 1}`,
       mode: raw.mode === "free" ? "free" : "product",
       product_id: typeof raw.product_id === "string" ? raw.product_id : "",
       product_name: typeof raw.product_name === "string" ? raw.product_name : "",
       description: typeof raw.description === "string" ? raw.description.trim() : "",
-      quantity: numberValue(raw.quantity),
+      // Surface et mètre linéaire : la quantité est recalculée ici à partir des dimensions.
+      quantity: calc.quantity ?? numberValue(raw.quantity),
       unit_id: typeof raw.unit_id === "string" ? raw.unit_id : "",
-      unit_name: typeof raw.unit_name === "string" ? raw.unit_name : "",
+      unit_name: typeof raw.unit_name === "string" && raw.unit_name ? raw.unit_name : calc.unitName ?? "",
       unit_price_ht: numberValue(raw.unit_price_ht),
       discount_rate: numberValue(raw.discount_rate),
       tax_rate_id: typeof raw.tax_rate_id === "string" ? raw.tax_rate_id : "",
@@ -67,6 +71,7 @@ function normalizeInvoiceLines(rawLines: Record<string, unknown>[]) {
       total_ttc: numberValue(raw.total_ttc),
       source_line_id: typeof raw.source_line_id === "string" ? raw.source_line_id : null,
       source_document_id: typeof raw.source_document_id === "string" ? raw.source_document_id : null,
+      ...calc.fields,
     });
 
     if (!line.description) return { lines: [], error: `La description de la ligne ${index + 1} est obligatoire.` };
@@ -142,6 +147,11 @@ function linePayload(invoiceId: string, organizationId: string, line: InvoiceLin
     discount_amount: line.discount_amount,
     tax_amount: line.tax_amount,
     total_ttc: line.total_ttc,
+    // Ignorés par la base tant que la migration 20261204140000 n’est pas appliquée.
+    calc_mode: line.calc_mode ?? null,
+    calc_width: line.calc_width ?? null,
+    calc_height: line.calc_height ?? null,
+    calc_count: line.calc_count ?? null,
   };
 }
 
