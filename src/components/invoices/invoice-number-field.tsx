@@ -30,9 +30,9 @@ export function InvoiceNumberField({ value, proposedNumber, invoiceDate, onChang
       </label>
       <p id={`${id}-help`} className="text-[var(--muted)]">
         C’est votre première facture : gardez le numéro proposé ou reprenez la suite de votre numérotation actuelle
-        (par exemple <span className="font-mono">F-2025-12-0148</span>). Vous pouvez modifier le préfixe, l’année, le mois et le compteur.
+        (par exemple <span className="whitespace-nowrap font-mono">F-2025-12-0148</span>). Vous pouvez modifier le préfixe, l’année, le mois et le compteur.
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input
           id={`${id}-number`}
           value={value}
@@ -43,10 +43,10 @@ export function InvoiceNumberField({ value, proposedNumber, invoiceDate, onChang
           inputMode="text"
           aria-invalid={message ? true : undefined}
           aria-describedby={`${id}-help ${id}-preview${message ? ` ${id}-error` : ""}`}
-          className="min-w-0 flex-1 font-mono sm:max-w-xs"
+          className="w-full min-w-0 font-mono text-base sm:max-w-xs"
         />
         {changed ? (
-          <Button type="button" variant="ghost" onClick={onReset}><RotateCcw className="h-4 w-4" /> Numéro proposé</Button>
+          <Button type="button" variant="ghost" className="self-start" onClick={onReset}><RotateCcw className="h-4 w-4" /> Numéro proposé</Button>
         ) : null}
       </div>
       {message ? (
