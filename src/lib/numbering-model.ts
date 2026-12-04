@@ -51,7 +51,7 @@ export function toNumberingCounter(value: unknown): NumberingCounter {
     key, label, prefix, revision,
     group: groups.has(rawGroup) ? rawGroup : "other",
     periodLabel: String(row.period_label ?? ""),
-    resetPeriod: row.reset_period === "yearly" ? "yearly" : "monthly",
+    resetPeriod: row.reset_period === "yearly" ? "yearly" : row.reset_period === "never" ? "never" : "monthly",
     nextNumber, minNextNumber, maxNextNumber: MAX_NUMBERING_VALUE,
     lastUsedNumber: typeof row.last_document_number === "string" ? row.last_document_number : null,
     lastUsedValue: row.max_used_number == null ? null : integer(row.max_used_number),
@@ -60,7 +60,7 @@ export function toNumberingCounter(value: unknown): NumberingCounter {
     numberWidth,
     editable: !exhausted,
     issue: exhausted ? "Ce compteur a atteint sa limite. Contactez l’équipe Felexia." : nextNumber > MAX_NUMBERING_VALUE ? "Le compteur actuel dépasse sa limite. Corrigez-le en choisissant un numéro dans la plage disponible." : null,
-    description: key.startsWith("journal:") ? "Compteur annuel du journal" : "Compteur indépendant pour chaque mois",
+    description: key.startsWith("journal:") ? "Compteur annuel du journal" : row.reset_period === "never" ? "Compteur continu, sans remise à 1" : row.reset_period === "yearly" ? "Compteur indépendant pour chaque année" : "Compteur indépendant pour chaque mois",
   };
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Bell, BookOpenCheck, CheckCircle2, FileText, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
+import { AlertTriangle, Bell, BookOpenCheck, CheckCircle2, FileText, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { PageHeader } from "@/components/erp/page-header";
@@ -19,6 +19,7 @@ import { hasDiscount } from "@/lib/sales-types";
 import type { CustomerInvoiceLineRecord, CustomerInvoiceRecord, InvoiceActionResult } from "@/lib/invoice-types";
 import type { DocumentFlowStep } from "@/lib/document-flow-types";
 import { formatDate } from "@/lib/format";
+import type { NumberingWarning } from "@/lib/invoice-numbering-model";
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return <div><p className="text-xs font-medium uppercase text-[var(--muted)]">{label}</p><div className="mt-1 text-sm">{value ?? "-"}</div></div>;
@@ -50,7 +51,7 @@ type AccountingEntryInfo = {
   lines: Array<Record<string, unknown>>;
 };
 
-export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false, missingLegalMentions = [] }: { missingLegalMentions?: string[]; invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
+export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documentFlow, fullAccess = false, canWrite = false, canPostAccounting = false, missingLegalMentions = [], numberingWarnings = [] }: { missingLegalMentions?: string[]; numberingWarnings?: NumberingWarning[]; invoice: CustomerInvoiceRecord; lines: CustomerInvoiceLineRecord[]; accountingEntry?: AccountingEntryInfo | null; documentFlow?: DocumentFlowStep[]; fullAccess?: boolean; canWrite?: boolean; canPostAccounting?: boolean }) {
   const discountPresent = hasDiscount(lines);
   return (
     <div className="space-y-6">
@@ -88,6 +89,14 @@ export function CustomerInvoiceDetail({ invoice, lines, accountingEntry, documen
             complétez les mentions de votre entreprise qui apparaîtront sur la facture ({missingLegalMentions.join(", ")}).
           </span>
           <Link href="/parametres/entreprise" className="font-semibold text-[var(--primary)] underline">Compléter mon entreprise</Link>
+        </div>
+      ) : null}
+      {canWrite && invoice.status === "draft" && numberingWarnings.length > 0 ? (
+        <div role="status" data-testid="numbering-warnings" className="space-y-2 rounded-[var(--radius-lg)] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" aria-hidden="true" /> À vérifier avant de valider (la validation reste possible)</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {numberingWarnings.map((warning) => <li key={warning.kind + warning.message}>{warning.message}</li>)}
+          </ul>
         </div>
       ) : null}
       {fullAccess ? <DocumentFlowMap steps={documentFlow ?? []} /> : null}
