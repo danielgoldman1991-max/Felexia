@@ -59,6 +59,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/migrer-excel-logiciel-gestion",
   "/blog/suivi-tresorerie-pme-maroc",
   "/blog/mouvements-stock-pme",
+  "/blog/nettoyer-base-clients-facture-electronique",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
