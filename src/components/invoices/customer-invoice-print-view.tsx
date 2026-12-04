@@ -16,17 +16,25 @@ import { PrintTerms } from "@/components/print/PrintTerms";
 import { PrintFooter } from "@/components/print/PrintFooter";
 import { PrintSummary } from "@/components/print/PrintSummary";
 import { PrintTaxSummary } from "@/components/print/PrintTaxSummary";
+import { PrintSignature } from "@/components/print/PrintSignature";
+import { PrintWatermark } from "@/components/print/PrintWatermark";
+import { PrintAmountInWords } from "@/components/print/PrintAmountInWords";
+import { DEFAULT_DOCUMENT_COLUMNS, documentStyleVars, toDocumentPresentation, type DocumentPresentation } from "@/lib/document-presentation";
+import { amountInWordsSentence } from "@/lib/invoice-share";
 
 export function CustomerInvoicePrintView({
   invoice,
   lines,
   identity,
+  presentation = toDocumentPresentation(null),
 }: {
   invoice: CustomerInvoiceRecord;
   lines: CustomerInvoiceLineRecord[];
   identity: OrganizationIdentity;
+  presentation?: DocumentPresentation;
 }) {
-  const discountPresent = hasDiscount(lines);
+  const columns = presentation.columns ?? DEFAULT_DOCUMENT_COLUMNS;
+  const discountPresent = hasDiscount(lines) && columns.discount;
   const clientLines = [
     invoice.customer_name,
     invoice.customer_address,
@@ -41,11 +49,13 @@ export function CustomerInvoicePrintView({
   const companyInfoLines = documentIdentityInfoLines(identity);
 
   const companyContact = documentIdentityContact(identity);
-  const paymentTerms = invoice.custom_payment_terms || getPaymentTermLabel(invoice.payment_terms) || (invoice.payment_terms_days ? `${invoice.payment_terms_days} jours` : null);
+  const paymentTerms = invoice.custom_payment_terms || getPaymentTermLabel(invoice.payment_terms) || (invoice.payment_terms_days ? `${invoice.payment_terms_days} jours` : null) || presentation.paymentTerms;
+  const amountWords = presentation.showAmountInWords ? amountInWordsSentence(invoice.total_ttc, currency) : null;
   const paymentMethod = invoice.custom_payment_method || documentPaymentMethodLabel(invoice.payment_method);
 
   return (
-    <PrintPage>
+    <PrintPage style={documentStyleVars(presentation)} className={presentation.customized ? "print-page-themed" : "print-page-standard"}>
+      <PrintWatermark mode={presentation.watermarkMode} text={presentation.watermarkText} logoUrl={identity.logoUrl} fallback={identity.name} />
       <PrintHeader>
         <PrintOrganizationIdentity identity={identity} infoLines={companyInfoLines} contact={companyContact} />
         <PrintDocumentTitle title="FACTURE" documentNumber={invoice.invoice_number}>
@@ -61,34 +71,34 @@ export function CustomerInvoicePrintView({
       <PrintLineTable currency={currency}
         head={
           <>
-            <th>#</th>
+            {columns.index ? <th>#</th> : null}
             <th>Désignation</th>
             <th className="right">Quantité</th>
-            <th>Unité</th>
-            <th className="right">Prix HT</th>
+            {columns.unit ? <th>Unité</th> : null}
+            {columns.unit_price ? <th className="right">Prix HT</th> : null}
             {discountPresent ? <th className="right">Remise</th> : null}
-            <th className="right">TVA</th>
-            <th className="right">Total HT</th>
-            <th className="right">Total TTC</th>
+            {columns.tax_rate ? <th className="right">TVA</th> : null}
+            {columns.total_ht ? <th className="right">Total HT</th> : null}
+            {columns.total_ttc ? <th className="right">Total TTC</th> : null}
           </>
         }
       >
         {lines.map((line, index) => (
           <tr key={line.id}>
-            <td>{index + 1}</td>
+            {columns.index ? <td>{index + 1}</td> : null}
             <td>
               <p className="strong">{line.description}</p>
               {line.product_name ? <p className="muted">{line.product_name}</p> : null}
             </td>
             <td className="num">{formatNumber(line.quantity)}</td>
-            <td>{line.unit_name ?? "-"}</td>
-            <td className="num">{formatDocumentNumber(line.unit_price_ht)}</td>
+            {columns.unit ? <td>{line.unit_name ?? "-"}</td> : null}
+            {columns.unit_price ? <td className="num">{formatDocumentNumber(line.unit_price_ht)}</td> : null}
             {discountPresent ? <td className="num">{line.discount_rate > 0 ? `${line.discount_rate}%` : "-"}</td> : null}
-            <td className="num">
+            {columns.tax_rate ? <td className="num">
               {documentTaxRateLabel(line)}
-            </td>
-            <td className="num">{formatDocumentNumber(line.subtotal_ht)}</td>
-            <td className="num strong">{formatDocumentNumber(line.total_ttc)}</td>
+            </td> : null}
+            {columns.total_ht ? <td className="num">{formatDocumentNumber(line.subtotal_ht)}</td> : null}
+            {columns.total_ttc ? <td className="num strong">{formatDocumentNumber(line.total_ttc)}</td> : null}
           </tr>
         ))}
       </PrintLineTable>
@@ -97,6 +107,7 @@ export function CustomerInvoicePrintView({
         <PrintTaxSummary rows={documentTaxSummary(lines, currency)} />
         {paymentTerms || paymentMethod ? <PrintTerms title="Conditions de règlement">{[paymentTerms, paymentMethod].filter(Boolean).join(" · ")}</PrintTerms> : null}
         {invoice.notes ? <PrintTerms title="Notes">{invoice.notes}</PrintTerms> : null}
+        {presentation.legalMentions ? <PrintTerms title="Mentions">{presentation.legalMentions}</PrintTerms> : null}
       </>}>
       <PrintTotals
         rows={[
@@ -114,7 +125,10 @@ export function CustomerInvoicePrintView({
       />
       </PrintSummary>
 
-      <PrintFooter footerText={identity.footerText || "Merci pour votre confiance."} name={identity.name} contact={companyContact} />
+      {amountWords ? <PrintAmountInWords sentence={amountWords} /> : null}
+      {presentation.showStampSignature ? <PrintSignature label={presentation.stampSignatureLabel} /> : null}
+
+      <PrintFooter footerText={presentation.footerNote || identity.footerText || "Merci pour votre confiance."} name={identity.name} contact={companyContact} />
     </PrintPage>
   );
 }
