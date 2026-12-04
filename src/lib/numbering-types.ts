@@ -7,7 +7,7 @@ export type NumberingCounter = {
   description?: string;
   prefix: string;
   periodLabel: string;
-  resetPeriod: "monthly" | "yearly";
+  resetPeriod: "monthly" | "yearly" | "never";
   nextNumber: number;
   minNextNumber: number;
   maxNextNumber: number;
