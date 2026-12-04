@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Truck,
   WalletCards,
+  HandCoins,
   FileText,
   BellRing,
   ShieldAlert,
@@ -138,6 +139,7 @@ export const sections: SidebarSection[] = [
       { label: "Facturation électronique", href: "/facturation/electronique", icon: FileText },
       { label: "Avoirs", href: "/facturation/avoirs", icon: RotateCcw },
       { label: "Paiements reçus", href: "/facturation/paiements", icon: WalletCards },
+      { label: "Suivi des encaissements", href: "/facturation/encaissements", icon: HandCoins },
       { label: "Impayés", href: "/facturation/factures?paymentStatus=unpaid", icon: ShieldAlert },
       { label: "Relances", href: "/facturation/relances", icon: BellRing },
       { label: "Recouvrement", href: "/facturation/relances/file", icon: BellRing },
@@ -285,6 +287,7 @@ export const lightSections: SidebarSection[] = [
     items: [
       { label: "Mes factures", href: "/facturation/factures", icon: Receipt },
       { label: "Règlements reçus", href: "/facturation/paiements", icon: WalletCards },
+      { label: "Suivi des encaissements", href: "/facturation/encaissements", icon: HandCoins },
       { label: "Avoirs clients", href: "/facturation/avoirs", icon: RotateCcw },
       { label: "Facturation électronique", href: "/facturation/electronique", icon: FileText },
     ],
