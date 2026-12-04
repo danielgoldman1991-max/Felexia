@@ -89,7 +89,7 @@ equal(full.some((section) => section.key === "shop"), false, "Felexia Shop stays
 const shopMenuOptions = { fullAccess: true, operator: false, showWelcomeGuide: true, enabledModules: allModules, shopEnabled: true };
 equal(getVisibleNavigationSections(shopMenuOptions), publishedVisibility(shopMenuOptions), "Allowlisted shop menu matches the published registry");
 equal(getVisibleNavigationSections(shopMenuOptions).map((section) => section.key), ["dashboard", "welcome", "shop", "achats", "ventes", "articles", "facturation", "stock", "tresorerie", "rh", "comptabilite", "documents", "settings"], "Allowlisted companies keep Felexia Shop");
-equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/paiements", "/facturation/avoirs", "/facturation/electronique"], "ESSENTIEL sales destinations remain available");
+equal(light.find((section) => section.key === "ventes")?.items?.map((item) => item.href), ["/facturation/factures", "/facturation/paiements", "/facturation/encaissements", "/facturation/avoirs", "/facturation/electronique"], "ESSENTIEL sales destinations remain available");
 equal(light.find((section) => section.key === "clients")?.items?.map((item) => item.href), ["/tiers/clients", "/tiers/import"], "ESSENTIEL client destinations remain available");
 equal(light.find((section) => section.key === "journaux")?.items?.map((item) => item.label), ["Journaux", "Écritures", "Déclaration TVA"], "ESSENTIEL accounting screens sit under « Pour mon comptable »");
 equal(operator.find((section) => section.key === "comptabilite")?.items?.map((item) => item.href), ["/comptabilite/ecritures", "/comptabilite/journaux"], "Operator accounting destinations stay limited");
