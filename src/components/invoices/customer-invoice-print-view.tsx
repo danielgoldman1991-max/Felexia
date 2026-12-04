@@ -16,6 +16,7 @@ import { PrintTerms } from "@/components/print/PrintTerms";
 import { PrintFooter } from "@/components/print/PrintFooter";
 import { PrintSummary } from "@/components/print/PrintSummary";
 import { PrintTaxSummary } from "@/components/print/PrintTaxSummary";
+import { describeLineCalc } from "@/lib/line-calculation";
 
 export function CustomerInvoicePrintView({
   invoice,
@@ -79,6 +80,7 @@ export function CustomerInvoicePrintView({
             <td>
               <p className="strong">{line.description}</p>
               {line.product_name ? <p className="muted">{line.product_name}</p> : null}
+              {describeLineCalc(line) ? <p className="muted print-line-calc">{describeLineCalc(line)}</p> : null}
             </td>
             <td className="num">{formatNumber(line.quantity)}</td>
             <td>{line.unit_name ?? "-"}</td>
