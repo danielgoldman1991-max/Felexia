@@ -50,6 +50,7 @@ import { Check, ChefHat, Minus, Plus, ScanBarcode, Search, Star, Trash2, Users, 
 import { ProductTileMedia, SessionLine, ShopToast } from "@/components/shop/shop-screens";
 import "@/styles/shop-till.css";
 import { BarcodeScanner } from "@/components/shop/barcode-scanner";
+import { useShopStaffSession } from "@/components/shop/staff-session";
 
 type CartLine = ShopLineDraft;
 const NO_FAVORITES: string[] = [];
@@ -132,7 +133,7 @@ export function SaleDesk({
   const [receiptHref, setReceiptHref] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState("");
-  const [cashier, setCashier] = useState<{ name: string; role: "cashier" | "server" | "manager" } | null>(null);
+  const { session: cashier, setSession } = useShopStaffSession();
   const [cashierPin, setCashierPin] = useState("");
   const [managerPin, setManagerPin] = useState("");
   const [managerDraft, setManagerDraft] = useState("");
@@ -282,7 +283,7 @@ export function SaleDesk({
 
   useEffect(() => {
     if (preview) return;
-    const lockTill = () => { setLocked(true); setCashier(null); setCashierPin(""); };
+    const lockTill = () => { setLocked(true); setSession(null); setCashierPin(""); };
     let timer = window.setTimeout(lockTill, 180000);
     const bump = () => {
       window.clearTimeout(timer);
@@ -293,7 +294,7 @@ export function SaleDesk({
       window.clearTimeout(timer);
       window.removeEventListener("pointerdown", bump);
     };
-  }, [preview]);
+  }, [preview, setSession]);
 
   function priceOf(product: DeskProduct) {
     if (level === "wholesale" && product.wholesaleCentimes) return product.wholesaleCentimes;
@@ -587,13 +588,13 @@ export function SaleDesk({
         </div>
         {searchOpen ? <input id="shop-sale-search" name="search" autoComplete="off" ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCode(query); } }} placeholder={t(locale, "sale.search")} aria-label={t(locale, "sale.search")} className="h-12 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] px-3 text-base" /> : null}
         {scanOpen && till.barcode ? <BarcodeScanner locale={locale} autoStart={!preview} onScan={addCode} /> : null}
-        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { const key = result.error ?? ""; const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : ""; setMessage(key.startsWith("lock.") ? `${t(locale, key.split(":")[0] as "lock.invalid")}${lockedMinutes ? ` ${lockedMinutes} min` : ""}` : key); return; } setCashier({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); setMessage(null); }}>
+        {locked ? <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => { event.preventDefault(); const result = await verifyShopPin(pin); if (!result.ok || !result.name || !result.role) { const key = result.error ?? ""; const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : ""; setMessage(key.startsWith("lock.") ? `${t(locale, key.split(":")[0] as "lock.invalid")}${lockedMinutes ? ` ${lockedMinutes} min` : ""}` : key); return; } setSession({ name: result.name, role: result.role }); setCashierPin(pin); setLocked(false); setPin(""); setMessage(null); }}>
           <p className="font-semibold">{message || t(locale, "lock.title")}</p>
           <input id="shop-sale-pin" name="pin" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(event.target.value)} placeholder={t(locale, "lock.pin")} aria-label={t(locale, "lock.pin")} className="h-12 w-full rounded border border-[var(--border)] px-3 text-lg" />
           <button type="submit" className="min-h-12 rounded bg-[#2454d8] px-4 text-sm font-semibold text-white">{t(locale, "lock.open")}</button>
         </form> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setCashier(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button>
+          <button type="button" className="min-h-12 rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-semibold" onClick={() => { setLocked(true); setSession(null); setCashierPin(""); }}>{t(locale, "lock.button")}</button>
           {till.wholesale ? (["detail", "semi", "wholesale"] as const).map((item) => <button key={item} type="button" className={`min-h-12 rounded-full px-4 text-sm font-semibold ${level === item ? "bg-[#2454d8] text-white" : "border border-[var(--border)]"}`} onClick={() => setLevel(item)}>{item === "detail" ? t(locale, "sale.level") : item === "semi" ? t(locale, "product.semi") : t(locale, "product.wholesale")}</button>) : null}
           {cashier ? <p className="text-sm">{t(locale, "doc.seller")} {cashier.name}</p> : null}
           <p className="text-sm"><span className="font-semibold">{seller.name}</span>{settingsHref ? <> · <Link className="inline-flex min-h-12 items-center font-semibold text-[#2454d8]" href={shopSurfaceHref(paths.home.startsWith("/shop"), settingsHref)}>{t(locale, "sale.company")}</Link></> : null}</p>

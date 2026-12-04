@@ -18,6 +18,13 @@ export function isShopCashierRole(role: string | null | undefined): boolean {
   return ["cashier", "caissier", "caissiere", "caissière"].includes(role?.trim().toLowerCase() ?? "");
 }
 
+/** A cashier or server at the till needs a manager code. No staff session means the signed-in owner. */
+export function staffSessionNeedsManagerPin(role: string | null | undefined): boolean {
+  const value = role?.trim().toLowerCase() ?? "";
+  if (!value || value === "manager") return false;
+  return true;
+}
+
 export function isShopSellerRole(role: string | null | undefined): boolean {
   if (isShopOwnerRole(role) || isShopCashierRole(role)) return true;
   return ["operator", "operateur", "opérateur", "manager", "responsable", "sales", "commercial"].includes(role?.trim().toLowerCase() ?? "");
