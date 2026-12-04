@@ -19,6 +19,7 @@ import {
   toInvoiceNumberingContext,
   validateTemplate,
 } from "../src/lib/invoice-numbering-model";
+import { numberingErrorMessage } from "../src/lib/numbering-model";
 
 const read = (path: string) => readFileSync(path, "utf8");
 let checks = 0;
@@ -157,6 +158,19 @@ for (const fragment of ["drop trigger if exists customer_invoices_number_guard",
 ok(!/numbering_descriptor_standard\(p_organization_id/.test(rollback), "rollback restores the original descriptor body");
 ok(read("package.json").includes("tsx scripts/verify-invoice-numbering.ts"), "this script runs in an npm test chain (test:light-launch, CI essential)");
 
+// 9. Business conflicts answer HTTP 409 (PT409), never a serialization failure that PostgREST retries without end.
+const conflictMigration = read("supabase/migrations/20261204103000_conflict_http_status.sql");
+const conflictRollback = read("supabase/rollbacks/20261204103000_conflict_http_status_rollback.sql");
+ok(!/\bdrop\s+(table|column|schema)\b|\btruncate\b|\bdelete\s+from\b|\bupdate\s+public\./i.test(conflictMigration), "conflict migration is additive (functions only, no data change)");
+ok(conflictMigration.includes("errcode=''PT409''") && conflictMigration.includes("'{\"NUMBERING_CONFLICT\":1}'") && conflictMigration.includes("CONFLICT409_POSTCHECK_FAILED"), "conflict migration targets NUMBERING_CONFLICT and checks the result");
+ok(!/raise exception[^;]*errcode\s*=\s*'40001'/i.test(read("supabase/migrations/20261204090000_customer_invoice_numbering.sql").replace(/raise exception 'NUMBERING_CONFLICT' using errcode='40001'/g, "")), "no other 40001 in the numbering migration");
+ok((conflictRollback.match(/CREATE OR REPLACE FUNCTION/g) ?? []).length === 8 && /40001/.test(conflictRollback), "conflict rollback restores the 8 previous definitions");
+const staleMessage = invoiceNumberingErrorMessage({ code: "PT409", message: "NUMBERING_CONFLICT" });
+ok(/Actualisez puis réessayez/.test(staleMessage), "the interface shows « Actualisez puis réessayez » for a PT409 numbering conflict");
+ok(/Actualisez la page puis réessayez/.test(numberingErrorMessage({ code: "PT409", message: "NUMBERING_CONFLICT" })), "the counters page keeps its refresh message for PT409");
+ok(!banned.test(staleMessage), "conflict message: no forbidden wording");
+ok(read("src/components/ui/card.tsx").includes('"data-testid"') && files.settings.includes('data-testid="invoice-numbering-format"'), "the settings card exposes its data-testid");
+
 // 8. Database rules on disposable PostgreSQL (PGlite): the real migrations, then this one.
 const pgliteVersion = "@electric-sql/pglite@0.5.14";
 const hasPglite = (root: string) => existsSync(join(root, "node_modules/@electric-sql/pglite/package.json"));
@@ -172,6 +186,6 @@ if (!pgliteRoot) {
 }
 const database = spawnSync(process.execPath, ["training/invoice-numbering/20261204/verify-database.mjs", `--pglite-root=${pgliteRoot}`], { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
 process.stdout.write(database.stdout ?? "");
-ok(database.status === 0 && /Invoice numbering database checks passed/.test(database.stdout ?? ""), "database checks pass (duplicates, below-validated, frozen number, audit, settings, other series, rollback)");
+ok(database.status === 0 && /Invoice numbering database checks passed/.test(database.stdout ?? ""), "database checks pass (duplicates, below-validated, frozen number, audit, settings, other series, PT409 conflicts, rollbacks)");
 
 console.log(`Invoice numbering checks passed (${checks}).`);

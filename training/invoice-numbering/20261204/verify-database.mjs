@@ -11,6 +11,7 @@ if (!process.argv.some((arg) => arg.startsWith("--pglite-root=") || arg.startsWi
   throw new Error("Use an explicit temporary PGlite package folder or a local numbering_qa_ database.");
 }
 const MIGRATION = "20261204090000_customer_invoice_numbering.sql";
+const CONFLICT_MIGRATION = "20261204103000_conflict_http_status.sql";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const baseline = await readFile(join(root, "scripts/verify-numbering-counters.mjs"), "utf8");
 const marker = "\ntry {\n  await bootstrap();";
@@ -88,6 +89,9 @@ try {
   await apply("134_posted_entry_lettering.sql");
   await apply("145_org_backup_restore.sql");
   await apply("147_org_backup_restore_fix.sql");
+  await db.exec("do $$ begin if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if; end $$");
+  await apply("102_electronic_invoicing_maroc.sql");
+  await apply("103_electronic_invoicing_operations.sql");
 
   phase = "seed";
   await db.exec("reset role");
@@ -250,6 +254,45 @@ try {
   state = await info(orgs.custom);
   await rejected(() => settings(orgs.custom, "F-{AAAA}-{MM}-{N}", 4, "monthly", 1, state.snapshot.revision), /NUMBERING_BELOW_USED_NUMBER/, "settings refuse a next number already used");
   await rejected(() => settings(orgs.custom, "F-{AAAA}-{MM}-{N}", 4, "monthly", 50, "stale"), /NUMBERING_CONFLICT/, "settings refuse a stale revision");
+  // Business conflicts answer HTTP 409 (PT409) instead of a serialization failure that PostgREST retries without end.
+  const errorCode = async (run) => {
+    await db.exec("savepoint probe_code");
+    try { await run(); return null; } catch (error) { return error.code ?? null; } finally { await db.exec("rollback to savepoint probe_code; release savepoint probe_code"); }
+  };
+  const staleSettings = () => settings(orgs.custom, "F-{AAAA}-{MM}-{N}", 4, "monthly", 50, "stale");
+  const staleCounter = () => one("select public.correct_numbering_counter($1::uuid,'customer_invoice',$2::date,50,'stale','Reprise QA fictive') as value", [orgs.custom, today]);
+  const conflictFns = ["public.set_customer_invoice_numbering(uuid,text,integer,text,integer,text,text)", "public.correct_numbering_counter(uuid,text,date,integer,text,text)",
+    "public.einvoice_update_settings(uuid,boolean,text,jsonb,integer)", "public.einvoice_transition(uuid,integer,text)", "public.einvoice_enqueue_simulation(uuid,integer,text,uuid)",
+    "public.einvoice_finish_job(uuid,uuid,text,jsonb,text)", "public.einvoice_save_preparation(uuid,text,uuid,text,jsonb,text,jsonb,jsonb,text,integer,uuid)", "public.einvoice_issue_and_archive(uuid,integer)"];
+  const fingerprint = async () => (await db.query("select p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig, p.proacl::text as acl, p.proowner::regrole::text as owner, p.prosrc from pg_proc p where p.oid::regprocedure::text = any($1::text[]) order by 1", [conflictFns.map((sig) => sig.replace("public.", ""))])).rows;
+  const openConflicts = async () => Number((await one("select count(*) as n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prokind='f' and position('40001' in p.prosrc)>0")).n);
+  equal(await errorCode(staleSettings), "40001", "before the conflict migration a stale revision is a serialization failure (the bug)");
+  const withLegacyCode = await fingerprint();
+  equal(withLegacyCode.length, 8, "the 8 conflict functions exist (numbering and e-invoicing)");
+  equal(await openConflicts() > 0, true, "40001 is still raised by business conflicts before the migration");
+  await db.exec("reset role");
+  await apply(CONFLICT_MIGRATION);
+  const patchedFns = await fingerprint();
+  equal(await openConflicts(), 0, "no function raises SQLSTATE 40001 any more");
+  equal(patchedFns.map(({ prosrc, ...meta }) => meta), withLegacyCode.map(({ prosrc, ...meta }) => meta), "owner, ACL, security mode and search_path are unchanged");
+  equal(patchedFns.every((row, index) => row.prosrc === withLegacyCode[index].prosrc.replaceAll("errcode='40001'", "errcode='PT409'")), true, "only the SQLSTATE of the conflicts changed; messages and logic are identical");
+  await apply(CONFLICT_MIGRATION);
+  equal((await fingerprint()).map((row) => row.prosrc), patchedFns.map((row) => row.prosrc), "the conflict migration can be applied twice");
+  await as(users.admin);
+  equal(await errorCode(staleSettings), "PT409", "a stale numbering revision (settings) answers PT409");
+  equal(await errorCode(staleCounter), "PT409", "a stale numbering revision (counter correction) answers PT409");
+  await rejected(staleSettings, /NUMBERING_CONFLICT/, "the message stays NUMBERING_CONFLICT for the interface");
+  await rejected(staleCounter, /NUMBERING_CONFLICT/, "the counter message stays NUMBERING_CONFLICT");
+  await db.exec("reset role");
+  const conflictRollback = await readFile(join(root, "supabase/rollbacks/20261204103000_conflict_http_status_rollback.sql"), "utf8");
+  await db.exec(conflictRollback.replace(/^\s*begin;\s*$/gim, "").replace(/^\s*commit;\s*$/gim, ""));
+  const rolledBack = await fingerprint();
+  const lf = (rows) => rows.map((row) => row.prosrc.replaceAll("\r\n", "\n"));
+  equal(lf(rolledBack), lf(withLegacyCode), "the conflict rollback restores the previous definitions (line endings aside)");
+  equal(rolledBack.map(({ prosrc, ...meta }) => meta), withLegacyCode.map(({ prosrc, ...meta }) => meta), "the conflict rollback keeps owner and ACL");
+  await apply(CONFLICT_MIGRATION);
+  equal(await openConflicts(), 0, "the conflict migration applies again after its rollback");
+  await as(users.admin);
   await rejected(() => settings(orgs.custom, "F-{AAAA}-{MM}-{N}", 4, "monthly", 50, state.snapshot.revision, "x"), /NUMBERING_REASON_REQUIRED/, "settings require a reason");
   await rejected(() => settings(orgs.custom, "F-{MM}-{N}", 4, "yearly", 50, state.snapshot.revision), /NUMBERING_INVALID_FORMAT/, "a yearly series needs a year in the format");
   const moved = await settings(orgs.custom, "F-{AAAA}-{MM}-{N}", 4, "monthly", 50, state.snapshot.revision);
