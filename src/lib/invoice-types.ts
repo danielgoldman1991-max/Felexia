@@ -1,3 +1,4 @@
+import type { LineCalcFields } from "@/lib/line-calculation";
 export type CustomerInvoiceStatus = "draft" | "validated" | "sent" | "partially_paid" | "paid" | "overdue" | "cancelled";
 export type CustomerInvoicePaymentStatus = "unpaid" | "partial" | "paid";
 export type CustomerInvoiceSourceType = "manual" | "order" | "delivery_note" | "grouped_delivery_notes";
@@ -55,7 +56,7 @@ export type CustomerInvoiceRecord = {
   accounting_status?: CustomerInvoiceAccountingStatus;
 };
 
-export type CustomerInvoiceLineRecord = {
+export type CustomerInvoiceLineRecord = LineCalcFields & {
   id: string;
   organization_id: string;
   invoice_id: string;
@@ -85,7 +86,7 @@ export type CustomerInvoiceDetail = {
   lines: CustomerInvoiceLineRecord[];
 };
 
-export type InvoiceLineFormValue = {
+export type InvoiceLineFormValue = LineCalcFields & {
   id: string;
   mode: "free" | "product";
   product_id: string;
