@@ -36,7 +36,7 @@ export default async function CustomerInvoiceDetailPage({ params }: { params: Pr
 
   return (
     <ModulePage>
-      <CustomerInvoiceDetail missingLegalMentions={missingLegalMentions} numberingWarnings={numberingWarnings} fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
+      <CustomerInvoiceDetail companyName={workspace?.organization.name ?? null} missingLegalMentions={missingLegalMentions} numberingWarnings={numberingWarnings} fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
     </ModulePage>
   );
 }

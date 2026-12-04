@@ -18,6 +18,8 @@ import { requireActiveWorkspace } from "@/lib/auth";
 import { hasFullErpAccess } from "@/lib/launch-access";
 import { isAdminRole } from "@/lib/auth/roles";
 import { getInvoiceNumberingContext } from "@/lib/invoice-numbering";
+import { applyDefaultTaxRate } from "@/lib/document-presentation";
+import { getDocumentPresentation } from "@/lib/document-presentation-server";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +105,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
     );
   }
 
-  const [customers, products, units, taxRates, sourcePreparation, hasNoInvoices] = await Promise.all([
+  const [customers, products, units, rawTaxRates, sourcePreparation, hasNoInvoices, presentation] = await Promise.all([
     listInvoiceCustomers(),
     listInvoiceProducts(),
     listInvoiceUnits(),
@@ -112,7 +114,9 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
         ? getDeliveryNotesInvoicePreparation(initialCustomerId, [initialDeliveryNoteId])
         : Promise.resolve(null),
     organizationHasNoCustomerInvoices(),
+    getDocumentPresentation(workspace.organization.id),
   ]);
+  const taxRates = applyDefaultTaxRate(rawTaxRates, presentation.defaultTaxRate);
 
   const orderSourceDocument = isOrderPreparation(sourcePreparation) ? sourcePreparation.document : null;
   const initialLines = sourcePreparation?.lines ?? [];

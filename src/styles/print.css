@@ -193,3 +193,20 @@
 
 .print-totals-settlement { background: #fafbfd; font-size: 10px; }
 .print-totals-grand + .print-totals-settlement { border-top: 0; }
+
+/* Personnalisation PDF (Paramètres › Documents). Sans réglage, les valeurs par défaut gardent l’apparence Felexia. */
+.print-page-themed { position: relative; }
+.print-page-themed .print-page-body { position: relative; z-index: 1; }
+.print-page-themed .print-title-main { color: var(--doc-accent, #14213d); }
+.print-page-themed .print-title-number { border-color: color-mix(in srgb, var(--doc-accent, #2454d8) 25%, #fff); background: color-mix(in srgb, var(--doc-accent, #2454d8) 7%, #fff); color: var(--doc-accent, #2454d8); }
+.print-page-themed .print-header { border-bottom-color: var(--doc-accent, #14213d); }
+.print-page-themed .print-party { border-left-color: var(--doc-accent, #2454d8); }
+.print-page-themed .print-table th { border-color: var(--doc-table-head-bg, #c6d2e3); background: var(--doc-table-head-bg, #f0f4fa); color: var(--doc-table-head-ink, #14213d); }
+.print-page-themed .print-line-table th:first-child { color: var(--doc-table-head-ink, #64748b); }
+.print-watermark { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; opacity: var(--doc-watermark-opacity, .08); }
+.print-watermark-text span { transform: rotate(-30deg); color: var(--doc-accent, #2454d8); font-size: 72px; font-weight: 800; letter-spacing: .08em; white-space: nowrap; text-transform: uppercase; }
+.print-watermark-logo img { width: 60%; max-height: 50%; object-fit: contain; }
+.print-amount-words { margin-top: 18px; padding: 8px 12px; border-left: 3px solid var(--doc-accent, #2454d8); background: #f8fafc; color: #14213d; font-size: 10.5px; font-style: italic; line-height: 1.55; break-inside: avoid; }
+@media print { .print-watermark, .print-page-themed .print-table th, .print-amount-words { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.print-page-standard { position: relative; }
+.print-page-standard .print-page-body { position: relative; z-index: 1; }
