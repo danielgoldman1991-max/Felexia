@@ -1,6 +1,5 @@
 // Partage d’une facture par WhatsApp : construit seulement un lien wa.me.
 // Rien n’est envoyé par Felexia : WhatsApp s’ouvre chez l’utilisateur, qui relit puis envoie lui-même.
-import { amountInWords } from "@shop/core";
 
 /** Numéro au format international sans « + » (Maroc par défaut), ou null s’il est inutilisable. */
 export function normalizeWhatsAppPhone(phone: string | null | undefined): string | null {
@@ -57,12 +56,4 @@ export function buildInvoiceWhatsAppMessage(input: InvoiceShareInput): string {
 export function invoiceWhatsAppHref(phone: string | null | undefined, message: string): string {
   const digits = normalizeWhatsAppPhone(phone);
   return `https://wa.me/${digits ?? ""}?text=${encodeURIComponent(message)}`;
-}
-
-/** « Arrêtée la présente facture à la somme de : … » (dirhams uniquement). */
-export function amountInWordsSentence(total: number, currency: string | null | undefined, documentLabel = "facture"): string | null {
-  if ((currency || "MAD").toUpperCase() !== "MAD" || !Number.isFinite(total)) return null;
-  const words = amountInWords(Math.round(total * 100), "fr");
-  const capitalized = words.charAt(0).toUpperCase() + words.slice(1);
-  return `Arrêtée la présente ${documentLabel} à la somme de : ${capitalized} toutes taxes comprises.`;
 }

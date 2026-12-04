@@ -4,6 +4,7 @@ import { CustomerInvoicePrintView } from "@/components/invoices/customer-invoice
 import { getCustomerInvoiceDetail } from "@/lib/invoices";
 import { getOrganizationDocumentIdentity } from "@/lib/company-identity";
 import { getDocumentPresentation } from "@/lib/document-presentation-server";
+import { amountInWordsSentence } from "@/lib/amount-in-words";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { redirectIssuedEinvoicePrint } from "@/lib/e-invoicing/print-archive";
 
@@ -25,7 +26,7 @@ export default async function CustomerInvoicePrintPage({ params }: { params: Pro
   return (
     <div className="print-preview">
       <PrintActions backHref={`/facturation/factures/${invoice.id}`} backLabel="Retour facture" />
-      <CustomerInvoicePrintView invoice={invoice} lines={lines} identity={identity} presentation={presentation} />
+      <CustomerInvoicePrintView invoice={invoice} lines={lines} identity={identity} presentation={presentation} amountInWords={amountInWordsSentence(invoice.total_ttc, invoice.currency ?? identity.currency)} />
     </div>
   );
 }

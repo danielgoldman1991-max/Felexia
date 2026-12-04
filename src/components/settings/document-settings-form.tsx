@@ -7,7 +7,7 @@ import { updateDocumentSettingsAction, type DocState } from "@/lib/actions/docum
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { amountInWordsSentence } from "@/lib/invoice-share";
+import { amountInWordsSentence } from "@/lib/amount-in-words";
 import {
   DOCUMENT_COLUMNS,
   DOCUMENT_THEMES,

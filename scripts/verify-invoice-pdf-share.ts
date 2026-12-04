@@ -4,7 +4,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { amountInWordsSentence, buildInvoiceWhatsAppMessage, invoiceWhatsAppHref, normalizeWhatsAppPhone } from "../src/lib/invoice-share";
+import { amountInWordsSentence } from "../src/lib/amount-in-words";
+import { buildInvoiceWhatsAppMessage, invoiceWhatsAppHref, normalizeWhatsAppPhone } from "../src/lib/invoice-share";
 import { applyDefaultTaxRate, clampOpacity, normalizeColumns, toDocumentPresentation } from "../src/lib/document-presentation";
 import { CustomerInvoicePrintView } from "../src/components/invoices/customer-invoice-print-view";
 import type { CustomerInvoiceLineRecord, CustomerInvoiceRecord } from "../src/lib/invoice-types";
@@ -59,14 +60,16 @@ const rates = applyDefaultTaxRate([{ id: "a", rate: 20, is_default: true }, { id
 assert(rates.find((r) => r.is_default)?.id === "b" && rates.filter((r) => r.is_default).length === 1, "le taux par défaut devient le taux proposé");
 assert(applyDefaultTaxRate([{ id: "a", rate: 20, is_default: true }], 7)[0].is_default, "taux absent de la liste : rien ne change");
 
+assert(!readFileSync("src/lib/invoice-share.ts", "utf8").includes("@shop/core") && !readFileSync("src/components/invoices/customer-invoice-print-view.tsx", "utf8").includes("@shop/core"), "vues de facture sans dépendance au paquet boutique (test des dates)");
+
 // 5. Rendu du gabarit PDF (données fictives)
 const identity: OrganizationIdentity = { name: "Atelier Fictif FacturaGo", logoUrl: null, ice: "000000000000000", rc: "12345", ifNumber: "1234567", patente: null, cnss: null, address: "10, rue Exemple", city: "Casablanca", country: "Maroc", phone: "0600000000", email: "contact@exemple.ma", website: null, footerText: null, currency: "MAD" };
 const invoice = { id: "inv-1", invoice_number: "F-2026-12-0148", invoice_date: "2026-12-04", due_date: null, status: "validated", payment_status: "unpaid", currency: "MAD", customer_name: "Client Fictif SARL", subtotal_ht: 1000, discount_total: 0, tax_total: 200, total_ttc: 1200, paid_amount: 0, credit_amount: 0, remaining_amount: 1200, notes: null } as unknown as CustomerInvoiceRecord;
 const lines = [{ id: "l1", description: "Prestation fictive", product_name: null, quantity: 1, unit_name: "u", unit_price_ht: 1000, discount_rate: 0, tax_rate: 20, subtotal_ht: 1000, total_ttc: 1200 }] as unknown as CustomerInvoiceLineRecord[];
-const htmlStandard = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity }));
+const htmlStandard = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity, amountInWords: amountInWordsSentence(1200, "MAD") }));
 assert(htmlStandard.includes("print-page-standard") && !htmlStandard.includes("print-page-themed"), "PDF sans réglage : classe standard");
 assert(htmlStandard.includes("Mille deux cents dirhams") && htmlStandard.includes("Cachet et signature"), "PDF : montant en lettres et emplacement cachet");
-const htmlCustom = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity, presentation: toDocumentPresentation({ pdf_theme: "emeraude", watermark_mode: "text", watermark_text: "ORIGINAL", visible_columns: { unit: false, index: false }, show_amount_in_words: false, show_stamp_signature: false, footer_note: "RIB fictif 000" }) }));
+const htmlCustom = renderToStaticMarkup(createElement(CustomerInvoicePrintView, { invoice, lines, identity, amountInWords: amountInWordsSentence(1200, "MAD"), presentation: toDocumentPresentation({ pdf_theme: "emeraude", watermark_mode: "text", watermark_text: "ORIGINAL", visible_columns: { unit: false, index: false }, show_amount_in_words: false, show_stamp_signature: false, footer_note: "RIB fictif 000" }) }));
 assert(htmlCustom.includes("print-page-themed") && htmlCustom.includes("--doc-accent:#0F9D58"), "PDF personnalisé : thème appliqué");
 assert(htmlCustom.includes("ORIGINAL") && htmlCustom.includes("print-watermark"), "PDF : filigrane texte");
 assert(!htmlCustom.includes(">Unité<") && !htmlCustom.includes("<th>#</th>") && htmlCustom.includes(">Quantité<"), "PDF : colonnes masquées, quantité toujours visible");

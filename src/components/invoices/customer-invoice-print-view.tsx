@@ -20,18 +20,20 @@ import { PrintSignature } from "@/components/print/PrintSignature";
 import { PrintWatermark } from "@/components/print/PrintWatermark";
 import { PrintAmountInWords } from "@/components/print/PrintAmountInWords";
 import { DEFAULT_DOCUMENT_COLUMNS, documentStyleVars, toDocumentPresentation, type DocumentPresentation } from "@/lib/document-presentation";
-import { amountInWordsSentence } from "@/lib/invoice-share";
 
 export function CustomerInvoicePrintView({
   invoice,
   lines,
   identity,
   presentation = toDocumentPresentation(null),
+  amountInWords = null,
 }: {
   invoice: CustomerInvoiceRecord;
   lines: CustomerInvoiceLineRecord[];
   identity: OrganizationIdentity;
   presentation?: DocumentPresentation;
+  /** Phrase « Arrêtée la présente facture à la somme de … », calculée par la page serveur. */
+  amountInWords?: string | null;
 }) {
   const columns = presentation.columns ?? DEFAULT_DOCUMENT_COLUMNS;
   const discountPresent = hasDiscount(lines) && columns.discount;
@@ -50,7 +52,7 @@ export function CustomerInvoicePrintView({
 
   const companyContact = documentIdentityContact(identity);
   const paymentTerms = invoice.custom_payment_terms || getPaymentTermLabel(invoice.payment_terms) || (invoice.payment_terms_days ? `${invoice.payment_terms_days} jours` : null) || presentation.paymentTerms;
-  const amountWords = presentation.showAmountInWords ? amountInWordsSentence(invoice.total_ttc, currency) : null;
+  const amountWords = presentation.showAmountInWords ? amountInWords : null;
   const paymentMethod = invoice.custom_payment_method || documentPaymentMethodLabel(invoice.payment_method);
 
   return (
