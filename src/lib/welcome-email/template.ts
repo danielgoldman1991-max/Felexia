@@ -1,0 +1,165 @@
+import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
+import { FELEXIA_WHATSAPP_NUMBER } from "@/lib/subscriptions/quote-contact";
+
+/** Welcome e-mail of a new FelexiaERP account. Never contains a password: only the sign-in e-mail and links. */
+export type WelcomeEmailInput = {
+  /** Public base URL, e.g. https://felexia.pro (no trailing slash). */
+  appUrl: string;
+  email: string;
+  firstName?: string | null;
+  organizationName?: string | null;
+  /** The account signs in with Google: no password to remember. */
+  usesGoogle?: boolean;
+  /** Logo URL; defaults to the logo hosted by the app. */
+  logoUrl?: string;
+};
+
+export type WelcomeEmail = { subject: string; preheader: string; html: string; text: string };
+
+export const WELCOME_BLUE = "#2454D8";
+export const WELCOME_WHATSAPP_DISPLAY = "+212 6 14 50 50 90";
+const WHATSAPP_MESSAGE = "Bonjour, j’ai besoin d’aide sur FelexiaERP.";
+
+export function whatsappSupportHref(): string {
+  return `https://wa.me/${FELEXIA_WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
+}
+
+export function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function clean(value: string | null | undefined, max: number): string {
+  return (value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
+  const base = input.appUrl.replace(/\/+$/, "");
+  const firstName = clean(input.firstName, 60);
+  const organization = clean(input.organizationName, 120);
+  const email = clean(input.email, 254);
+  const trial = DEFAULT_TRIAL_DURATION_LABEL;
+  const links = {
+    app: `${base}/dashboard`,
+    login: `${base}/login`,
+    forgot: `${base}/mot-de-passe-oublie`,
+    customer: `${base}/tiers/new?type=customer`,
+    invoice: `${base}/facturation/factures/new`,
+    pdf: `${base}/parametres/documents`,
+    numbering: `${base}/parametres/numerotation`,
+    whatsapp: whatsappSupportHref(),
+  };
+  const logo = input.logoUrl ?? `${base}/brand/felexiaerp-logo-horizontal.png`;
+  const greeting = firstName ? `Bonjour ${firstName},` : "Bonjour,";
+  const subject = firstName ? `Bienvenue sur FelexiaERP, ${firstName} : votre espace est prêt` : "Bienvenue sur FelexiaERP : votre espace est prêt";
+  const preheader = `Votre essai gratuit de ${trial} est lancé, sans carte bancaire. Voici de quoi vous reconnecter et bien démarrer.`;
+  const intro = organization
+    ? `Bienvenue sur FelexiaERP ! Votre espace « ${organization} » est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`
+    : `Bienvenue sur FelexiaERP ! Votre espace est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`;
+  const passwordLine = input.usesGoogle
+    ? "Vous vous êtes inscrit avec Google : sur la page de connexion, choisissez de nouveau Google avec cette adresse. Il n’y a pas de mot de passe à retenir."
+    : "Mot de passe : celui que vous avez choisi à l’inscription. Par sécurité, nous ne l’envoyons jamais par e-mail.";
+  const forgotLine = input.usesGoogle ? null : "Un oubli ? Recevez un lien pour en choisir un nouveau :";
+  const steps = [
+    { title: "Ajoutez un client", body: "Son nom suffit pour commencer, le reste est facultatif.", label: "Ajouter un client", href: links.customer },
+    { title: "Créez votre première facture", body: "Une ligne d’exemple est déjà prête à modifier. Vous pouvez aussi reprendre le numéro de votre série actuelle.", label: "Ma première facture", href: links.invoice },
+    { title: "Personnalisez vos PDF et votre numérotation", body: "Couleurs, logo, mentions, et format de vos numéros de facture.", label: "Documents et PDF", href: links.pdf, label2: "Numérotation", href2: links.numbering },
+  ];
+
+  const text = [
+    greeting,
+    "",
+    intro,
+    "",
+    `Ouvrir mon espace : ${links.app}`,
+    "",
+    "POUR VOUS RECONNECTER",
+    `- Adresse e-mail de connexion : ${email}`,
+    `- Page de connexion : ${links.login}`,
+    `- ${passwordLine}`,
+    ...(forgotLine ? [`  ${forgotLine} ${links.forgot}`] : []),
+    "",
+    "POUR BIEN DÉMARRER",
+    ...steps.flatMap((step, index) => [`${index + 1}. ${step.title}`, `   ${step.body}`, `   ${step.href}`, ...(step.href2 ? [`   ${step.href2}`] : [])]),
+    "",
+    "BESOIN D’AIDE ?",
+    `Écrivez-nous sur WhatsApp au ${WELCOME_WHATSAPP_DISPLAY} : ${links.whatsapp}`,
+    "",
+    "Merci de votre confiance,",
+    "L’équipe Felexia",
+    "",
+    "—",
+    "Vous recevez ce message unique parce qu’un compte FelexiaERP vient d’être créé avec cette adresse.",
+    "https://felexia.pro",
+  ].join("\n");
+
+  const e = escapeHtml;
+  const button = (href: string, label: string, color = WELCOME_BLUE) =>
+    `<a href="${e(href)}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;line-height:20px;padding:14px 26px;border-radius:10px;">${e(label)}</a>`;
+  const link = (href: string, label: string) => `<a href="${e(href)}" style="color:${WELCOME_BLUE};font-weight:600;text-decoration:underline;">${e(label)}</a>`;
+  const stepRows = steps.map((step, index) => `
+          <tr>
+            <td valign="top" width="40" style="padding:0 0 18px 0;"><div style="width:30px;height:30px;line-height:30px;border-radius:15px;background:#eaf0fd;color:${WELCOME_BLUE};font-weight:700;font-size:15px;text-align:center;">${index + 1}</div></td>
+            <td valign="top" style="padding:0 0 18px 0;font-size:15px;line-height:22px;color:#334155;">
+              <strong style="color:#0f172a;">${e(step.title)}</strong><br>${e(step.body)}<br>
+              ${link(step.href, `${step.label} →`)}${step.href2 ? ` &nbsp;·&nbsp; ${link(step.href2, `${step.label2} →`)}` : ""}
+            </td>
+          </tr>`).join("");
+  const html = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>${e(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5fb;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${e(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5fb;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <tr><td style="background:${WELCOME_BLUE};height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>
+      <tr><td style="padding:28px 28px 8px 28px;"><img src="${e(logo)}" width="168" alt="FelexiaERP" style="display:block;border:0;height:auto;max-width:168px;"></td></tr>
+      <tr><td style="padding:12px 28px 0 28px;color:#0f172a;">
+        <h1 style="margin:0 0 14px 0;font-size:26px;line-height:32px;font-weight:700;color:#0f172a;">Bienvenue sur FelexiaERP&nbsp;!</h1>
+        <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;color:#334155;">${e(greeting)}</p>
+        <p style="margin:0 0 22px 0;font-size:16px;line-height:24px;color:#334155;">${e(intro)}</p>
+        <p style="margin:0 0 28px 0;">${button(links.app, "Ouvrir mon espace")}</p>
+      </td></tr>
+      <tr><td style="padding:0 28px 8px 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8fd;border:1px solid #dbe4f7;border-radius:12px;">
+          <tr><td style="padding:18px 20px;font-size:15px;line-height:23px;color:#334155;">
+            <p style="margin:0 0 8px 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:${WELCOME_BLUE};">Pour vous reconnecter</p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#0f172a;">E-mail de connexion :</strong> <span style="color:#0f172a;">${e(email)}</span></p>
+            <p style="margin:0 0 6px 0;"><strong style="color:#0f172a;">Page de connexion :</strong> ${link(links.login, links.login.replace(/^https?:\/\//, ""))}</p>
+            <p style="margin:0;">${e(passwordLine)}${forgotLine ? `<br>${e(forgotLine)} ${link(links.forgot, "Mot de passe oublié")}` : ""}</p>
+          </td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:26px 28px 0 28px;">
+        <p style="margin:0 0 16px 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:${WELCOME_BLUE};">Pour bien démarrer</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${stepRows}
+        </table>
+      </td></tr>
+      <tr><td style="padding:4px 28px 0 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0fbf4;border:1px solid #bfe8cf;border-radius:12px;">
+          <tr><td style="padding:18px 20px;font-size:15px;line-height:23px;color:#14532d;">
+            <p style="margin:0 0 4px 0;font-weight:700;font-size:16px;">Besoin d’aide&nbsp;? Écrivez-nous sur WhatsApp.</p>
+            <p style="margin:0 0 14px 0;">Une personne de l’équipe Felexia vous répond au ${e(WELCOME_WHATSAPP_DISPLAY)}.</p>
+            ${button(links.whatsapp, "Écrire sur WhatsApp", "#16a34a")}
+          </td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:24px 28px 8px 28px;font-size:16px;line-height:24px;color:#334155;">
+        Merci de votre confiance,<br><strong style="color:#0f172a;">L’équipe Felexia</strong>
+      </td></tr>
+      <tr><td style="padding:16px 28px 26px 28px;font-size:12px;line-height:18px;color:#64748b;border-top:1px solid #e8edf6;">
+        Vous recevez ce message unique parce qu’un compte FelexiaERP vient d’être créé avec l’adresse ${e(email)}.<br>
+        <a href="https://felexia.pro" style="color:#64748b;">felexia.pro</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+  return { subject, preheader, html, text };
+}
