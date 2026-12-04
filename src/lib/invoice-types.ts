@@ -200,6 +200,8 @@ export type InvoiceActionResult = {
   success: boolean;
   error?: string;
   data?: unknown;
+  /** Form field the error belongs to (shown under that field). */
+  field?: "invoice_number";
 };
 
 export type OrderBillingGuardInvoice = {

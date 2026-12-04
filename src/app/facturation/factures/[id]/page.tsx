@@ -9,6 +9,7 @@ import { isOperatorRole } from "@/lib/auth/operator-access";
 import { isAccountingRole, isReadOnlyRole } from "@/lib/auth/roles";
 import { canWriteWorkspaceSubscription } from "@/lib/subscriptions/subscription-access";
 import { getMissingCompanyLegalMentions } from "@/lib/onboarding";
+import { getInvoiceNumberingWarnings } from "@/lib/invoice-numbering";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +28,15 @@ export default async function CustomerInvoiceDetailPage({ params }: { params: Pr
   const fullAccess = orgId && !isOperatorRole(workspace?.role) ? await hasFullErpAccess(orgId) : false;
   const accountingEntry = orgId ? await getEntryWithLinesBySource(orgId, "customer_invoice", id) : null;
   // ESSENTIEL only: legal mentions are optional at sign-up and recalled before validating a draft.
-  const missingLegalMentions = orgId && canWrite && !fullAccess && invoice.status === "draft"
-    ? await getMissingCompanyLegalMentions(orgId)
-    : [];
+  const [missingLegalMentions, numberingWarnings] = await Promise.all([
+    orgId && canWrite && !fullAccess && invoice.status === "draft" ? getMissingCompanyLegalMentions(orgId) : Promise.resolve([]),
+    // Non-blocking: gaps and dates out of order in the series, shown before « Valider ».
+    orgId && canWrite && invoice.status === "draft" ? getInvoiceNumberingWarnings(orgId, invoice) : Promise.resolve([]),
+  ]);
 
   return (
     <ModulePage>
-      <CustomerInvoiceDetail missingLegalMentions={missingLegalMentions} fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
+      <CustomerInvoiceDetail missingLegalMentions={missingLegalMentions} numberingWarnings={numberingWarnings} fullAccess={fullAccess} canWrite={canWrite} canPostAccounting={canWrite && isAccountingRole(workspace?.role)} invoice={invoice} lines={lines} accountingEntry={accountingEntry} documentFlow={documentFlow} />
     </ModulePage>
   );
 }

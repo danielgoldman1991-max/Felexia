@@ -16,6 +16,8 @@ import {
 import type { InvoiceLineFormValue } from "@/lib/invoice-types";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { hasFullErpAccess } from "@/lib/launch-access";
+import { isAdminRole } from "@/lib/auth/roles";
+import { getInvoiceNumberingContext } from "@/lib/invoice-numbering";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,11 @@ function isOrderPreparation(value: unknown): value is OrderPreparation {
 export default async function NewCustomerInvoicePage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const workspace = await requireActiveWorkspace();
-  const fullAccess = await hasFullErpAccess(workspace.organization.id);
+  const [fullAccess, numbering] = await Promise.all([
+    hasFullErpAccess(workspace.organization.id),
+    // Administrators may choose the number of the organization's first invoice.
+    isAdminRole(workspace.role) ? getInvoiceNumberingContext(workspace.organization.id) : Promise.resolve(null),
+  ]);
   const sourceType = fullAccess ? params.sourceType ?? "manual" : "manual";
   const sourceId = fullAccess ? params.sourceId ?? "" : "";
   const initialCustomerId = params.customerId ?? "";
@@ -81,6 +87,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
         <PageHeader title="Facturer la commande" description={`${orderPreparation.document.document_number} · facture directe, sans bon de livraison. Les quantités ne pourront plus être facturées via un BL.`} />
         <CustomerInvoiceForm
           action={createCustomerInvoice}
+        numbering={numbering}
           fullAccess={fullAccess}
           customers={orderCustomers}
           products={orderProducts}
@@ -118,6 +125,7 @@ export default async function NewCustomerInvoicePage({ searchParams }: { searchP
 
       <CustomerInvoiceForm
         action={createCustomerInvoice}
+        numbering={numbering}
         fullAccess={fullAccess}
         customers={customers}
         products={products}

@@ -7,6 +7,7 @@ import { FileText, UserPlus } from "lucide-react";
 import { BillableDeliveryNotesModal } from "@/components/invoices/billable-delivery-notes-modal";
 import { CustomerCombobox } from "@/components/sales/customer-combobox";
 import { InvoiceLinesEditor } from "@/components/invoices/invoice-lines-editor";
+import { InvoiceNumberField } from "@/components/invoices/invoice-number-field";
 import { QuickCustomerDialog } from "@/components/invoices/quick-customer-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { PAYMENT_TERMS_OPTIONS, PAYMENT_METHOD_OPTIONS } from "@/lib/payment-opt
 import { calculateDueDate, getPaymentTermsDays } from "@/lib/payment-terms";
 import type { BillableDeliveryOption, InvoiceActionResult, InvoiceCustomerOption, InvoiceLineFormValue, InvoiceProductOption } from "@/lib/invoice-types";
 import type { TaxRateForSalesSelect, UnitForSalesSelect } from "@/lib/sales-types";
+import { analyzeInvoiceNumber, proposedNumberForDate, type InvoiceNumberingContext } from "@/lib/invoice-numbering-model";
 
 type Props = {
   action: (state: InvoiceActionResult, formData: FormData) => Promise<InvoiceActionResult>;
@@ -50,6 +52,8 @@ type Props = {
   invoiceId?: string;
   fullAccess?: boolean;
   currency?: string;
+  /** First invoice of an administrator: the proposed number can be changed. */
+  numbering?: InvoiceNumberingContext | null;
 };
 
 function today() {
@@ -85,6 +89,7 @@ export function CustomerInvoiceForm({
   invoiceId,
   fullAccess = false,
   currency = "MAD",
+  numbering = null,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, { success: true });
   const invoiceFunnel = useOnboardingFormFunnel("invoice_form_shown", "invoice_form_abandoned", !invoiceId);
@@ -122,6 +127,13 @@ export function CustomerInvoiceForm({
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [isLoadingDeliveries, startDeliveryTransition] = useTransition();
   // A line typed but not added yet is saved with the invoice (same checks as « Ajouter la ligne »).
+  const numberEditable = Boolean(!invoiceId && numbering?.ready && numbering.firstInvoice && numbering.isAdmin);
+  const proposedNumber = numberEditable && numbering ? proposedNumberForDate(numbering, invoiceDate) ?? "" : "";
+  const [typedNumber, setTypedNumber] = useState<string | null>(null);
+  const invoiceNumber = typedNumber ?? proposedNumber;
+  const numberChanged = numberEditable && invoiceNumber.trim() !== proposedNumber;
+  const numberAnalysis = numberChanged ? analyzeInvoiceNumber(invoiceNumber, invoiceDate) : null;
+  const numberError = numberAnalysis && !numberAnalysis.ok ? `Numéro de facture : ${numberAnalysis.error}` : null;
   const effectiveLines = useMemo(() => (pendingLine.line ? [...lines, pendingLine.line] : lines), [lines, pendingLine.line]);
   const totals = useMemo(() => calculateInvoiceTotals(effectiveLines), [effectiveLines]);
   const missingStep = !customerId
@@ -130,7 +142,7 @@ export function CustomerInvoiceForm({
       ? `La ligne en cours n’est pas complète : ${pendingLine.error}`
       : effectiveLines.length === 0
         ? "Saisissez au moins une ligne : description, prix et quantité."
-        : null;
+        : numberError;
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (missingStep) {
@@ -233,6 +245,7 @@ export function CustomerInvoiceForm({
       <input type="hidden" name="payment_terms_days" value={paymentTermsDays} />
       <input type="hidden" name="custom_payment_terms" value={customPaymentTerms} />
       <input type="hidden" name="custom_payment_method" value={customPaymentMethod} />
+      {numberChanged ? <input type="hidden" name="invoice_number_choice" value={invoiceNumber.trim()} /> : null}
 
       <Card>
         <CardHeader><h2 className="font-semibold">Client et dates</h2><p className="mt-1 text-sm text-[var(--muted)]">Les informations principales de votre facture.</p></CardHeader>
@@ -259,6 +272,16 @@ export function CustomerInvoiceForm({
             <span className="font-medium text-[var(--muted)]">Date d’échéance</span>
             <DateField name="due_date" value={dueDate} onChange={(iso) => { setDueDateTouched(true); setDueDate(iso); }} />
           </label>
+          {numberEditable ? (
+            <InvoiceNumberField
+              value={invoiceNumber}
+              proposedNumber={proposedNumber}
+              invoiceDate={invoiceDate}
+              onChange={(next) => { setTypedNumber(next); setSubmitHint(null); }}
+              onReset={() => setTypedNumber(null)}
+              serverError={!state.success && state.field === "invoice_number" ? state.error : null}
+            />
+          ) : null}
           <details open={fullAccess} className="rounded-xl border border-[var(--border)] p-4 lg:col-span-2">
             <summary className="cursor-pointer text-sm font-medium">Conditions de règlement et notes (facultatif)</summary>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -361,7 +384,7 @@ export function CustomerInvoiceForm({
         </CardContent>
       </Card>
 
-      {!state.success && state.error ? (
+      {!state.success && state.error && state.field !== "invoice_number" ? (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>
       ) : null}
 

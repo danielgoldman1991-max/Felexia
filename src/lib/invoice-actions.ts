@@ -12,6 +12,8 @@ import { logAudit, logAuditAfterResponse } from "@/lib/audit";
 import { isIndivisibleUnit } from "@/lib/sales-calculations";
 import type { InvoiceActionResult, InvoiceLineFormValue } from "@/lib/invoice-types";
 import { dueDateFromTerms } from "@/lib/payment-terms";
+import { analyzeInvoiceNumber, invoiceNumberingErrorMessage } from "@/lib/invoice-numbering-model";
+import { isAdminRole } from "@/lib/auth/roles";
 
 function text(formData: FormData, key: string) {
   const value = String(formData.get(key) ?? "").trim();
@@ -264,17 +266,45 @@ export async function createCustomerInvoice(prev: InvoiceActionResult, formData:
     if (!message.includes("verrouillée")) throw error;
     return { success: false, error: message };
   }
-  const { data, error } = await supabase.rpc("save_customer_invoice_atomic", {
-    p_organization_id: built.workspace.organization.id,
-    p_invoice_id: null,
-    p_header: built.payload,
-    p_lines: built.lines.map((line, index) => linePayload("", built.workspace.organization.id, line, index)),
-  });
-  if (error || !data) return { success: false, error: financialErrorMessage(error, "Impossible de créer la facture.") };
+  const lines = built.lines.map((line, index) => linePayload("", built.workspace.organization.id, line, index));
+  const chosenNumber = text(formData, "invoice_number_choice");
+  let data: unknown;
+  if (chosenNumber) {
+    // First invoice only: the database checks the role, the format and that no invoice exists yet.
+    if (!isAdminRole(built.workspace.role)) return { success: false, field: "invoice_number", error: invoiceNumberingErrorMessage({ message: "NUMBERING_ADMIN_REQUIRED" }) };
+    const analysis = analyzeInvoiceNumber(chosenNumber, String(built.payload.invoice_date ?? ""));
+    if (!analysis.ok) return { success: false, field: "invoice_number", error: analysis.error };
+    const result = await supabase.rpc("create_first_customer_invoice", {
+      p_organization_id: built.workspace.organization.id,
+      p_invoice_number: chosenNumber,
+      p_template: analysis.format.template,
+      p_padding: analysis.format.padding,
+      p_reset_period: analysis.format.resetPeriod,
+      p_header: built.payload,
+      p_lines: lines,
+    });
+    if (result.error || !result.data) {
+      const numberingError = /NUMBERING_|FINANCE_DOCUMENT_NUMBER|customer_invoices_org_number|PGRST202/.test(`${result.error?.message ?? ""} ${result.error?.code ?? ""}`);
+      return numberingError
+        ? { success: false, field: "invoice_number", error: invoiceNumberingErrorMessage(result.error) }
+        : { success: false, error: financialErrorMessage(result.error, "Impossible de créer la facture.") };
+    }
+    data = result.data;
+  } else {
+    const result = await supabase.rpc("save_customer_invoice_atomic", {
+      p_organization_id: built.workspace.organization.id,
+      p_invoice_id: null,
+      p_header: built.payload,
+      p_lines: lines,
+    });
+    if (result.error || !result.data) return { success: false, error: financialErrorMessage(result.error, "Impossible de créer la facture.") };
+    data = result.data;
+  }
   // A new draft: the audit line is informational, written once the response is sent.
   await logAuditAfterResponse(built.workspace.organization.id, "create_customer_invoice", "customer_invoices", String(data), {
     source_type: built.payload.source_type,
     total_ttc: built.payload.total_ttc,
+    ...(chosenNumber ? { chosen_invoice_number: chosenNumber } : {}),
   }, { actorId: built.workspace.userId });
   revalidatePath("/facturation/factures");
   redirect(`/facturation/factures/${String(data)}`);
