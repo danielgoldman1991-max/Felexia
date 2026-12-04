@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { describeLineCalc } from "@/lib/line-calculation";
 import { useActionState } from "react";
 import { AlertTriangle, Bell, BookOpenCheck, CheckCircle2, FileText, Printer, RotateCcw, Send, WalletCards, XCircle } from "lucide-react";
 import { EmptyState } from "@/components/erp/empty-state";
@@ -20,7 +21,6 @@ import type { CustomerInvoiceLineRecord, CustomerInvoiceRecord, InvoiceActionRes
 import type { DocumentFlowStep } from "@/lib/document-flow-types";
 import { formatDate } from "@/lib/format";
 import type { NumberingWarning } from "@/lib/invoice-numbering-model";
-import { describeLineCalc } from "@/lib/line-calculation";
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return <div><p className="text-xs font-medium uppercase text-[var(--muted)]">{label}</p><div className="mt-1 text-sm">{value ?? "-"}</div></div>;

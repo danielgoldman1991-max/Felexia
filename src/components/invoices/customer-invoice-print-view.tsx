@@ -1,4 +1,5 @@
 import { documentIdentityInfoLines, documentIdentityContact, documentPaymentMethodLabel, documentTaxRateLabel, documentTaxSummary, formatDocumentMoney, formatDocumentNumber, partyLegalLines } from "@/lib/print-format";
+import { describeLineCalc } from "@/lib/line-calculation";
 import { formatDate, formatNumber } from "@/lib/format";
 import { getPaymentTermLabel } from "@/lib/payment-terms";
 import { INVOICE_PAYMENT_STATUS_LABELS, INVOICE_STATUS_LABELS } from "@/lib/invoice-types";
@@ -16,7 +17,6 @@ import { PrintTerms } from "@/components/print/PrintTerms";
 import { PrintFooter } from "@/components/print/PrintFooter";
 import { PrintSummary } from "@/components/print/PrintSummary";
 import { PrintTaxSummary } from "@/components/print/PrintTaxSummary";
-import { describeLineCalc } from "@/lib/line-calculation";
 
 export function CustomerInvoicePrintView({
   invoice,
