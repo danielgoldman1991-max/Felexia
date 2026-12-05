@@ -17,6 +17,10 @@ export type WelcomeEmailInput = {
 export type WelcomeEmail = { subject: string; preheader: string; html: string; text: string };
 
 export const WELCOME_BLUE = "#2454D8";
+/** Hosted PNG with an opaque white rounded plate, so the blue wordmark stays readable if the client inverts the card. */
+export const WELCOME_LOGO_URL = "https://felexia.pro/brand/felexiaerp-logo-email.png";
+export const WELCOME_LOGO_WIDTH = 200;
+export const WELCOME_LOGO_HEIGHT = 73;
 export const WELCOME_WHATSAPP_DISPLAY = "+212 6 14 50 50 90";
 const WHATSAPP_MESSAGE = "Bonjour, j’ai besoin d’aide sur FelexiaERP.";
 
@@ -48,7 +52,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
     numbering: `${base}/parametres/numerotation`,
     whatsapp: whatsappSupportHref(),
   };
-  const logo = input.logoUrl ?? `${base}/brand/felexiaerp-logo-horizontal.png`;
+  const logo = input.logoUrl ?? WELCOME_LOGO_URL;
   const greeting = firstName ? `Bonjour ${firstName},` : "Bonjour,";
   const subject = firstName ? `Bienvenue sur FelexiaERP, ${firstName} : votre espace est prêt` : "Bienvenue sur FelexiaERP : votre espace est prêt";
   const preheader = `Votre essai gratuit de ${trial} est lancé, sans carte bancaire. Voici de quoi vous reconnecter et bien démarrer.`;
@@ -93,8 +97,8 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
   ].join("\n");
 
   const e = escapeHtml;
-  const button = (href: string, label: string, color = WELCOME_BLUE) =>
-    `<a href="${e(href)}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;line-height:20px;padding:14px 26px;border-radius:10px;">${e(label)}</a>`;
+  const button = (href: string, label: string, color = WELCOME_BLUE, className = "cta-primary") =>
+    `<a href="${e(href)}" class="${className}" style="display:inline-block;background-color:${color};background-image:linear-gradient(${color},${color});color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;line-height:20px;padding:14px 26px;border-radius:10px;border:1px solid ${color};">${e(label)}</a>`;
   const link = (href: string, label: string) => `<a href="${e(href)}" style="color:${WELCOME_BLUE};font-weight:600;text-decoration:underline;">${e(label)}</a>`;
   const stepRows = steps.map((step, index) => `
           <tr>
@@ -110,15 +114,34 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>${e(subject)}</title>
+<style>
+  :root { color-scheme: light; supported-color-schemes: light; }
+  @media (prefers-color-scheme: dark) {
+    .logo-header, .logo-plate, .logo-img { background-color: #ffffff !important; }
+    .cta-primary { background-color: #2454D8 !important; background-image: linear-gradient(#2454D8,#2454D8) !important; color: #ffffff !important; border-color: #2454D8 !important; }
+    .accent-bar { background-color: #2454D8 !important; background-image: linear-gradient(#2454D8,#2454D8) !important; }
+  }
+  [data-ogsc] .logo-header, [data-ogsc] .logo-plate,
+  [data-ogsb] .logo-header, [data-ogsb] .logo-plate { background-color: #ffffff !important; }
+  [data-ogsc] .cta-primary, [data-ogsb] .cta-primary { background-color: #2454D8 !important; color: #ffffff !important; }
+  [data-ogsc] .accent-bar, [data-ogsb] .accent-bar { background-color: #2454D8 !important; }
+</style>
 </head>
 <body style="margin:0;padding:0;background:#f1f5fb;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${e(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5fb;">
   <tr><td align="center" style="padding:24px 12px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-      <tr><td style="background:${WELCOME_BLUE};height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>
-      <tr><td style="padding:28px 28px 8px 28px;"><img src="${e(logo)}" width="168" alt="FelexiaERP" style="display:block;border:0;height:auto;max-width:168px;"></td></tr>
+      <tr><td class="accent-bar" bgcolor="${WELCOME_BLUE}" style="background-color:${WELCOME_BLUE};background-image:linear-gradient(${WELCOME_BLUE},${WELCOME_BLUE});height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>
+      <tr><td class="logo-header" bgcolor="#ffffff" style="padding:24px 28px 8px 28px;background-color:#ffffff;">
+        <table role="presentation" cellpadding="0" cellspacing="0" class="logo-plate" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;">
+          <tr><td bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;padding:0;">
+            <img class="logo-img" src="${e(logo)}" width="${WELCOME_LOGO_WIDTH}" height="${WELCOME_LOGO_HEIGHT}" alt="FelexiaERP" style="display:block;border:0;width:${WELCOME_LOGO_WIDTH}px;height:auto;max-width:${WELCOME_LOGO_WIDTH}px;background-color:#ffffff;">
+          </td></tr>
+        </table>
+      </td></tr>
       <tr><td style="padding:12px 28px 0 28px;color:#0f172a;">
         <h1 style="margin:0 0 14px 0;font-size:26px;line-height:32px;font-weight:700;color:#0f172a;">Bienvenue sur FelexiaERP&nbsp;!</h1>
         <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;color:#334155;">${e(greeting)}</p>
@@ -145,7 +168,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
           <tr><td style="padding:18px 20px;font-size:15px;line-height:23px;color:#14532d;">
             <p style="margin:0 0 4px 0;font-weight:700;font-size:16px;">Besoin d’aide&nbsp;? Écrivez-nous sur WhatsApp.</p>
             <p style="margin:0 0 14px 0;">Une personne de l’équipe Felexia vous répond au ${e(WELCOME_WHATSAPP_DISPLAY)}.</p>
-            ${button(links.whatsapp, "Écrire sur WhatsApp", "#16a34a")}
+            ${button(links.whatsapp, "Écrire sur WhatsApp", "#16a34a", "cta-whatsapp")}
           </td></tr>
         </table>
       </td></tr>
