@@ -28,6 +28,9 @@ ok(whatsappSupportHref().startsWith("https://wa.me/212614505090?text=") && mail.
 ok(mail.html.includes("#2454D8") && mail.html.includes("https://felexia.pro/brand/felexiaerp-logo-email.png"), "Felexia blue and hosted email logo");
 ok(/alt="FelexiaERP"/.test(mail.html) && mail.html.includes('width="200"') && mail.html.includes('height="73"'), "logo has alt, width and height");
 ok(mail.html.includes("logo-header") && mail.html.includes("background-color:#ffffff") && mail.html.includes("data-ogsc") && mail.html.includes("prefers-color-scheme"), "logo sits on a light plate with dark-mode fallbacks");
+ok(mail.html.includes('content="light dark"') && mail.html.includes("data-ogsb") && mail.html.includes("#1e1e22") && mail.html.includes("#e4e4e7"), "dark-mode styles set explicit dark surfaces and light text");
+ok(mail.html.includes('class="card"') && mail.html.includes('bgcolor="#ffffff"') && mail.html.includes("background-color:#ffffff") && !mail.html.includes("linear-gradient"), "card uses a solid bgcolor so Gmail can invert background and text together");
+ok(mail.html.includes("#8EB0FF") && mail.html.includes("#2454D8"), "brand blue kept, lighter blue only for dark-mode links");
 ok(/<html lang="fr">/.test(mail.html) && !/<script|javascript:/i.test(mail.html), "plain HTML e-mail, no script");
 
 // 2. Never a password, banned wording, no invented figure.
