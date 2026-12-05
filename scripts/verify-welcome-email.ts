@@ -25,7 +25,9 @@ for (const url of ["https://felexia.pro/login", "https://felexia.pro/mot-de-pass
 ok(mail.text.includes("15 jours") && /sans carte|Aucune carte bancaire/.test(mail.text), "15-day trial without card is recalled");
 eq(FELEXIA_WHATSAPP_NUMBER, "212614505090", "support number is the one already published on the site");
 ok(whatsappSupportHref().startsWith("https://wa.me/212614505090?text=") && mail.html.includes("https://wa.me/212614505090?text=") && mail.text.includes("+212 6 14 50 50 90"), "WhatsApp support link and number");
-ok(mail.html.includes("#2454D8") && mail.html.includes("/brand/felexiaerp-logo-horizontal.png"), "Felexia blue and logo");
+ok(mail.html.includes("#2454D8") && mail.html.includes("https://felexia.pro/brand/felexiaerp-logo-email.png"), "Felexia blue and hosted email logo");
+ok(/alt="FelexiaERP"/.test(mail.html) && mail.html.includes('width="200"') && mail.html.includes('height="73"'), "logo has alt, width and height");
+ok(mail.html.includes("logo-header") && mail.html.includes("background-color:#ffffff") && mail.html.includes("data-ogsc") && mail.html.includes("prefers-color-scheme"), "logo sits on a light plate with dark-mode fallbacks");
 ok(/<html lang="fr">/.test(mail.html) && !/<script|javascript:/i.test(mail.html), "plain HTML e-mail, no script");
 
 // 2. Never a password, banned wording, no invented figure.
