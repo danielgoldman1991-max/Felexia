@@ -12,7 +12,7 @@
   body:has(section[aria-label="Préférences de cookies"]) .fx-trial-bar,
   body:has(aside[aria-label="Inscription à la lettre d’information"]) .fx-trial-bar,
   body:has(.felexia-support__panel[open]) .fx-trial-bar { display: none; }
-  /* Help buttons (AI + WhatsApp) sit above the bar instead of under it. */
+  /* The WhatsApp button sits above the bar instead of under it. */
   body:has(.fx-trial-bar[data-visible="true"]) .felexia-support__dock { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   body:has(.fx-trial-bar) footer:last-of-type::after { height: 150px; }
 }

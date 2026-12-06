@@ -151,6 +151,7 @@ function ReplyText({ text }: { text: string }) {
   });
 }
 
+/** Kept for the conversation checks. The public site does not mount this component. */
 export function SupportAssistant() {
   const titleId = useId();
   const inputId = useId();

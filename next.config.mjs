@@ -18,6 +18,11 @@ const nextConfig = {
       source: "/contact",
       destination: "/#contact",
       permanent: true,
+    }, {
+      // L’inscription est le formulaire de /login. Le bouton WhatsApp y est déjà rendu.
+      source: "/signup",
+      destination: "/login?mode=register",
+      permanent: false,
     }];
   },
   async headers() {

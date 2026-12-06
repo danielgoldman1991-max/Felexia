@@ -207,6 +207,27 @@ async function main() {
   verify(!text(tree).includes("stale response"), "Response from previous conversation is discarded");
   verify(!requests.some((request) => request.messages.length === 0), "No empty context is ever sent");
 
+  const publicMount = fs.readFileSync(path.join(repositoryRoot, "src/components/support/PublicSupportAssistant.tsx"), "utf8");
+  const layout = fs.readFileSync(path.join(repositoryRoot, "src/app/layout.tsx"), "utf8");
+  const whatsappButton = fs.readFileSync(path.join(repositoryRoot, "src/components/support/PublicWhatsAppButton.tsx"), "utf8");
+  verify(layout.includes("PublicSupportAssistant"), "Root layout still hosts the public dock");
+  verify(!publicMount.includes('from "./SupportAssistant"') && !publicMount.includes("launcher--ai") && !publicMount.includes("Ouvrir Felexia IA") && !publicMount.includes("/api/support/chat"), "Public pages do not mount the AI launcher");
+  verify(!whatsappButton.includes("launcher--ai") && !whatsappButton.includes("Ouvrir Felexia IA") && !whatsappButton.includes("/api/support/chat"), "Public dock renders WhatsApp only");
+  verify(whatsappButton.includes("https://wa.me/212614505090?text=") && whatsappButton.includes("Bonjour, je veux essayer FelexiaERP") && whatsappButton.includes('aria-label="Felexia Team sur WhatsApp"') && whatsappButton.includes('target="_blank"') && whatsappButton.includes("noopener") && whatsappButton.includes("noreferrer"), "Public WhatsApp link, label and new-tab attributes stay unchanged");
+  const publicSite = ts.transpileModule(fs.readFileSync(path.join(repositoryRoot, "src/lib/public-site.ts"), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const publicModule = { exports: {} };
+  vm.runInNewContext(publicSite, { module: publicModule, exports: publicModule.exports }, { filename: "src/lib/public-site.ts" });
+  const shows = publicModule.exports.showsPublicWhatsApp;
+  for (const route of ["/", "/essentiel", "/pro", "/pricing", "/blog", "/blog/modele-devis-maroc", "/mentions-legales", "/conditions", "/confidentialite", "/login", "/signup", "/mot-de-passe-oublie", "/reinitialiser-mot-de-passe", "/ar/essentiel", "/ar/blog/modele-devis-maroc", "/en/pricing", "/fr/login"]) {
+    verify(shows(route) === true, "WhatsApp is offered on public page " + route);
+  }
+  for (const route of ["/dashboard", "/onboarding/entreprise", "/shop", "/shop/app", "/boutique", "/api/support/chat", "/pro/private"]) {
+    verify(shows(route) === false, "WhatsApp stays off the connected or private route " + route);
+  }
+  verify(publicModule.exports.isPublicSitePath("/login") === false, "Login stays out of the indexable public allowlist");
+
   let stoppedSignal;
   fetchImplementation = (_url, options) => new Promise((_resolve, reject) => {
     stoppedSignal = options.signal;

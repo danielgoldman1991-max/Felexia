@@ -1,13 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { isPublicSitePath } from "@/lib/public-site";
+import { showsPublicWhatsApp } from "@/lib/public-site";
+import { PublicWhatsAppButton } from "./PublicWhatsAppButton";
 
-const Assistant = dynamic(() => import("./SupportAssistant").then(module => module.SupportAssistant), { ssr: false });
-
-/** Load the chat only on visitor pages; no company/session data is passed to it. */
+/** WhatsApp on public visitor pages. The AI assistant component is not mounted. */
 export function PublicSupportAssistant() {
   const pathname = usePathname();
-  return isPublicSitePath(pathname) ? <Assistant /> : null;
+  return pathname && showsPublicWhatsApp(pathname) ? <PublicWhatsAppButton /> : null;
 }

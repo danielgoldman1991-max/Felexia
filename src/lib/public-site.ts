@@ -74,3 +74,30 @@ export function isPublicSitePath(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, "") || "/";
   return PUBLIC_SITE_PATHS.some((path) => path === normalized);
 }
+
+/**
+ * Visitor pages that show the floating WhatsApp button.
+ * Marketing routes stay on the SEO allowlist. Auth entry pages are public too,
+ * but they must not become indexable just because the button is present.
+ * Locale prefixes (/ar, /en, /fr) follow the same pages when a localized URL is served.
+ * The connected ERP (dashboard and modules) is intentionally absent.
+ */
+const WHATSAPP_AUTH_PATHS = ["/login", "/signup", "/mot-de-passe-oublie", "/reinitialiser-mot-de-passe", "/invitation", "/invitation/complete"] as const;
+const PUBLIC_LOCALE_PREFIX = /^\/(?:ar|en|fr)(?=\/|$)/;
+
+function normalizePathname(pathname: string): string | null {
+  if (!pathname.startsWith("/") || pathname.startsWith("//") || /[\\?#]/.test(pathname)) return null;
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
+function isWhatsAppPath(pathname: string): boolean {
+  return isPublicSitePath(pathname) || WHATSAPP_AUTH_PATHS.some((path) => path === pathname);
+}
+
+export function showsPublicWhatsApp(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  if (!normalized) return false;
+  if (isWhatsAppPath(normalized)) return true;
+  const withoutLocale = normalized.replace(PUBLIC_LOCALE_PREFIX, "") || "/";
+  return withoutLocale !== normalized && isWhatsAppPath(withoutLocale);
+}
