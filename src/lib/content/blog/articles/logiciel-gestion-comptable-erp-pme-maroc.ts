@@ -26,7 +26,7 @@ const article: BlogArticle = {
     "Un logiciel de gestion comptable relie la facture, le règlement, les journaux et la TVA. Un ERP ajoute le stock, l’inventaire physique, la paie et la comptabilité étendue.",
     "Le cadre se lit dans le code général des impôts 2026 : télédéclaration pour toutes les entreprises depuis 2017, factures en série continue avec l’ICE, système informatique de facturation renvoyé à un texte réglementaire.",
     "La loi 69-21 sur les délais de paiement demande de suivre chaque facture, son échéance et son règlement. Le projet de loi de finances 2027 reste un projet tant qu’il n’est pas publié au Bulletin officiel.",
-    `FelexiaERP ESSENTIEL couvre facturation, règlements, journaux, TVA avec export SIMPL, achats et trésorerie simple, à ${offer.monthly} MAD HT par mois. Stock, inventaire physique et paie sont dans PRO, sur devis.`,
+    `Felexia ESSENTIEL couvre facturation, règlements, journaux, TVA avec export SIMPL, achats et trésorerie simple, à ${offer.monthly} MAD HT par mois. Stock, inventaire physique et paie sont dans PRO, sur devis.`,
   ],
   introduction: [
     "Factures sur Word, TVA recalculée dans Excel, relevés envoyés en vrac au comptable : à Casablanca, Marrakech ou Tanger, beaucoup de PME gèrent encore leur activité avec des outils qui ne se parlent pas. ",
@@ -85,8 +85,8 @@ const article: BlogArticle = {
     p("Le coût complet d’un outil, au-delà de l’abonnement, se compare avec la méthode de ",
       { href: "/blog/prix-logiciel-gestion-maroc", label: "Prix d’un logiciel de gestion au Maroc" },
       "."),
-    h2("felexia", "Les atouts de FelexiaERP pour une PME au Maroc"),
-    p("FelexiaERP est un logiciel de gestion en ligne pensé pour les PME marocaines. Il ne remplace pas votre expert-comptable : il lui transmet des pièces rangées."),
+    h2("felexia", "Les atouts de Felexia pour une PME au Maroc"),
+    p("Felexia est un logiciel de gestion en ligne pensé pour les PME marocaines. Il ne remplace pas votre expert-comptable : il lui transmet des pièces rangées."),
     h3("essentiel", "ESSENTIEL : le socle facturation, comptabilité et TVA"),
     bullets([
       ["Facturation : clients, articles ou lignes libres, taux de TVA ligne par ligne, PDF avec votre logo. L’ICE est contrôlé sur 15 chiffres dès la saisie, l’IF et le RC s’impriment depuis les paramètres."],
@@ -106,12 +106,12 @@ const article: BlogArticle = {
       "."),
     h3("limites", "Ce que Felexia ne prétend pas faire"),
     p("Felexia n’envoie ni factures ni déclarations à la DGI : la connexion officielle et la signature électronique ne sont pas activées. Le dépôt SIMPL, le dépôt Damancom et la validation de la liasse restent les vôtres, avec votre conseil."),
-    h2("comparatif", "Comparatif : FelexiaERP, tableur, logiciel installé ou grand ERP"),
+    h2("comparatif", "Comparatif : Felexia, tableur, logiciel installé ou grand ERP"),
     p("Le tableau compare des familles d’outils, pas des éditeurs. Vérifiez chaque offre sur la page de l’éditeur."),
     {
       type: "table",
       caption: "Quatre approches pour la gestion comptable d’une PME au Maroc",
-      columns: ["Critère", "FelexiaERP", "Tableur (Excel)", "Logiciel installé", "Grand ERP international"],
+      columns: ["Critère", "Felexia", "Tableur (Excel)", "Logiciel installé", "Grand ERP international"],
       rows: [
         ["Prix d’entrée", `ESSENTIEL ${offer.monthly} MAD HT/mois, PRO sur devis`, "Licence bureautique", "Licence, parfois maintenance annuelle", "Projet sur devis, souvent avec intégrateur"],
         ["ICE, IF, RC et TVA marocaine", "ICE contrôlé, IF et RC sur le PDF, TVA par ligne", "À construire soi-même", "Selon l’éditeur et la version", "Paramétrage local à prévoir"],
@@ -122,7 +122,7 @@ const article: BlogArticle = {
         ["Support", "Par e-mail et WhatsApp", "Aucun", "Selon le revendeur", "Intégrateur"],
       ],
     },
-    p("Lecture rapide : le tableur sert l’analyse, pas la série continue ni le relevé SIMPL. Le logiciel installé convient si un seul poste suffit. Le grand ERP international se justifie pour des processus lourds. Pour une PME qui veut facturer, suivre ses règlements, tenir ses journaux et déclarer sa TVA dès le premier mois, FelexiaERP combine un prix affiché, un paramétrage marocain et un accès en ligne, avec PRO quand l’entreprise grandit."),
+    p("Lecture rapide : le tableur sert l’analyse, pas la série continue ni le relevé SIMPL. Le logiciel installé convient si un seul poste suffit. Le grand ERP international se justifie pour des processus lourds. Pour une PME qui veut facturer, suivre ses règlements, tenir ses journaux et déclarer sa TVA dès le premier mois, Felexia combine un prix affiché, un paramétrage marocain et un accès en ligne, avec PRO quand l’entreprise grandit."),
     h2("demarrer", "Comment passer à un logiciel de gestion en une semaine"),
     bullets([
       ["Jour 1 : paramètres de l’entreprise (ICE, IF, RC, logo), clients importés ou créés."],
@@ -168,7 +168,7 @@ const article: BlogArticle = {
       answer: "L’article 145-IX du CGI renvoie à un texte réglementaire, par secteur, qui n’a pas été relevé au Bulletin officiel au 30 novembre 2026. Ce guide n’annonce donc ni date ni sanction. Felexia est prêt pour la facture électronique au sens du PDF, du XML et de l’archivage, sans connexion officielle à la DGI.",
     },
     {
-      question: "Combien coûte FelexiaERP ?",
+      question: "Combien coûte Felexia ?",
       answer: `ESSENTIEL coûte ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an. PRO, avec stock, inventaire physique et paie, est sur devis. L’essai dure ${offer.trial}, sans carte bancaire.`,
     },
     {
@@ -192,10 +192,10 @@ const article: BlogArticle = {
     { label: "Secrétariat général du gouvernement — Bulletin officiel n° 7204 du 15 juin 2023, dahir n° 1-23-40 portant promulgation de la loi n° 69-21 (délais de paiement).", href: "https://www.sgg.gov.ma/BO/AR/3111/2023/BO_7204_Ar.pdf", consulted },
     { label: "Chambre des représentants — adoption en première lecture, le 14 novembre 2026, du projet de loi de finances n° 60-26 pour 2027, et transmission à la Chambre des conseillers.", href: "https://www.chambredesrepresentants.ma/fr/AdoptionPLF27L1", consulted },
     { label: "Direction générale des impôts — page Téléservices (SIMPL-TVA et autres services en ligne).", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
     { label: "Felexia — pages Logiciel de facturation et Logiciel de comptabilité au Maroc, pour le périmètre ESSENTIEL et PRO.", href: "/logiciel-comptabilite-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 30 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;

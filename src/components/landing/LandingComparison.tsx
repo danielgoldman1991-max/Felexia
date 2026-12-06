@@ -22,11 +22,11 @@ export function LandingComparison() {
             Comparatif
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
-            L&apos;Excel a ses limites, pas FelexiaERP
+            L&apos;Excel a ses limites, pas Felexia
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-slate-600">
             Les classeurs Excel se dupliquent, se perdent et ne communiquent pas entre eux.
-            FelexiaERP relie toutes vos données en un seul endroit.
+            Felexia relie toutes vos données en un seul endroit.
           </p>
         </div>
 
@@ -38,7 +38,7 @@ export function LandingComparison() {
             </p>
             <p className="flex items-center gap-2 text-sm font-bold text-white">
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/20">F</span>
-              FelexiaERP
+              Felexia
             </p>
           </div>
           {comparison.map((row, i) => (

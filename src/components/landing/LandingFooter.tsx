@@ -40,7 +40,7 @@ const socialLinks: SocialLink[] = [
     label: "LinkedIn",
     href: "https://www.linkedin.com/company/felexiaerp/",
     icon: "linkedin" as const,
-    ariaLabel: "FelexiaERP sur LinkedIn (nouvel onglet)",
+    ariaLabel: "Felexia sur LinkedIn (nouvel onglet)",
   },
 ];
 
@@ -57,7 +57,7 @@ export function LandingFooter() {
       <div className={styles.inner}>
         <div className={styles.grid}>
           <div className={styles.brand}>
-            <Link href="/" aria-label="FelexiaERP — accueil"><BrandLogo size="sm" /></Link>
+            <Link href="/" aria-label="Felexia — accueil"><BrandLogo size="sm" /></Link>
             <p className={styles.tagline}>Logiciel de gestion pour les PME au Maroc. ESSENTIEL au quotidien (facturation et TVA), PRO sur devis.</p>
             <p className={styles.note}>Pensé pour les PME marocaines.</p>
             <ul className={styles.social}>
@@ -93,7 +93,7 @@ export function LandingFooter() {
         </div>
         <p className={styles.disclaimer}>Les fonctions fiscales, sociales et comptables de Felexia sont préparatoires : elles ne se substituent ni à l’expertise d’un professionnel (expert-comptable, conseiller fiscal) ni aux obligations déclaratives applicables au Maroc.</p>
         <div className={styles.bottom}>
-          <p>© {new Date().getFullYear()} Felexia Pro. FelexiaERP — Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} Felexia Pro. Felexia — Tous droits réservés.</p>
           <a className={styles.top} href="#top">Retour en haut <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
       </div>

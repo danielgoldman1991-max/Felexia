@@ -26,7 +26,7 @@ const article: BlogArticle = {
     "Migrer, ce n’est pas recopier tout le classeur. On fixe un périmètre, une date de bascule, et on n’émet plus les factures à deux endroits.",
     "Avant d’importer : ICE, IF, RC, fichier clients nettoyé, factures encore ouvertes, catalogue, soldes de banque et de caisse à la date choisie.",
     "L’article 145 du code général des impôts demande une série continue et l’ICE sur les factures ; l’article 211, une conservation de dix ans. Le tableur d’origine se range, il ne reste pas un second livre.",
-    `FelexiaERP ESSENTIEL reprend la facturation, les règlements, les journaux, la TVA avec export SIMPL, les achats et une trésorerie simple, à ${offer.monthly} MAD HT par mois. Devis, stock et paie sont dans PRO, sur devis.`,
+    `Felexia ESSENTIEL reprend la facturation, les règlements, les journaux, la TVA avec export SIMPL, les achats et une trésorerie simple, à ${offer.monthly} MAD HT par mois. Devis, stock et paie sont dans PRO, sur devis.`,
   ],
   introduction: [
     "Beaucoup de PME tiennent encore les clients, les factures et les relances dans un classeur Excel. Cela tient tant que le volume reste bas et qu’une seule personne touche au fichier. Dès que les numéros se recoupent, qu’un ICE manque ou que le comptable reçoit trois versions du même mois, le tableur coûte du temps.",
@@ -179,7 +179,7 @@ const article: BlogArticle = {
   sources: [
     { label: "Direction générale des impôts — Code général des impôts, édition 2026 (préambule : loi de finances n° 50-25, Bulletin officiel n° 7465 bis du 16 décembre 2025). Articles 145 (III, VIII) et 211, lus le 1er décembre 2026 dans la copie PDF publiée par ccme.ma.", href: "https://ccme.ma/files/CGI+2026+FR.pdf", consulted },
     { label: "Direction générale des impôts — page Téléservices (SIMPL-TVA et autres services en ligne).", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le périmètre ESSENTIEL et le lien vers PRO.", href: "/logiciel-facturation-maroc", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 1er décembre 2026.",

@@ -41,7 +41,7 @@ export default async function InvitationPage({ searchParams }: {
               <BrandLogo variant="horizontal" size="md" />
             </span>
           </div>
-          <h1 className="text-2xl font-semibold">Votre invitation Felexia Pro</h1>
+          <h1 className="text-2xl font-semibold">Votre invitation Felexia</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">Rejoignez votre entreprise en quelques instants.</p>
         </CardHeader>
         <CardContent>

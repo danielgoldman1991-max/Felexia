@@ -14,9 +14,9 @@ import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import { createPublicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createPublicMetadata({
-  title: "Conditions générales | FelexiaERP",
+  title: "Conditions générales | Felexia",
   description:
-    "Conditions générales de FelexiaERP, logiciel de facturation et de gestion pour les PME au Maroc.",
+    "Conditions générales de Felexia, logiciel de facturation et de gestion pour les PME au Maroc.",
   path: "/conditions",
 });
 
@@ -48,7 +48,7 @@ export default function ConditionsPage() {
 
   return (
     <LegalPageLayout
-      title="Conditions générales de FelexiaERP"
+      title="Conditions générales de Felexia"
       intro={
         <LegalParagraph>
           Les présentes conditions générales d&apos;utilisation et de service régissent

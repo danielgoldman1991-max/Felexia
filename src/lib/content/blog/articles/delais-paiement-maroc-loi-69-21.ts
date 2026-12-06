@@ -158,9 +158,9 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — page Téléservices. L’actualité du 21 mars 2025 indique le chemin Téléservices SIMPL / Espace professionnels / SIMPL-Délais de paiement, distinct de l’export SIMPL-TVA.", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le quotidien de la facture, des avoirs et des règlements cité dans l’encadré.", href: "/logiciel-facturation-maroc", consulted },
     { label: "Felexia — page ESSENTIEL : clients, factures avec articles ou lignes libres, avoirs, règlements, ICE sur le PDF, achats, banque et caisse. Devis, commandes et stock dans PRO.", href: "/essentiel", consulted },
-    { label: "Felexia — page Tarifs, le 30 novembre 2026 : ESSENTIEL à 99 HT MAD par mois ou 1 188 HT MAD par an, essai de 15 jours sans carte bancaire. PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs, le 6 décembre 2026 : ESSENTIEL à 99 HT MAD par mois ou 990 HT MAD par an, 2 mois offerts, essai de 15 jours sans carte bancaire. PRO sur devis.", href: "/pricing", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 30 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;

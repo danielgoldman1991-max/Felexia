@@ -142,7 +142,7 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — Code général des impôts, édition 2026, article 99-A. Le taux de 20 % de l’exemple fictif ne vaut que si l’opération n’est pas au 99-B.", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc : factures, avoirs et règlements", href: "/logiciel-facturation-maroc", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF et XML, sans connexion officielle à la DGI", href: "/facturation-electronique-maroc", consulted },
-    { label: "Felexia — page Tarifs, consultée le 19/11/2026 : 99 MAD HT par mois, 1 188 MAD HT par an, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs, consultée le 6 décembre 2026 : 99 MAD HT par mois, 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 19 novembre 2026.",
 };

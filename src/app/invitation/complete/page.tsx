@@ -36,7 +36,7 @@ export default async function CompleteInvitationPage({
               <span className="inline-block rounded-xl bg-white/95 px-3 py-2 shadow-sm ring-1 ring-black/5">
                 <BrandLogo variant="horizontal" size="md" />
               </span>
-              <p className="text-sm font-semibold text-[var(--secondary)]">FelexiaERP</p>
+              <p className="text-sm font-semibold text-[var(--secondary)]">Felexia</p>
             </div>
             <h1 className="text-2xl font-semibold">Session expirée</h1>
             <p className="mt-2 text-sm text-[var(--muted)]">
@@ -147,7 +147,7 @@ export default async function CompleteInvitationPage({
             <span className="inline-block rounded-xl bg-white/95 px-3 py-2 shadow-sm ring-1 ring-black/5">
               <BrandLogo variant="horizontal" size="md" />
             </span>
-            <p className="text-sm font-semibold text-[var(--secondary)]">FelexiaERP</p>
+            <p className="text-sm font-semibold text-[var(--secondary)]">Felexia</p>
           </div>
           <h1 className="text-2xl font-semibold">Rejoindre {orgName}</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">

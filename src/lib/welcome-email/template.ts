@@ -1,7 +1,7 @@
 import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import { FELEXIA_WHATSAPP_NUMBER } from "@/lib/subscriptions/quote-contact";
 
-/** Welcome e-mail of a new FelexiaERP account. Never contains a password: only the sign-in e-mail and links. */
+/** Welcome e-mail of a new Felexia account. Never contains a password: only the sign-in e-mail and links. */
 export type WelcomeEmailInput = {
   /** Public base URL, e.g. https://felexia.pro (no trailing slash). */
   appUrl: string;
@@ -22,7 +22,7 @@ export const WELCOME_LOGO_URL = "https://felexia.pro/brand/felexiaerp-logo-email
 export const WELCOME_LOGO_WIDTH = 200;
 export const WELCOME_LOGO_HEIGHT = 73;
 export const WELCOME_WHATSAPP_DISPLAY = "+212 6 14 50 50 90";
-const WHATSAPP_MESSAGE = "Bonjour, j’ai besoin d’aide sur FelexiaERP.";
+const WHATSAPP_MESSAGE = "Bonjour, j’ai besoin d’aide sur Felexia.";
 
 export function whatsappSupportHref(): string {
   return `https://wa.me/${FELEXIA_WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
@@ -54,11 +54,11 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
   };
   const logo = input.logoUrl ?? WELCOME_LOGO_URL;
   const greeting = firstName ? `Bonjour ${firstName},` : "Bonjour,";
-  const subject = firstName ? `Bienvenue sur FelexiaERP, ${firstName} : votre espace est prêt` : "Bienvenue sur FelexiaERP : votre espace est prêt";
+  const subject = firstName ? `Bienvenue sur Felexia, ${firstName} : votre espace est prêt` : "Bienvenue sur Felexia : votre espace est prêt";
   const preheader = `Votre essai gratuit de ${trial} est lancé, sans carte bancaire. Voici de quoi vous reconnecter et bien démarrer.`;
   const intro = organization
-    ? `Bienvenue sur FelexiaERP ! Votre espace « ${organization} » est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`
-    : `Bienvenue sur FelexiaERP ! Votre espace est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`;
+    ? `Bienvenue sur Felexia ! Votre espace « ${organization} » est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`
+    : `Bienvenue sur Felexia ! Votre espace est prêt et votre essai gratuit de ${trial} est lancé. Aucune carte bancaire n’est demandée.`;
   const passwordLine = input.usesGoogle
     ? "Vous vous êtes inscrit avec Google : sur la page de connexion, choisissez de nouveau Google avec cette adresse. Il n’y a pas de mot de passe à retenir."
     : "Mot de passe : celui que vous avez choisi à l’inscription. Par sécurité, nous ne l’envoyons jamais par e-mail.";
@@ -92,7 +92,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
     "L’équipe Felexia",
     "",
     "—",
-    "Vous recevez ce message unique parce qu’un compte FelexiaERP vient d’être créé avec cette adresse.",
+    "Vous recevez ce message unique parce qu’un compte Felexia vient d’être créé avec cette adresse.",
     "https://felexia.pro",
   ].join("\n");
 
@@ -164,12 +164,12 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
       <tr><td class="logo-header" bgcolor="#ffffff" style="padding:24px 28px 8px 28px;background-color:#ffffff;">
         <table role="presentation" cellpadding="0" cellspacing="0" class="logo-plate" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;">
           <tr><td bgcolor="#ffffff" style="background-color:#ffffff;border-radius:12px;padding:0;">
-            <img class="logo-img" src="${e(logo)}" width="${WELCOME_LOGO_WIDTH}" height="${WELCOME_LOGO_HEIGHT}" alt="FelexiaERP" style="display:block;border:0;width:${WELCOME_LOGO_WIDTH}px;height:auto;max-width:${WELCOME_LOGO_WIDTH}px;background-color:#ffffff;">
+            <img class="logo-img" src="${e(logo)}" width="${WELCOME_LOGO_WIDTH}" height="${WELCOME_LOGO_HEIGHT}" alt="Felexia" style="display:block;border:0;width:${WELCOME_LOGO_WIDTH}px;height:auto;max-width:${WELCOME_LOGO_WIDTH}px;background-color:#ffffff;">
           </td></tr>
         </table>
       </td></tr>
       <tr><td class="text" bgcolor="#ffffff" style="padding:12px 28px 0 28px;background-color:#ffffff;color:#0f172a;">
-        <h1 class="heading" style="margin:0 0 14px 0;font-size:26px;line-height:32px;font-weight:700;color:#0f172a;">Bienvenue sur FelexiaERP&nbsp;!</h1>
+        <h1 class="heading" style="margin:0 0 14px 0;font-size:26px;line-height:32px;font-weight:700;color:#0f172a;">Bienvenue sur Felexia&nbsp;!</h1>
         <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;color:#334155;">${e(greeting)}</p>
         <p style="margin:0 0 22px 0;font-size:16px;line-height:24px;color:#334155;">${e(intro)}</p>
         <p style="margin:0 0 28px 0;">${button(links.app, "Ouvrir mon espace")}</p>
@@ -202,7 +202,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmail {
         Merci de votre confiance,<br><strong class="text-strong" style="color:#0f172a;">L’équipe Felexia</strong>
       </td></tr>
       <tr><td class="footer text-muted" bgcolor="#ffffff" style="padding:16px 28px 26px 28px;font-size:12px;line-height:18px;background-color:#ffffff;color:#64748b;border-top:1px solid #e8edf6;">
-        Vous recevez ce message unique parce qu’un compte FelexiaERP vient d’être créé avec l’adresse ${e(email)}.<br>
+        Vous recevez ce message unique parce qu’un compte Felexia vient d’être créé avec l’adresse ${e(email)}.<br>
         <a href="https://felexia.pro" style="color:#64748b;">felexia.pro</a>
       </td></tr>
     </table>

@@ -25,7 +25,7 @@ const stripe = {
   prices: { retrieve: async id => {
     state.calls.prices++;
     const [, code, interval] = id.split("_");
-    const amounts = { essentiel: { monthly: 99, yearly: 1188 }, business: { monthly: 690, yearly: 6900 }, premium: { monthly: 1290, yearly: 12900 } };
+    const amounts = { essentiel: { monthly: 99, yearly: 990 }, business: { monthly: 690, yearly: 6900 }, premium: { monthly: 1290, yearly: 12900 } };
     return { id, active: true, type: "recurring", billing_scheme: "per_unit", currency: "mad",
       unit_amount: amounts[code][interval] * 100,
       recurring: { interval: interval === "yearly" ? "year" : "month", interval_count: 1, usage_type: "licensed" },

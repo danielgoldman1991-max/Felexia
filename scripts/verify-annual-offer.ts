@@ -18,15 +18,15 @@ let failed = 0;
 const check = (ok: boolean, label: string) => { console.log((ok ? "ok   " : "FAIL ") + label); if (!ok) failed++; };
 
 const off = run({});
-check(!off.active && off.yearly === 1188 && off.label === "sans remise", "Sans variable : 1 188 MAD HT/an, « sans remise » (comportement actuel)");
-check(off.priceId === "price_standardYearly", "Sans variable : le Price annuel actuel reste utilisé");
+check(off.active && off.yearly === 990 && off.monthly === 99 && off.label === "2 mois offerts", "Sans Price d'offre : 990 MAD HT/an affichés, « 2 mois offerts »");
+check(off.priceId === "price_standardYearly", "Sans Price d'offre : le checkout annuel reste sur le Price historique");
 
 const bad = run({ NEXT_PUBLIC_STRIPE_PRICE_ESSENTIEL_ANNUAL_OFFER: "990" });
-check(!bad.active && bad.yearly === 1188, "Valeur qui n'est pas un Price Stripe : offre inactive");
+check(bad.yearly === 990 && bad.priceId === "price_standardYearly", "Valeur qui n'est pas un Price Stripe : affichage 990, Price historique conservé");
 
 const on = run({ NEXT_PUBLIC_STRIPE_PRICE_ESSENTIEL_ANNUAL_OFFER: "price_offer990" });
 check(on.active && on.yearly === 990 && on.monthly === 99 && on.label === "2 mois offerts", "Avec Price : 990 MAD HT/an, « 2 mois offerts », mensuel inchangé");
-check(on.priceId === "price_offer990", "Avec Price : le checkout annuel utilise le nouveau Price");
+check(on.priceId === "price_offer990", "Avec Price : le checkout annuel utilise ce Price");
 check(on.oldMaps === "essentiel" && on.all.includes("price_standardYearly"), "Avec Price : les abonnés annuels existants restent reconnus");
 
 if (failed) { console.error(failed + " échec(s)"); process.exit(1); }

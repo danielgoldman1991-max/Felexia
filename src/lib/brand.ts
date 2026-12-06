@@ -1,5 +1,5 @@
 export const BRAND = {
-  name: "FelexiaERP",
+  name: "Felexia",
   shortName: "Felexia",
   tagline: "Mini ERP moderne pour PME marocaines",
   logoHorizontal: "/brand/felexiaerp-logo-horizontal.png",

@@ -184,7 +184,7 @@ const article: BlogArticle = {
     { label: "Ministère de la Justice, portail Adala — Dahir formant Code des obligations et des contrats, version consolidée du 18 mars 2021. Articles 19, 27, 29, 30, 65-1, 65-2 et note sur la loi n° 31-08 (Bulletin officiel n° 5932 du 7 avril 2011).", href: "https://adala.justice.gov.ma/api/uploads/2024/02/28/Code%20des%20Obligations%20et%20des%20Contrats_compressed-1709126934943.pdf", consulted },
     { label: "Secrétariat général du gouvernement — Bulletin officiel n° 7204 du 15 juin 2023 : loi n° 69-21 modifiant le code de commerce (délais de paiement), lue le 30 novembre 2026 pour le guide dédié.", href: "https://www.sgg.gov.ma/BO/AR/3111/2023/BO_7204_Ar.pdf", consulted: "30/11/2026" },
     { label: "Felexia — page PRO : devis, commandes et livraisons, offre sur devis.", href: "/pro", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 5 décembre 2026.",
 };

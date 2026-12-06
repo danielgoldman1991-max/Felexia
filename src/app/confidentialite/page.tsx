@@ -14,9 +14,9 @@ import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { createPublicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createPublicMetadata({
-  title: "Confidentialité | FelexiaERP",
+  title: "Confidentialité | Felexia",
   description:
-    "Politique de confidentialité de FelexiaERP, logiciel de gestion pour les PME au Maroc : données, cookies et mesure d’audience du site public.",
+    "Politique de confidentialité de Felexia, logiciel de gestion pour les PME au Maroc : données, cookies et mesure d’audience du site public.",
   path: "/confidentialite",
 });
 
@@ -38,7 +38,7 @@ const toc = [
 export default function ConfidentialitePage() {
   return (
     <LegalPageLayout
-      title="Confidentialité de FelexiaERP"
+      title="Confidentialité de Felexia"
       intro={
         <>
           <LegalParagraph>

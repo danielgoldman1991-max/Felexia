@@ -52,7 +52,7 @@ const shareImage = {
   url: canonicalUrl(SEO_SHARE_IMAGE),
   width: 1200,
   height: 630,
-  alt: "FelexiaERP, logiciel de gestion et ERP pour les PME au Maroc",
+  alt: "Felexia, logiciel de gestion et ERP pour les PME au Maroc",
 };
 
 /** Search Console meta tag. Empty or invalid values stay disabled: no code is invented. */
@@ -277,7 +277,7 @@ export function getBlogStructuredData(posts: readonly {
     "@context": "https://schema.org",
     "@type": "Blog",
     "@id": `${url}#blog`,
-    name: "Guides FelexiaERP",
+    name: "Guides Felexia",
     description: "Guides sur le logiciel de gestion, la facturation et le stock pour les PME au Maroc.",
     url,
     inLanguage: "fr-MA",

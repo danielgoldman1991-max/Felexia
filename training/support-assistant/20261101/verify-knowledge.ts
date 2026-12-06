@@ -21,10 +21,10 @@ check("No private bearer or API credentials enter public knowledge", !/Bearer\s+
 check("No historic PRO price is exposed", !/1[\s\u202f]*290|12[\s\u202f]*900/.test(corpus));
 const essential = getPlanDefinition("essentiel");
 check("Approved ESSENTIEL monthly tariff is99 MAD", essential.monthlyPrice === 99 && essential.currency === "MAD");
-check("Approved annual tariff is1188 MAD without a discount", essential.yearlyPrice === 1188 && essential.yearlyPrice === essential.monthlyPrice * 12);
+check("Approved annual tariff is 990 MAD, two months included", essential.yearlyPrice === 990 && essential.yearlyPrice === essential.monthlyPrice * 10);
 check("Monthly HT price follows the plan configuration", byId("essential-pricing").content.includes(essential.monthlyPrice.toLocaleString("fr-FR") + " HT MAD /mois"));
 check("Annual HT price follows the plan configuration", byId("essential-pricing").content.includes(essential.yearlyPrice.toLocaleString("fr-FR") + " HT MAD /an"));
-check("Knowledge explicitly excludes annual savings", byId("essential-pricing").content.includes("sans remise") && !/deux mois offerts|two monthly payments|شهرين/.test(byId("essential-pricing").content));
+check("Knowledge states the annual two-month offer", byId("essential-pricing").content.includes("2 mois") && !byId("essential-pricing").content.includes("sans remise"));
 check("Trial duration follows the actual trial config", byId("trial").content.includes(DEFAULT_TRIAL_DURATION_LABEL));
 check("PRO user quota follows the actual plan config", byId("pro").content.includes(String(getPlanDefinition("premium").limits.users) + " utilisateurs"));
 check("PRO quotation-only policy is explicit", byId("pro").content.includes("exclusivement sur devis") && byId("pro").content.includes("Aucun montant mensuel/annuel PRO"));

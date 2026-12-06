@@ -10,7 +10,7 @@ type ChatError = { message: string };
 
 const MAX_MESSAGE_LENGTH = 2_000;
 // Prefilled first message; the number and the tracked whatsapp_click classification stay unchanged.
-const WHATSAPP_HREF = "https://wa.me/212614505090?text=" + encodeURIComponent("Bonjour, je veux essayer FelexiaERP");
+const WHATSAPP_HREF = "https://wa.me/212614505090?text=" + encodeURIComponent("Bonjour, je veux essayer Felexia");
 
 /* The floating help buttons must never sit on top of page content.
    While they would cover text, a link, a button, a field or an image, the dock fades out;

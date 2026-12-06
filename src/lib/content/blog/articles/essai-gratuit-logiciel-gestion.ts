@@ -159,13 +159,13 @@ const article: BlogArticle = {
     { href: "/blog/erp-maroc-pme", label: "ERP au Maroc pour une PME" },
   ],
   sources: [
-    { label: `Felexia — page Tarifs, consultée le 26 novembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, essai de ${offer.trial} sans carte, jusqu’à ${offer.users} utilisateurs. PRO sur devis. Devis, commandes et stock hors ESSENTIEL.`, href: "/pricing", consulted },
+    { label: `Felexia — page Tarifs, consultée le 6 décembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, essai de ${offer.trial} sans carte, jusqu’à ${offer.users} utilisateurs. PRO sur devis. Devis, commandes et stock hors ESSENTIEL.`, href: "/pricing", consulted },
     { label: "Felexia — page ESSENTIEL : société, logo, ICE, articles ou lignes libres, factures, avoirs, achats, banque, caisse, journaux, déclaration de TVA, export XML, essai, consultation après échéance.", href: "/essentiel", consulted },
     { label: "Felexia — page PRO : stock, inventaire physique, livraisons, réceptions, comptabilité approfondie, dossiers du personnel, paie préparatoire. L’essai public concerne uniquement ESSENTIEL.", href: "/pro", consulted },
     { label: "Felexia — accueil, questions fréquentes : absence de carte, consultation après les 15 jours, import CSV des clients et fournisseurs, export PDF et CSV.", href: "/", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI.", href: "/facturation-electronique-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Les fonctions et les prix sont ceux publiés sur felexia.pro le 26 novembre 2026. Mis à jour le 26 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Les fonctions et les prix sont ceux publiés sur felexia.pro le 6 décembre 2026. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;

@@ -29,7 +29,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "overview", title: "Felexia, votre gestion d’entreprise au Maroc",
     keywords: ["felexia", "erp", "gestion entreprise", "pme", "logiciel", "business management", "company", "المقاولة", "الشركة", "تسيير", "شنو", "chno", "chnou"],
-    content: "FelexiaERP est un service de gestion d’entreprise en ligne, édité par Felexia Pro et pensé pour les PME marocaines. ESSENTIEL rassemble les ventes, les achats, les clients, les fournisseurs, la facturation, les règlements, la trésorerie et les journaux. PRO ouvre le périmètre ERP étendu. La facturation électronique est une fonctionnalité incluse, pas une offre qui remplace ESSENTIEL. Le service fonctionne dans un navigateur sur ordinateur, tablette et téléphone.",
+    content: "Felexia est un service de gestion d’entreprise en ligne, édité par Felexia Pro et pensé pour les PME marocaines. ESSENTIEL rassemble les ventes, les achats, les clients, les fournisseurs, la facturation, les règlements, la trésorerie et les journaux. PRO ouvre le périmètre ERP étendu. La facturation électronique est une fonctionnalité incluse, pas une offre qui remplace ESSENTIEL. Le service fonctionne dans un navigateur sur ordinateur, tablette et téléphone.",
     href: "/#essentiel",
   },
   {
@@ -281,7 +281,7 @@ export const SUPPORT_KNOWLEDGE_ARTICLES: SupportKnowledgeArticle[] = [
   {
     id: "legal", title: "Éditeur et informations légales",
     keywords: ["éditeur", "editeur", "felexia conseils", "mentions légales", "mentions legales", "conditions", "contrat", "cgv", "cgu", "entreprise éditrice", "publisher", "terms", "legal notices", "ناشر", "شروط"],
-    content: `FelexiaERP est édité par ${LEGAL_CONFIG.companyName}, au Maroc. Les mentions légales, la politique de confidentialité et les conditions générales sont accessibles depuis le pied de page du site. Le tarif applicable à ESSENTIEL est celui affiché au moment de la souscription ; les modalités PRO figurent dans le devis accepté. Les informations juridiques non renseignées, comme une adresse, un numéro ICE/RC, un capital ou un numéro CNDP, ne doivent jamais être inventées par l’assistant. Pour une question contractuelle spécifique, contactez l’équipe.`,
+    content: `Felexia est édité par ${LEGAL_CONFIG.companyName}, au Maroc. Les mentions légales, la politique de confidentialité et les conditions générales sont accessibles depuis le pied de page du site. Le tarif applicable à ESSENTIEL est celui affiché au moment de la souscription ; les modalités PRO figurent dans le devis accepté. Les informations juridiques non renseignées, comme une adresse, un numéro ICE/RC, un capital ou un numéro CNDP, ne doivent jamais être inventées par l’assistant. Pour une question contractuelle spécifique, contactez l’équipe.`,
     href: "/conditions",
   },
 ];

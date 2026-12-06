@@ -17,7 +17,7 @@ const mail = buildWelcomeEmail(base);
 const all = `${mail.subject}\n${mail.preheader}\n${mail.html}\n${mail.text}`;
 
 // 1. Content.
-ok(/Bienvenue sur FelexiaERP/.test(mail.subject) && mail.subject.includes("Samira"), "subject welcomes the user");
+ok(/Bienvenue sur Felexia/.test(mail.subject) && mail.subject.includes("Samira"), "subject welcomes the user");
 ok(mail.text.includes("bwtdmbq9+bienvenue@mail.grokbot.com") && mail.html.includes("bwtdmbq9+bienvenue@mail.grokbot.com"), "sign-in e-mail is recalled (text and HTML)");
 for (const url of ["https://felexia.pro/login", "https://felexia.pro/mot-de-passe-oublie", "https://felexia.pro/dashboard", "https://felexia.pro/tiers/new?type=customer", "https://felexia.pro/facturation/factures/new", "https://felexia.pro/parametres/documents", "https://felexia.pro/parametres/numerotation"]) {
   ok(mail.text.includes(url) && mail.html.includes(url.replace(/&/g, "&amp;")), `link ${url}`);
@@ -26,7 +26,7 @@ ok(mail.text.includes("15 jours") && /sans carte|Aucune carte bancaire/.test(mai
 eq(FELEXIA_WHATSAPP_NUMBER, "212614505090", "support number is the one already published on the site");
 ok(whatsappSupportHref().startsWith("https://wa.me/212614505090?text=") && mail.html.includes("https://wa.me/212614505090?text=") && mail.text.includes("+212 6 14 50 50 90"), "WhatsApp support link and number");
 ok(mail.html.includes("#2454D8") && mail.html.includes("https://felexia.pro/brand/felexiaerp-logo-email.png"), "Felexia blue and hosted email logo");
-ok(/alt="FelexiaERP"/.test(mail.html) && mail.html.includes('width="200"') && mail.html.includes('height="73"'), "logo has alt, width and height");
+ok(/alt="Felexia"/.test(mail.html) && mail.html.includes('width="200"') && mail.html.includes('height="73"'), "logo has alt, width and height");
 ok(mail.html.includes("logo-header") && mail.html.includes("background-color:#ffffff") && mail.html.includes("data-ogsc") && mail.html.includes("prefers-color-scheme"), "logo sits on a light plate with dark-mode fallbacks");
 ok(mail.html.includes('content="light dark"') && mail.html.includes("data-ogsb") && mail.html.includes("#1e1e22") && mail.html.includes("#e4e4e7"), "dark-mode styles set explicit dark surfaces and light text");
 ok(mail.html.includes('class="card"') && mail.html.includes('bgcolor="#ffffff"') && mail.html.includes("background-color:#ffffff") && !mail.html.includes("linear-gradient"), "card uses a solid bgcolor so Gmail can invert background and text together");

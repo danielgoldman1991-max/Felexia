@@ -1,4 +1,4 @@
-// Config commerciale FelexiaERP.
+// Config commerciale Felexia.
 // Source unique pour savoir quels plans sont commercialisés publiquement.
 // PRO conserve le code historique "premium" pour les abonnements et Stripe.
 // Business reste disponible uniquement pour les abonnements existants.

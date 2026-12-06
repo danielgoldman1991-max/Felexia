@@ -1,7 +1,7 @@
 /**
- * Configuration juridique centrale de FelexiaERP.
+ * Configuration juridique centrale de Felexia.
  *
- * FelexiaERP est un produit / service SaaS faisant partie intégrante de la
+ * Felexia est un produit / service SaaS faisant partie intégrante de la
  * société éditrice : Felexia Pro.
  *
  * Seules les informations réelles doivent être renseignées. Toute information
@@ -18,7 +18,7 @@ export const LEGAL_CONFIG = {
   companyName: process.env.NEXT_PUBLIC_LEGAL_COMPANY_NAME ?? "Felexia Pro",
 
   /** Produit / service. */
-  productName: "FelexiaERP",
+  productName: "Felexia",
 
   /** Forme juridique (ex. "SARL") — null tant que non configurée. */
   legalForm: process.env.NEXT_PUBLIC_LEGAL_FORM ?? null,

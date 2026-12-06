@@ -8,8 +8,8 @@ const article: BlogArticle = {
   slug: "declaration-tva-export-simpl",
   path: "/blog/declaration-tva-export-simpl",
   title: "Tutoriel : déclaration TVA et export SIMPL | Felexia",
-  description: "Préparez la déclaration de TVA dans FelexiaERP, contrôlez les anomalies, puis exportez le relevé XML à déposer vous-même sur SIMPL, en ESSENTIEL ou PRO.",
-  h1: "Déclaration de TVA et export SIMPL-TVA avec FelexiaERP",
+  description: "Préparez la déclaration de TVA dans Felexia, contrôlez les anomalies, puis exportez le relevé XML à déposer vous-même sur SIMPL, en ESSENTIEL ou PRO.",
+  h1: "Déclaration de TVA et export SIMPL-TVA avec Felexia",
   category: "tva-fiscalite",
   publishedAt: "2026-11-19",
   updatedAt: "2026-11-19",
@@ -18,7 +18,7 @@ const article: BlogArticle = {
   cover: {
     webp: "/images/blog/blog-declaration-tva-export-simpl.webp",
     avif: "/images/blog/blog-declaration-tva-export-simpl.avif",
-    alt: "Couverture bleue du tutoriel FelexiaERP : déclaration de TVA, export SIMPL-TVA, offres ESSENTIEL et PRO, données fictives.",
+    alt: "Couverture bleue du tutoriel Felexia : déclaration de TVA, export SIMPL-TVA, offres ESSENTIEL et PRO, données fictives.",
     width: 1600,
     height: 900,
   },
@@ -29,9 +29,9 @@ const article: BlogArticle = {
     "Si l’IF ou l’ICE manque, ou si la période n’est pas un mois ou un trimestre civil, le téléchargement est refusé et le motif est affiché.",
   ],
   introduction: [
-    "Ce tutoriel montre comment préparer une déclaration de TVA dans FelexiaERP, lire les contrôles, puis télécharger le relevé de déductions au format attendu par SIMPL-TVA. ",
+    "Ce tutoriel montre comment préparer une déclaration de TVA dans Felexia, lire les contrôles, puis télécharger le relevé de déductions au format attendu par SIMPL-TVA. ",
     "Les captures viennent d’une société de démonstration : les noms, les identifiants et les montants affichés sont fictifs. ",
-    "FelexiaERP prépare le fichier. Le dépôt sur le portail de la Direction générale des impôts reste votre responsabilité, ou celle de votre conseil.",
+    "Felexia prépare le fichier. Le dépôt sur le portail de la Direction générale des impôts reste votre responsabilité, ou celle de votre conseil.",
   ],
   blocks: [
     h2("prerequis", "Ce qu’il faut renseigner avant de calculer"),
@@ -39,14 +39,14 @@ const article: BlogArticle = {
     p("La périodicité se règle depuis Journaux, Déclaration TVA, puis Périodicité et régime. Le mensuel écrit un régime 1 et une période de 1 à 12, le mois civil. Le trimestriel écrit un régime 2 et une période de 1 à 4, le trimestre civil : janvier-mars, avril-juin, juillet-septembre ou octobre-décembre."),
     shot(
       "tuto-tva-01-menu-tva.webp",
-      "Menu Journaux de FelexiaERP, avec l’entrée Déclaration TVA, sur une société de démonstration.",
+      "Menu Journaux de Felexia, avec l’entrée Déclaration TVA, sur une société de démonstration.",
       "Figure 1. L’entrée Déclaration TVA est dans Journaux, pour ESSENTIEL comme pour PRO. Données fictives.",
       1600,
       1215,
     ),
     shot(
       "tuto-tva-02-periodicite-regime.webp",
-      "Écran Périodicité TVA de FelexiaERP, avec le choix mensuel ou trimestriel et le régime d’exigibilité.",
+      "Écran Périodicité TVA de Felexia, avec le choix mensuel ou trimestriel et le régime d’exigibilité.",
       "Figure 2. Mensuel ou trimestriel, et régime d’encaissement ou des débits. Données fictives.",
       1600,
       910,
@@ -63,7 +63,7 @@ const article: BlogArticle = {
     p("Un fournisseur étranger sans ICE marocain de 15 chiffres ne peut pas figurer dans le fichier. Le téléchargement est alors refusé, avec le nom du fournisseur, le nombre de factures concernées et un lien vers la fiche."),
     shot(
       "tuto-tva-03-fiche-if-ice.webp",
-      "Fiche fournisseur FelexiaERP où l’ICE et l’identifiant fiscal sont côte à côte, avec la mention requis pour déduire la TVA.",
+      "Fiche fournisseur Felexia où l’ICE et l’identifiant fiscal sont côte à côte, avec la mention requis pour déduire la TVA.",
       "Figure 4. ICE et IF sur la fiche fournisseur. Les numéros de la capture sont fictifs.",
       1600,
       1272,
@@ -82,7 +82,7 @@ const article: BlogArticle = {
     ]),
     shot(
       "tuto-tva-04-reglement-fournisseur-modes.webp",
-      "Formulaire de règlement fournisseur FelexiaERP, avec la liste des modes de paiement jusqu’à l’effet et la compensation.",
+      "Formulaire de règlement fournisseur Felexia, avec la liste des modes de paiement jusqu’à l’effet et la compensation.",
       "Figure 5. Le mode choisi sur le règlement devient le code mp. Données fictives.",
       1600,
       1286,
@@ -90,7 +90,7 @@ const article: BlogArticle = {
     shot(
       "tuto-tva-modes-paiement-mp.webp",
       "Tableau des sept codes de mode de paiement du relevé SIMPL-TVA, d’espèces à autre.",
-      "Figure 6. Correspondance entre le libellé FelexiaERP et l’identifiant mp.",
+      "Figure 6. Correspondance entre le libellé Felexia et l’identifiant mp.",
       1600,
       551,
     ),
@@ -106,7 +106,7 @@ const article: BlogArticle = {
     p("Une période comme le 30 juin au 30 juillet est refusée : elle ne correspond ni à un mois civil ni à un trimestre civil. Le message le dit avant d’écrire une période fausse dans le fichier."),
     shot(
       "tuto-tva-05-liste-declarations.webp",
-      "Liste des déclarations de TVA dans FelexiaERP, avec le lien vers une nouvelle déclaration.",
+      "Liste des déclarations de TVA dans Felexia, avec le lien vers une nouvelle déclaration.",
       "Figure 8. Liste des déclarations de la société de démonstration.",
       1600,
       1416,
@@ -123,7 +123,7 @@ const article: BlogArticle = {
     p("Ces messages apparaissent aussi avant le téléchargement. Un refus 422 n’est pas une erreur générique : il nomme la pièce et, quand c’est possible, le lien de correction."),
     shot(
       "tuto-tva-07-detail-declaration.webp",
-      "Détail d’une déclaration de TVA FelexiaERP, avec les totaux collectée, récupérable et due.",
+      "Détail d’une déclaration de TVA Felexia, avec les totaux collectée, récupérable et due.",
       "Figure 10. Totaux de la déclaration. Les montants de la capture sont fictifs.",
       1600,
       1585,
@@ -162,12 +162,12 @@ const article: BlogArticle = {
       1360,
     ),
     h3("deposer", "Déposer le fichier vous-même"),
-    p("Vous ouvrez le portail SIMPL de la DGI, vous choisissez la déclaration de TVA de la période, puis vous versez le relevé de déductions. FelexiaERP ne se connecte pas à ce portail et n’envoie pas le fichier à votre place."),
+    p("Vous ouvrez le portail SIMPL de la DGI, vous choisissez la déclaration de TVA de la période, puis vous versez le relevé de déductions. Felexia ne se connecte pas à ce portail et n’envoie pas le fichier à votre place."),
     h2("controle-comptes", "Contrôler les comptes 4455 et 3455"),
     p("La page Contrôle TVA compare la TVA des factures validées au solde des comptes 4455, TVA collectée, et 3455, TVA récupérable. L’écart signale une pièce non comptabilisée ou un compte mal lettré. Il ne remplace pas la revue de votre conseil."),
     shot(
       "tuto-tva-10-controle-tva-comptes.webp",
-      "Page Contrôle TVA de FelexiaERP comparant les factures aux comptes 4455 et 3455.",
+      "Page Contrôle TVA de Felexia comparant les factures aux comptes 4455 et 3455.",
       "Figure 15. Contrôle factures et comptes. Société de démonstration.",
       1600,
       1239,
@@ -196,7 +196,7 @@ const article: BlogArticle = {
     },
     {
       question: "Qui envoie le fichier à la DGI ?",
-      answer: "Vous, ou la personne que vous mandatez. FelexiaERP prépare le ZIP et le XML. Il ne dépose pas la déclaration sur SIMPL et ne signe pas le dépôt.",
+      answer: "Vous, ou la personne que vous mandatez. Felexia prépare le ZIP et le XML. Il ne dépose pas la déclaration sur SIMPL et ne signe pas le dépôt.",
     },
     {
       question: "ESSENTIEL et PRO ont-ils le même export ?",
@@ -222,7 +222,7 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — Code général des impôts, édition 2026, articles 95, 99, 108, 110 et 111", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
     { label: "Felexia — article TVA au Maroc pour une PME", href: "/blog/tva-maroc-pme", consulted },
   ],
-  disclaimer: "Vous restez responsable du dépôt sur SIMPL. FelexiaERP prépare la déclaration et le fichier ; il ne les transmet pas à l’administration et ne dépose pas à votre place. Captures : société de test, données fictives.",
+  disclaimer: "Vous restez responsable du dépôt sur SIMPL. Felexia prépare la déclaration et le fichier ; il ne les transmet pas à l’administration et ne dépose pas à votre place. Captures : société de test, données fictives.",
 };
 
 export default article;

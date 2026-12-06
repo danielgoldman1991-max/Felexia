@@ -32,7 +32,7 @@ const article: BlogArticle = {
   ],
   blocks: [
     h2("essentiel-au-quotidien", "ESSENTIEL, pour facturer et suivre la trésorerie"),
-    p(`ESSENTIEL s’adresse aux entreprises qui veulent structurer la gestion courante : retrouver les documents d’un tiers et savoir ce qui reste à encaisser ou à payer. Le prix est ${offer.monthly} HT MAD par mois, ou ${offer.yearly} HT MAD par an, sans remise. L’offre comprend 1 entreprise, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois et ${offer.storageGb} Go de stockage.`),
+    p(`ESSENTIEL s’adresse aux entreprises qui veulent structurer la gestion courante : retrouver les documents d’un tiers et savoir ce qui reste à encaisser ou à payer. Le prix est ${offer.monthly} HT MAD par mois, ou ${offer.yearly} HT MAD par an, 2 mois offerts. L’offre comprend 1 entreprise, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois et ${offer.storageGb} Go de stockage.`),
     p(`Les nouveaux essais durent ${offer.trial} et ne demandent pas de carte bancaire. Vous créez le compte, puis vous confirmez l’entreprise. À l’échéance, un abonnement actif est nécessaire pour poursuivre les créations et les modifications. Les données restent consultables selon les droits de chaque compte.`),
     h3("ce-que-vous-faites-dans-essentiel", "Ce que vous faites dans l’espace"),
     p("Côté ventes, vous retrouvez les clients et les coordonnées de facturation. Vous préparez les factures avec des articles du catalogue ou des lignes libres, puis les avoirs et les règlements. Le PDF reprend le logo, les coordonnées et l’ICE lorsque ces éléments sont renseignés dans les paramètres. Vous les vérifiez avant d’envoyer le document."),
@@ -54,7 +54,7 @@ const article: BlogArticle = {
       caption: "ESSENTIEL et PRO, d’après les pages publiques du 3 novembre 2026",
       columns: ["Sujet", "ESSENTIEL", "PRO"],
       rows: [
-        ["Prix", `${offer.monthly} HT MAD / mois ou ${offer.yearly} HT MAD / an, sans remise annuelle`, "Sur devis, aucun prix en ligne"],
+        ["Prix", `${offer.monthly} HT MAD / mois ou ${offer.yearly} HT MAD / an, 2 mois offerts`, "Sur devis, aucun prix en ligne"],
         ["Essai", `${offer.trial}, sans carte bancaire`, "Sur devis"],
         ["Entreprise", "1", "1, socle ESSENTIEL inclus"],
         ["Utilisateurs", `Jusqu’à ${offer.users}`, `Jusqu’à ${offer.proUsers}`],
@@ -151,7 +151,7 @@ const article: BlogArticle = {
     },
     {
       question: "Où voir le prix exact ?",
-      answer: `Le prix ESSENTIEL publié est ${offer.monthly} HT MAD par mois ou ${offer.yearly} HT MAD par an, sans remise annuelle. PRO n’a pas de prix en ligne : la page Tarifs indique « Sur devis ».`,
+      answer: `Le prix ESSENTIEL publié est ${offer.monthly} HT MAD par mois ou ${offer.yearly} HT MAD par an, 2 mois offerts. PRO n’a pas de prix en ligne : la page Tarifs indique « Sur devis ».`,
     },
     {
       question: "L’essai donne-t-il accès au stock et à l’inventaire physique ?",

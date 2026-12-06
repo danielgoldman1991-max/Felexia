@@ -198,10 +198,10 @@ const article: BlogArticle = {
     { label: "Chambre des représentants — adoption en première lecture, le 14 novembre 2026, du projet de loi de finances n° 60-26 pour 2027, puis transmission à la Chambre des conseillers. Page « AdoptionPLF27L1 ». Aucune mesure de facture électronique n’est attribuée à ce vote dans le présent article.", href: "https://www.chambredesrepresentants.ma/fr/AdoptionPLF27L1", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI.", href: "/facturation-electronique-maroc", consulted },
     { label: "Felexia — page ESSENTIEL : clients, factures avec articles ou lignes libres, avoirs, règlements, ICE sur le PDF, achats, banque et caisse. Devis, commandes et stock dans PRO.", href: "/essentiel", consulted },
-    { label: "Felexia — page Tarifs, le 27 novembre 2026 : ESSENTIEL à 99 HT MAD par mois ou 1 188 HT MAD par an, essai de 15 jours sans carte bancaire. Parcours PDF/XML et archivage inclus. PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs, le 6 décembre 2026 : ESSENTIEL à 99 HT MAD par mois ou 990 HT MAD par an, 2 mois offerts, essai de 15 jours sans carte bancaire. Parcours PDF/XML et archivage inclus. PRO sur devis.", href: "/pricing", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le quotidien cité dans l’encadré.", href: "/logiciel-facturation-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 27 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;
