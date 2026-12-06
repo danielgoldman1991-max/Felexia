@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { LandingEffects } from "@/components/landing/LandingEffects";
@@ -5,11 +6,12 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { NewsletterBand } from "@/components/newsletter/NewsletterForm";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import styles from "@/components/marketing/blog.module.css";
+import { InvoiceTemplateOffer } from "@/components/marketing/InvoiceTemplateOffer";
 import { GuideDownloadButton } from "@/components/guides/GuideDownload";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BLOG_ARTICLES, blogCategoryLabel } from "@/lib/content/blog/index";
 import type { BlogArticle as BlogArticleData, TextRun } from "@/lib/content/blog/types";
-import { formatBlogDate, headings, readingMinutes } from "@/lib/content/blog/text";
+import { formatBlogDate, headings, leadMagnetInsertIndex, readingMinutes } from "@/lib/content/blog/text";
 import { getBlogPostingStructuredData, getBreadcrumbStructuredData, getFaqPageStructuredData } from "@/lib/seo";
 import "@/styles/landing.css";
 import "@/components/landing/landing-conversion.css";
@@ -44,6 +46,7 @@ function Toc({ article }: { article: BlogArticleData }) {
 
 export function BlogArticle({ article }: { article: BlogArticleData }) {
   const minutes = readingMinutes(article);
+  const magnetAt = leadMagnetInsertIndex(article.blocks);
   return (
     <div id="top" className={"landing marketing-site " + styles.page}>
       <JsonLd id="felexia-article" data={getBlogPostingStructuredData(article)} />
@@ -105,19 +108,20 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                 </aside>
               ) : null}
               {article.blocks.map((block, index) => {
-                if (block.type === "h2") return <h2 key={block.id} id={block.id}>{block.text}</h2>;
-                if (block.type === "h3") return <h3 key={block.id} id={block.id}>{block.text}</h3>;
-                if (block.type === "p") return <p key={index}><Rich runs={block.runs} /></p>;
-                if (block.type === "ul") {
-                  return (
-                    <ul key={index}>
+                const offer = index === magnetAt ? <InvoiceTemplateOffer /> : null;
+                let body: ReactNode;
+                if (block.type === "h2") body = <h2 id={block.id}>{block.text}</h2>;
+                else if (block.type === "h3") body = <h3 id={block.id}>{block.text}</h3>;
+                else if (block.type === "p") body = <p><Rich runs={block.runs} /></p>;
+                else if (block.type === "ul") {
+                  body = (
+                    <ul>
                       {block.items.map((item, itemIndex) => <li key={itemIndex}><Rich runs={item} /></li>)}
                     </ul>
                   );
-                }
-                if (block.type === "table") {
-                  return (
-                    <div key={index} className={styles.tableWrap} role="region" aria-label={block.caption} tabIndex={0}>
+                } else if (block.type === "table") {
+                  body = (
+                    <div className={styles.tableWrap} role="region" aria-label={block.caption} tabIndex={0}>
                       <table>
                         <caption>{block.caption}</caption>
                         <thead>
@@ -131,28 +135,25 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                       </table>
                     </div>
                   );
-                }
-                if (block.type === "checklist") {
-                  return (
-                    <section key={index} className={styles.checklist} aria-label={block.title}>
+                } else if (block.type === "checklist") {
+                  body = (
+                    <section className={styles.checklist} aria-label={block.title}>
                       <h3>{block.title}</h3>
                       <ul>
                         {block.items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{item}</span></li>)}
                       </ul>
                     </section>
                   );
-                }
-                if (block.type === "figure") {
-                  return (
-                    <figure key={index} className={styles.figure}>
+                } else if (block.type === "figure") {
+                  body = (
+                    <figure className={styles.figure}>
                       <img src={block.src} width={block.width} height={block.height} alt={block.alt} loading="lazy" decoding="async" />
                       <figcaption>{block.caption}</figcaption>
                     </figure>
                   );
-                }
-                if (block.type === "example") {
-                  return (
-                    <section key={index} className={styles.example} aria-label={block.title}>
+                } else if (block.type === "example") {
+                  body = (
+                    <section className={styles.example} aria-label={block.title}>
                       <p className={styles.exampleKicker}>{block.kicker}</p>
                       <h3>{block.title}</h3>
                       <p className={styles.exampleNote}>{block.note}</p>
@@ -166,16 +167,19 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                       </dl>
                     </section>
                   );
+                } else {
+                  const tone = block.tone === "accountant" ? styles.calloutAccountant : block.tone === "product" ? styles.calloutProduct : styles.calloutNote;
+                  body = (
+                    <aside className={styles.callout + " " + tone}>
+                      <h3>{block.title}</h3>
+                      {block.paragraphs?.map((paragraph, paragraphIndex) => <p key={paragraphIndex}><Rich runs={paragraph} /></p>)}
+                      {block.items ? <ul>{block.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+                    </aside>
+                  );
                 }
-                const tone = block.tone === "accountant" ? styles.calloutAccountant : block.tone === "product" ? styles.calloutProduct : styles.calloutNote;
-                return (
-                  <aside key={index} className={styles.callout + " " + tone}>
-                    <h3>{block.title}</h3>
-                    {block.paragraphs?.map((paragraph, paragraphIndex) => <p key={paragraphIndex}><Rich runs={paragraph} /></p>)}
-                    {block.items ? <ul>{block.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}
-                  </aside>
-                );
+                return <Fragment key={block.type === "h2" || block.type === "h3" ? block.id : index}>{offer}{body}</Fragment>;
               })}
+              {magnetAt >= article.blocks.length ? <InvoiceTemplateOffer /> : null}
               <section className={styles.faq} aria-labelledby="faq-titre">
                 <h2 id="faq-titre">Questions fréquentes</h2>
                 <div className={styles.questions}>

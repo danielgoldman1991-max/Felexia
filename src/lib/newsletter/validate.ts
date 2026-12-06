@@ -1,6 +1,9 @@
 import { getProductGuide, guideSource } from "@/lib/content/product-guides";
 
 export const NEWSLETTER_SOURCES = ["footer", "popup", "blog", "guides"] as const;
+/** Fits newsletter_subscribers.source and guide_downloads.guide_slug without a schema change. */
+export const INVOICE_TEMPLATE_SLUG = "modele-facture";
+export const INVOICE_TEMPLATE_SOURCE = "guide:modele-facture";
 export type NewsletterSource = (typeof NEWSLETTER_SOURCES)[number];
 export const GUIDE_SECTORS = ["Commerce", "Services", "BTP", "Industrie", "Agriculture", "Autre"] as const;
 
@@ -11,6 +14,12 @@ export type NewsletterLead = {
   firstName: string | null;
   company: string | null;
   source: NewsletterSource;
+};
+
+export type InvoiceTemplateLead = {
+  email: string;
+  slug: typeof INVOICE_TEMPLATE_SLUG;
+  source: typeof INVOICE_TEMPLATE_SOURCE;
 };
 
 export type GuideLead = {
@@ -80,6 +89,19 @@ export function parseNewsletterBody(body: unknown): ParseResult<NewsletterLead> 
     ok: true,
     honeypot: false,
     lead: { email, firstName: firstName.value, company: company.value, source: fields.source as NewsletterSource },
+  };
+}
+
+export function parseInvoiceTemplateBody(body: unknown): ParseResult<InvoiceTemplateLead> {
+  const fields = record(body);
+  if (!fields) return { ok: false, error: "Le formulaire est incomplet." };
+  if (honeypotFilled(fields)) return { ok: true, honeypot: true };
+  const email = normalizeEmail(fields.email);
+  if (!email) return { ok: false, error: "Indiquez une adresse e-mail valide." };
+  return {
+    ok: true,
+    honeypot: false,
+    lead: { email, slug: INVOICE_TEMPLATE_SLUG, source: INVOICE_TEMPLATE_SOURCE },
   };
 }
 

@@ -40,7 +40,7 @@ function contentUnder(x: number, y: number, dock: HTMLElement): boolean {
     if (dock.contains(element) || element === document.documentElement || element === document.body) continue;
     const style = getComputedStyle(element);
     if (style.visibility === "hidden" || Number(style.opacity) === 0) continue;
-    if (element.matches(INTERACTIVE) || element.closest("a, button, label, summary")) return true;
+    if (element.matches(INTERACTIVE) || element.closest("a, button, label, summary, [data-felexia-lead]")) return true;
     if (textAt(element, x, y)) return true;
     if (opaque(element)) return false;
   }

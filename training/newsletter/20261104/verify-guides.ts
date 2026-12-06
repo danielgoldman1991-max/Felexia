@@ -9,7 +9,10 @@ import { hasAuthSessionCookie } from "../../../src/lib/newsletter/audience";
 import { handleGuideProfile, handleGuideRequest, handleNewsletterSignup, handleUnsubscribe } from "../../../src/lib/newsletter/http";
 import { promptHidden, promptRecord, NEWSLETTER_PROMPT_DAYS } from "../../../src/lib/newsletter/prompt-storage";
 import { PUBLIC_SITE_PATHS, isPublicSitePath } from "../../../src/lib/public-site";
-import { normalizeEmail, parseGuideBody, parseGuideProfileBody, parseNewsletterBody } from "../../../src/lib/newsletter/validate";
+import { INVOICE_TEMPLATE_SOURCE, INVOICE_TEMPLATE_SLUG, normalizeEmail, parseGuideBody, parseGuideProfileBody, parseInvoiceTemplateBody, parseNewsletterBody } from "../../../src/lib/newsletter/validate";
+import { handleInvoiceTemplateLead } from "../../../src/lib/newsletter/http";
+import { leadMagnetInsertIndex } from "../../../src/lib/content/blog/text";
+import modeleDevis from "../../../src/lib/content/blog/articles/modele-devis-maroc";
 
 const results: string[] = [];
 function check(value: unknown, name: string) { assert.ok(value, name); results.push(name); }
@@ -137,6 +140,58 @@ async function main() {
   check(duplicate.status === 200 && duplicateBody.status === "already" && duplicateBody.message === "Vous êtes déjà inscrit.", "Duplicate newsletter is a success");
   const foreign = await handleGuideRequest(new Request(`${origin}/api/guides/request`, { method: "POST", headers: { origin: "https://evil.invalid", "content-type": "application/json" }, body: "{}" }), async () => { saved += 1; throw new Error("no"); });
   check(foreign.status === 403 && saved === 1, "Cross-site guide request is refused");
+
+  const migrationSource = migration.match(/newsletter_subscribers_source_check check \(\s*source ~ '([^']+)'/)?.[1];
+  const downloadSlug = migration.match(/guide_downloads_slug_check check \(guide_slug ~ '([^']+)'\)/)?.[1];
+  check(Boolean(migrationSource) && new RegExp(migrationSource!).test(INVOICE_TEMPLATE_SOURCE), "Invoice template source fits the existing subscriber check");
+  check(Boolean(downloadSlug) && new RegExp(downloadSlug!).test(INVOICE_TEMPLATE_SLUG), "Invoice template slug fits the existing download check");
+  const templateLead = parseInvoiceTemplateBody({ email: "  Ada@Example.com ", fax_number: "" });
+  check(templateLead.ok && !templateLead.honeypot && templateLead.lead.email === "ada@example.com" && templateLead.lead.source === "guide:modele-facture" && templateLead.lead.slug === "modele-facture", "Invoice template lead keeps the existing guide source shape");
+  check(!parseInvoiceTemplateBody({ email: "pas-un-email" }).ok, "Invoice template rejects an invalid email");
+  let templateSaves = 0;
+  const templateBot = await handleInvoiceTemplateLead(request(`${origin}/api/newsletter/modele-facture`, { email: "ada@example.com", fax_number: "bot" }), async () => { templateSaves += 1; return { status: "ready" }; });
+  check(templateBot.status === 200 && templateSaves === 0, "Invoice template honeypot stores nothing");
+  const templateSaved = await handleInvoiceTemplateLead(request(`${origin}/api/newsletter/modele-facture`, { email: "Ada@Example.com" }), async (lead) => {
+    templateSaves += 1;
+    check(lead.email === "ada@example.com" && lead.source === INVOICE_TEMPLATE_SOURCE, "Handler passes the invoice template lead");
+    return { status: "ready" };
+  });
+  const templateBody = await templateSaved.json() as { ok?: boolean; status?: string };
+  check(templateSaved.status === 200 && templateBody.ok === true && templateBody.status === "ready" && templateSaves === 1, "Invoice template signup succeeds without a message payload");
+  const templateForeign = await handleInvoiceTemplateLead(new Request(`${origin}/api/newsletter/modele-facture`, { method: "POST", headers: { origin: "https://evil.invalid", "content-type": "application/json" }, body: "{}" }), async () => { templateSaves += 1; return { status: "ready" }; });
+  check(templateForeign.status === 403 && templateSaves === 1, "Cross-site invoice template request is refused");
+  const routeSource = readFileSync(resolve("src/app/api/newsletter/modele-facture/route.ts"), "utf8");
+  const offerSource = readFileSync(resolve("src/components/marketing/InvoiceTemplateOffer.tsx"), "utf8");
+  check(routeSource.includes("saveInvoiceTemplateLead") && !/resend|nodemailer|sendMail/i.test(routeSource + offerSource), "Invoice template route records the address and does not send a message");
+  const xlsx = readFileSync(resolve("public/modeles/modele-facture-maroc.xlsx"));
+  const pdfFile = readFileSync(resolve("public/modeles/modele-facture-maroc.pdf"));
+  let zipOffset = 0;
+  let sheetXml = "";
+  while (zipOffset + 30 < xlsx.length && xlsx.readUInt32LE(zipOffset) === 0x04034b50) {
+    const nameLen = xlsx.readUInt16LE(zipOffset + 26);
+    const extra = xlsx.readUInt16LE(zipOffset + 28);
+    const size = xlsx.readUInt32LE(zipOffset + 18);
+    const start = zipOffset + 30 + nameLen + extra;
+    const fileName = xlsx.subarray(zipOffset + 30, zipOffset + 30 + nameLen).toString();
+    if (fileName === "xl/worksheets/sheet1.xml") sheetXml = xlsx.subarray(start, start + size).toString("utf8");
+    zipOffset = start + size;
+  }
+  const wording = [
+    readFileSync(resolve("scripts/build-modele-facture-maroc.mjs"), "utf8"),
+    readFileSync(resolve("src/components/marketing/InvoiceTemplateOffer.tsx"), "utf8"),
+    sheetXml,
+  ].join("\n").toLowerCase();
+  check(xlsx.subarray(0, 2).toString() === "PK" && sheetXml.includes("B23*C23") && sheetXml.includes("SUM(G23:G27)") && sheetXml.includes("001234567000084") && xlsx.includes(Buffer.from("2454D8")), "Workbook stores HT, TVA and TTC formulas with a fictional ICE");
+  const pdfText = [...pdfFile.toString("latin1").matchAll(/<([0-9A-Fa-f]{4,})>/g)].map((match) => {
+    let text = "";
+    for (let index = 0; index < match[1].length; index += 2) text += String.fromCharCode(Number.parseInt(match[1].slice(index, index + 2), 16));
+    return text;
+  }).join("");
+  check(pdfFile.subarray(0, 5).toString() === "%PDF-" && pdfText.includes("001234567000084") && pdfText.includes("Modèle vierge") && pdfText.includes("Échéance"), "Blank invoice PDF is a real file with the fictional example");
+  check(!wording.includes("conforme") && !wording.includes("automatique") && !/\bocr\b/i.test(wording), "Template files avoid forbidden wording");
+  const slot = leadMagnetInsertIndex(modeleDevis.blocks);
+  const secondHeading = modeleDevis.blocks.findIndex((block, index) => block.type === "h2" && modeleDevis.blocks.slice(0, index).filter((item) => item.type === "h2").length === 1);
+  check(secondHeading > 0 && slot > secondHeading && slot < modeleDevis.blocks.length && modeleDevis.blocks[slot]?.type === "h2", "Invoice offer sits after the second heading, on the next section boundary");
 
   const unsub = await handleUnsubscribe(request(`${origin}/api/newsletter/unsubscribe`, { token: "not-a-token" }), async () => "done");
   check(unsub.status === 400, "Unsubscribe rejects a malformed token before storage");
