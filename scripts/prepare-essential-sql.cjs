@@ -22,7 +22,7 @@ for(const [file,expected,alias] of releases){
  bodies.push('-- '+file+'\n-- SHA256 '+hash+'\n'+core.trim());
  checks.push('('+match[1]+') as '+alias);
 }
-const output='-- Felexia Pro Essentiel: migrations 098 to 101, validated release.\n-- Execute this complete file in the Felexia Supabase SQL Editor.\n-- One transaction: an error rolls back the complete batch. Existing document\n-- numbers, amounts, memberships and account currencies are not rewritten.\nbegin;\nset local lock_timeout = \'15s\';\nset local statement_timeout = \'180s\';\n\n'+bodies.join('\n\n')+'\n\ncommit;\n\nselect '+checks.join(',\n  ')+';\n';
+const output='-- Felexia Essentiel: migrations 098 to 101, validated release.\n-- Execute this complete file in the Felexia Supabase SQL Editor.\n-- One transaction: an error rolls back the complete batch. Existing document\n-- numbers, amounts, memberships and account currencies are not rewritten.\nbegin;\nset local lock_timeout = \'15s\';\nset local statement_timeout = \'180s\';\n\n'+bodies.join('\n\n')+'\n\ncommit;\n\nselect '+checks.join(',\n  ')+';\n';
 const destination=path.join(root,'supabase/essential-launch-098-101.sql');fs.writeFileSync(destination,output);
 const report={date:new Date().toISOString(),file:'supabase/essential-launch-098-101.sql',sha256:createHash('sha256').update(output).digest('hex'),bytes:Buffer.byteLength(output),transactions:1,migrations:releases.map(([file,sha256,indicator])=>({file,sha256,indicator}))};
 fs.writeFileSync(path.join(root,'training/essential-fixes/20261031/sql-release.json'),JSON.stringify(report,null,2)+'\n');

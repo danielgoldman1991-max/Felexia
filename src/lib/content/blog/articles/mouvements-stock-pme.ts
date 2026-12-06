@@ -169,7 +169,7 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — Code général des impôts, édition 2026 (fichier « CGI 2026 FR.pdf », édition listée au 30 décembre 2025). Article 145-II (inventaires de fin d’exercice en quantités et en valeurs) et article 145-XI (exclusion de la contribution professionnelle unique et de l’auto-entrepreneur, sauf l’adresse électronique).", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
     { label: "Direction générale des impôts — page Documentation fiscale, rubrique Code général des impôts, édition 2026 indiquée au 30 décembre 2025.", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
     { label: "Felexia — page Logiciel de gestion de stock : emplacements, entrées, sorties, transferts, réceptions fournisseurs, livraisons et retours dans PRO.", href: "/logiciel-gestion-stock-maroc", consulted },
-    { label: "Felexia — page Tarifs : stock par emplacement et mouvements dans PRO, sur devis ; ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : stock par emplacement et mouvements dans PRO, sur devis ; ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire.", href: "/pricing", consulted },
     { label: "Felexia — page PRO : périmètre et demande de devis.", href: "/pro", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 3 décembre 2026.",

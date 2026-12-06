@@ -28,7 +28,7 @@ const article: BlogArticle = {
   },
   essentials: [
     "Le prix d’un logiciel de gestion se lit poste par poste : abonnement ou licence, utilisateurs, modules, mise en place et reprise, formation, assistance, hébergement, puis le temps, les erreurs et les ressaisies de l’outil actuel.",
-    `Sur la page Tarifs du 26 novembre 2026, ESSENTIEL est à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, soit douze mois sans remise. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix public.`,
+    `Sur la page Tarifs du 6 décembre 2026, ESSENTIEL est à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, 2 mois offerts sur l’annuel. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix public.`,
     `Sur 12 mois, retenez le tarif annuel publié : ${twelve} MAD HT. Sur 36 mois, trois fois ce tarif font ${thirtySix} MAD HT. Aucun autre poste Felexia n’est chiffré sur cette page : ne le mettez pas à zéro.`,
     "Felexia édite ce site. Les montants Felexia viennent de la page Tarifs. Un autre tarif ne s’inscrit que s’il est lu le jour même sur la page de l’éditeur, avec le lien et la date.",
   ],
@@ -36,7 +36,7 @@ const article: BlogArticle = {
     "Le prix d’un logiciel de gestion au Maroc n’est pas une seule ligne. Comparez les mêmes postes, sur 12 mois puis sur 36 mois, et notez ce que le tarif n’affiche pas. ",
     `Le seul abonnement chiffré ici est celui de la page `,
     { href: "/pricing", label: "Tarifs" },
-    ` au 26 novembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, sans remise. PRO est sur devis. `,
+    ` au 6 décembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, 2 mois offerts. PRO est sur devis. `,
     "La grille de choix, avant le prix, est dans ",
     { href: "/blog/logiciel-gestion-pme-maroc", label: "10 critères pour un logiciel de gestion" },
     ". Le passage depuis un tableur est dans ",
@@ -59,16 +59,16 @@ const article: BlogArticle = {
       "."),
     h2("methode", "Le prix d’un logiciel de gestion au Maroc, sur 12 et 36 mois"),
     p("La méthode tient en quatre gestes. Relevez chaque poste sur la page de l’éditeur, avec la date. Écartez les postes non chiffrés : ils restent visibles, mais ils n’entrent pas dans l’addition. Additionnez ce qui est chiffré sur 12 mois. Recommencez sur 36 mois, en ne comptant qu’une fois les frais uniques déjà payés."),
-    p(`Pour Felexia ESSENTIEL, le seul poste chiffré le 26 novembre 2026 est l’abonnement. La page indique que l’année est douze mois sans remise : ${twelve} MAD HT. Sur 36 mois, trois fois ce tarif annuel font ${thirtySix} MAD HT. Formation, mise en place, assistance et hébergement distinct ne s’ajoutent pas : ils ne sont pas publiés. Ce n’est pas un coût nul.`),
+    p(`Pour Felexia ESSENTIEL, le seul poste chiffré le 6 décembre 2026 est l’abonnement. La page indique 2 mois offerts sur l’année : ${twelve} MAD HT. Sur 36 mois, trois fois ce tarif annuel font ${thirtySix} MAD HT. Formation, mise en place, assistance et hébergement distinct ne s’ajoutent pas : ils ne sont pas publiés. Ce n’est pas un coût nul.`),
     p(`PRO reste une proposition, sans prix en ligne. Jusqu’à ${offer.proUsers} utilisateurs, des documents commerciaux sans plafond mensuel et ${offer.proStorageGb} Go sont indiqués. Le montant se demande, il ne s’invente pas. Si votre besoin est le stock, les devis ou la paie, la comparaison s’arrête à « sur devis » tant que la proposition n’est pas écrite.`),
     h2("tableau", "Le tableau à remplir avant de choisir"),
-    p("La colonne Felexia est remplie avec la page Tarifs du 26 novembre 2026, et avec les pages ESSENTIEL et PRO pour le périmètre. La dernière colonne est la vôtre. N’y mettez un prix concurrent que si vous l’avez lu ce jour-là sur le site de l’éditeur."),
+    p("La colonne Felexia est remplie avec la page Tarifs du 6 décembre 2026, et avec les pages ESSENTIEL et PRO pour le périmètre. La dernière colonne est la vôtre. N’y mettez un prix concurrent que si vous l’avez lu ce jour-là sur le site de l’éditeur."),
     {
       type: "table",
-      caption: "Grille de coût, à compléter. Felexia : page Tarifs du 26 novembre 2026.",
+      caption: "Grille de coût, à compléter. Felexia : page Tarifs du 6 décembre 2026.",
       columns: ["Poste", "Ce qu’il faut noter", "Felexia, publié", "Autre outil"],
       rows: [
-        ["Abonnement ou licence", "Montant HT, mois ou année, remise écrite", `${offer.monthly} MAD HT/mois ou ${offer.yearly} MAD HT/an, sans remise`, "À relever, avec la date"],
+        ["Abonnement ou licence", "Montant HT, mois ou année, remise écrite", `${offer.monthly} MAD HT/mois ou ${offer.yearly} MAD HT/an, 2 mois offerts`, "À relever, avec la date"],
         ["Utilisateurs", "Nombre inclus, prix d’un utilisateur en plus s’il est publié", `Jusqu’à ${offer.users}. Aucun prix par utilisateur supplémentaire`, "À relever"],
         ["Périmètre dans le prix", "Factures, achats, devis, stock, paie", "Factures, avoirs, règlements, achats, banque, caisse, journaux, déclaration TVA et XML. Stock et inventaire physique : PRO", "À relever"],
         ["Plafonds", "Documents, stockage, entreprises", `${offer.documents} documents commerciaux/mois, ${offer.storageGb} Go, 1 entreprise. PRO : sans plafond mensuel, ${offer.proStorageGb} Go, sur devis`, "À relever"],
@@ -87,7 +87,7 @@ const article: BlogArticle = {
       type: "example",
       kicker: "Exemple fictif",
       title: "Atlas Menuiserie, Casablanca",
-      note: "Les montants de l’outil B sont inventés. Les montants Felexia sont ceux de la page Tarifs du 26 novembre 2026, abonnement seul.",
+      note: "Les montants de l’outil B sont inventés. Les montants Felexia sont ceux de la page Tarifs du 6 décembre 2026, abonnement seul.",
       rows: [
         { label: "Société", value: "Atlas Menuiserie", annotation: "Fictive. ICE 000000000000000." },
         { label: "Outil B, licence", value: "240,00 MAD HT / mois", annotation: "Chiffre fictif." },
@@ -146,15 +146,15 @@ const article: BlogArticle = {
   questions: [
     {
       question: "Quel est le prix public d’un logiciel de gestion Felexia ?",
-      answer: `Le 26 novembre 2026, la page Tarifs affiche ESSENTIEL à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, soit douze mois sans remise. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix public : la mise en place est sur devis.`,
+      answer: `Le 6 décembre 2026, la page Tarifs affiche ESSENTIEL à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, 2 mois offerts sur l’annuel. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix public : la mise en place est sur devis.`,
     },
     {
       question: "L’abonnement annuel est-il inférieur à douze mois ?",
-      answer: `Non. La page Tarifs indique que l’annuel est le même tarif, sans remise : ${twelve} MAD HT, soit douze fois ${offer.monthly} MAD HT. Sur 36 mois, trois fois ce tarif annuel font ${thirtySix} MAD HT.`,
+      answer: `Oui. La page Tarifs indique 2 mois offerts : ${twelve} MAD HT pour l’année, au lieu de douze fois ${offer.monthly} MAD HT. Sur 36 mois, trois fois ce tarif annuel font ${thirtySix} MAD HT.`,
     },
     {
       question: "Faut-il ajouter la formation, l’hébergement et la mise en place ?",
-      answer: "Seulement s’ils sont chiffrés. Sur la page Tarifs du 26 novembre 2026, ces postes ne le sont pas pour ESSENTIEL. On les laisse visibles dans la grille, sans les mettre à zéro. Pour PRO, la mise en place est sur devis, sans montant publié.",
+      answer: "Seulement s’ils sont chiffrés. Sur la page Tarifs du 6 décembre 2026, ces postes ne le sont pas pour ESSENTIEL. On les laisse visibles dans la grille, sans les mettre à zéro. Pour PRO, la mise en place est sur devis, sans montant publié.",
     },
     {
       question: "L’essai de 15 jours comprend-il le stock et l’inventaire physique ?",
@@ -183,13 +183,13 @@ const article: BlogArticle = {
     { href: "/blog/essai-gratuit-logiciel-gestion", label: "Plan d’essai sur 15 jours" },
   ],
   sources: [
-    { label: `Felexia — page Tarifs, consultée le 26 novembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, sans remise, essai de ${offer.trial} sans carte, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois, ${offer.storageGb} Go. PRO sur devis, sans prix public, jusqu’à ${offer.proUsers} utilisateurs, documents sans plafond mensuel, ${offer.proStorageGb} Go.`, href: "/pricing", consulted },
+    { label: `Felexia — page Tarifs, consultée le 6 décembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, 2 mois offerts, essai de ${offer.trial} sans carte, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois, ${offer.storageGb} Go. PRO sur devis, sans prix public, jusqu’à ${offer.proUsers} utilisateurs, documents sans plafond mensuel, ${offer.proStorageGb} Go.`, href: "/pricing", consulted },
     { label: "Felexia — page ESSENTIEL : factures, avoirs, articles ou lignes libres, achats, banque, caisse, journaux, déclaration de TVA, export XML, essai et périmètre laissé à PRO.", href: "/essentiel", consulted },
     { label: "Felexia — page PRO : devis, commandes, livraisons, achats et réceptions, stock, plan comptable, prévisions, dossiers du personnel, paie préparatoire, mise en place sur devis, essai public limité à ESSENTIEL.", href: "/pro", consulted },
     { label: "Felexia — accueil, questions fréquentes : import CSV des clients et des fournisseurs, export PDF et CSV, contact e-mail et WhatsApp sans délai publié, consultation des données après l’essai.", href: "/", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI ni signature électronique qualifiée.", href: "/facturation-electronique-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Les montants Felexia sont ceux de la page Tarifs au 26 novembre 2026. Les chiffres de l’outil B sont fictifs. Mis à jour le 26 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Les montants Felexia sont ceux de la page Tarifs au 6 décembre 2026. Les chiffres de l’outil B sont fictifs. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;

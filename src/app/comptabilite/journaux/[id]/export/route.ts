@@ -99,7 +99,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         <thead><tr><th>N° d’écriture</th><th>Date</th><th>Compte</th><th>Libellé de la ligne</th><th>Tiers</th><th>Débit</th><th>Crédit</th></tr></thead>
         <tbody>${lineRows}</tbody>
       </table>
-      <p class="caption">${cell(workspace.organization.name)} · Journal ${cell(detail.journal.code)} · Export Felexia Pro</p>
+      <p class="caption">${cell(workspace.organization.name)} · Journal ${cell(detail.journal.code)} · Export Felexia</p>
     </body>
   </html>`;
 

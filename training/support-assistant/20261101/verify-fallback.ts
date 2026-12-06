@@ -23,13 +23,13 @@ check("A short but explicit PRO follow-up answers PRO first", answer.sources[0]?
 answer = reply("Et son prix ?", "Que comprend PRO ?");
 check("An elliptical price follow-up can reuse the last explicit PRO entity", answer.sources[0]?.id === "pro" && !answer.reply.includes("999"));
 answer = reply("Et son prix ?", "Que comprend ESSENTIEL ?");
-check("An elliptical ESSENTIEL price uses its approved HT price and trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("99 HT MAD /mois") && answer.reply.includes("1 188 HT MAD /an") && answer.reply.includes("sans remise annuelle") && answer.reply.includes(DEFAULT_TRIAL_DURATION_LABEL));
+check("An elliptical ESSENTIEL price uses its approved HT price and trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("99 HT MAD /mois") && answer.reply.includes("990 HT MAD /an") && answer.reply.includes("2 mois offerts") && answer.reply.includes(DEFAULT_TRIAL_DURATION_LABEL));
 answer = reply("Can you answer in English?", "Que comprend ESSENTIEL ?");
 check("An explicit English language request restates the last topic in English", answer.sources[0]?.id === "essential" && answer.reply.includes("includes sales") && !answer.reply.includes("est l’offre"));
 answer = reply("What is the ESSENTIEL monthly and annual price?");
-check("English pricing uses99/1188 and the approved trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("99 HT MAD") && answer.reply.includes("1 188 HT MAD") && answer.reply.includes("excluding tax") && answer.reply.includes("no annual discount") && answer.reply.includes(`${DEFAULT_TRIAL_DAYS} days`));
+check("English pricing uses 99/990 and the approved trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("99 HT MAD") && answer.reply.includes("990 HT MAD") && answer.reply.includes("excluding tax") && answer.reply.includes("2 months included") && answer.reply.includes(`${DEFAULT_TRIAL_DAYS} days`));
 answer = reply("بالعربية من فضلك", "Quel est le prix ESSENTIEL ?");
-check("An explicit Arabic language request restates verified pricing and trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("درهم") && answer.reply.includes("99 HT MAD") && answer.reply.includes("1 188 HT MAD") && answer.reply.includes("غير شامل للضريبة") && answer.reply.includes("بلا تخفيض سنوي") && answer.reply.includes(`${DEFAULT_TRIAL_DAYS} يومًا`) && !answer.reply.includes("ESSENTIEL coûte"));
+check("An explicit Arabic language request restates verified pricing and trial duration", answer.sources[0]?.id === "essential-pricing" && answer.reply.includes("درهم") && answer.reply.includes("99 HT MAD") && answer.reply.includes("990 HT MAD") && answer.reply.includes("غير شامل للضريبة") && answer.reply.includes("شهرين مجانيين") && answer.reply.includes(`${DEFAULT_TRIAL_DAYS} يومًا`) && !answer.reply.includes("ESSENTIEL coûte"));
 for (const [question, duration] of [
   ["Comment fonctionne l’essai gratuit ?", DEFAULT_TRIAL_DURATION_LABEL],
   ["How long is the free trial?", `${DEFAULT_TRIAL_DAYS} days`],

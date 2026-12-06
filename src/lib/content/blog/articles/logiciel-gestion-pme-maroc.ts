@@ -77,7 +77,7 @@ const article: BlogArticle = {
       "."),
     h2("prix-essai", "Prix affiché, essai et nombre d’utilisateurs"),
     p("Comparez des montants de même période. Un essai peut couvrir la facturation et laisser le stock ou l’inventaire physique dans une autre offre."),
-    p(`Sur les pages Felexia consultées le 12 novembre 2026, ESSENTIEL est à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, soit douze mois sans remise. L’offre indique 1 entreprise, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois et ${offer.storageGb} Go. L’essai des nouveaux comptes dure ${offer.trial} et ne demande pas de carte bancaire. À l’échéance, un abonnement actif est nécessaire pour poursuivre les créations et les modifications. Les données restent consultables selon les droits de chaque compte.`),
+    p(`Sur les pages Felexia consultées le 6 décembre 2026, ESSENTIEL est à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, 2 mois offerts sur l’annuel. L’offre indique 1 entreprise, jusqu’à ${offer.users} utilisateurs, ${offer.documents} documents commerciaux par mois et ${offer.storageGb} Go. L’essai des nouveaux comptes dure ${offer.trial} et ne demande pas de carte bancaire. À l’échéance, un abonnement actif est nécessaire pour poursuivre les créations et les modifications. Les données restent consultables selon les droits de chaque compte.`),
     p(`PRO ajoute le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions et les dossiers du personnel. La page indique jusqu’à ${offer.proUsers} utilisateurs, des documents sans plafond mensuel et ${offer.proStorageGb} Go. Aucun montant n’est publié : la mise en place est sur devis, et l’essai public ne l’ouvre pas. Le détail des deux offres est dans `,
       { href: "/blog/choisir-entre-essentiel-et-pro", label: "ESSENTIEL ou PRO" },
       "."),
@@ -149,7 +149,7 @@ const article: BlogArticle = {
     },
     {
       question: "Quel prix comparer ?",
-      answer: `Des montants de même période, hors taxe, avec ce qui est inclus. ESSENTIEL est affiché à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, sans remise. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix en ligne.`,
+      answer: `Des montants de même période, hors taxe, avec ce qui est inclus. ESSENTIEL est affiché à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, 2 mois offerts. L’essai dure ${offer.trial}, sans carte bancaire. PRO n’a pas de prix en ligne.`,
     },
     {
       question: "L’essai donne-t-il le stock et l’inventaire physique ?",
@@ -180,11 +180,11 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — Code général des impôts, édition 2026 (fichier « CGI 2026 FR.pdf » sur tax.gov.ma). Préambule : loi de finances n° 50-25, Bulletin officiel n° 7465 bis. Articles 91, 92, 94, 99-A, 99-B, 145 (III, VIII, IX, X, XI) et note 1064.", href: "https://www.tax.gov.ma/wps/wcm/connect/08712531-1e81-4e28-a38b-2bd9edf8e09e/CGI+2026+FR.pdf?MOD=AJPERES", consulted },
     { label: "Secrétariat général du gouvernement — recherche des sommaires du Bulletin officiel, expressions exactes « facturation électronique », « facture électronique », « système informatique de facturation », et décrets contenant « article 145 », du 1er janvier 2018 au 12 novembre 2026. Une recherche de contrôle sur « code général des impôts » renvoie des textes, dont le Bulletin officiel n° 7465.", href: "https://www.sgg.gov.ma/Legislation/rechercheSommairesBO.aspx", consulted },
     { label: "Felexia — page ESSENTIEL : facturation, achats, trésorerie, journaux, limites, essai et périmètre PRO", href: "/essentiel", consulted },
-    { label: "Felexia — page Tarifs : 99 MAD HT par mois, 1 188 MAD HT par an, essai de 15 jours, PRO sur devis", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : 99 MAD HT par mois, 990 MAD HT par an, 2 mois offerts, essai de 15 jours, PRO sur devis", href: "/pricing", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF, XML, émission, archivage, absence de connexion officielle à la DGI", href: "/facturation-electronique-maroc", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le périmètre du quotidien cité dans l’encadré", href: "/logiciel-facturation-maroc", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 12 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 6 décembre 2026.",
 };
 
 export default article;

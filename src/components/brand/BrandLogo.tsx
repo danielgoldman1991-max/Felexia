@@ -3,7 +3,7 @@ import { ResponsiveImage } from "@/components/seo/ResponsiveImage";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 
-const LOGO_ALT = "FelexiaERP, logiciel de gestion pour PME au Maroc";
+const LOGO_ALT = "Felexia, logiciel de gestion pour PME au Maroc";
 
 export type BrandLogoProps = {
   variant?: "horizontal" | "mark";

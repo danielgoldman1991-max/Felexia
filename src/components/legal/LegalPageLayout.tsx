@@ -237,7 +237,7 @@ export function LegalPageLayout({
               href="https://www.linkedin.com/company/felexiaerp/"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="FelexiaERP sur LinkedIn (nouvel onglet)"
+              aria-label="Felexia sur LinkedIn (nouvel onglet)"
               className="inline-flex min-h-11 items-center text-slate-600 transition-colors hover:text-[#2454D8]"
             >
               LinkedIn

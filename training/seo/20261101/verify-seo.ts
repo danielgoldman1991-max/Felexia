@@ -62,7 +62,7 @@ async function main() {
   check(site["@graph"].every(node => node.url === PUBLIC_SITE_ORIGIN + "/"), "Structured site identities use the same www origin");
   const app = getSoftwareApplicationStructuredData();
   check(app["@type"] === "SoftwareApplication" && app.applicationCategory === "BusinessApplication", "Software describes business management");
-  check(JSON.stringify(app.offers.map(offer => offer.price)) === "[99,1188]", "Only the approved ESSENTIEL prices are encoded");
+  check(JSON.stringify(app.offers.map(offer => offer.price)) === "[99,990]", "Only the approved ESSENTIEL prices are encoded");
   check(app.offers.every(offer => offer.name.startsWith("ESSENTIEL") && offer.priceCurrency === "MAD" && offer.priceSpecification.valueAddedTaxIncluded === false), "PRO has no invented price and ESSENTIEL amounts explicitly exclude tax");
   check(JSON.stringify(app.offers.map(offer => offer.priceSpecification.billingDuration)) === '["P1M","P1Y"]', "Monthly and annual billing intervals are distinct");
   check(app.description.includes("15 jours") && app.description.includes("sans carte bancaire") && app.description.includes("PRO est disponible uniquement sur devis"), "Trial and quote-only PRO match the public product");

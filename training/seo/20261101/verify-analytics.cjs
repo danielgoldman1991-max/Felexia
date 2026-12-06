@@ -271,7 +271,7 @@ check("Child ignores supplied title/content, sanitizes referrers, and cannot boo
   assert.equal(runtime.felexiaStartAnalytics("G-TEST123", input), false);
   assert.equal(runtime.scripts.length, 1);
   const config = commands(runtime).find((command) => command[0] === "config")[2];
-  assert.equal(config.page_referrer, ""); assert.equal(config.page_title, "ERP PRO sur devis — FelexiaERP");
+  assert.equal(config.page_referrer, ""); assert.equal(config.page_title, "ERP PRO sur devis — Felexia");
   assert.ok(!JSON.stringify(commands(runtime)).match(/SECRET|private@example/));
   const update = commands(runtime).find((command) => command[0] === "consent" && command[1] === "update");
   assert.equal(update[2].ad_storage, "granted"); assert.equal(update[2].ad_user_data, "granted"); assert.equal(update[2].ad_personalization, "granted"); assert.equal(update[2].analytics_storage, "granted");

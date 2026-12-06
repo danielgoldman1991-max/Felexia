@@ -54,7 +54,7 @@ export function LandingWhy() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#1E66D0]">
-            Pourquoi FelexiaERP
+            Pourquoi Felexia
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#14213D] sm:text-4xl">
             Pensé pour les PME marocaines, efficace pour votre quotidien
@@ -83,7 +83,7 @@ export function LandingWhy() {
         <div className="mt-12 text-center">
           <Button asChild variant="landingPrimary" className="h-12 px-7">
             <Link href="/login?mode=register">
-              <span className="relative z-10 !text-white">Tester FelexiaERP gratuitement</span>
+              <span className="relative z-10 !text-white">Tester Felexia gratuitement</span>
             </Link>
           </Button>
         </div>

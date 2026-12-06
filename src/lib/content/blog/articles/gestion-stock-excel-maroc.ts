@@ -201,7 +201,7 @@ const article: BlogArticle = {
     { label: "Direction générale des impôts — page Documentation fiscale, rubrique Code général des impôts, édition 2026 indiquée au 30 décembre 2025.", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
     { label: "Felexia — page PRO : emplacements, mouvements, réceptions, livraisons, retours, limites et devis.", href: "/pro", consulted },
     { label: "Felexia — page ESSENTIEL : facturation, règlements et journaux, sans suivi des emplacements.", href: "/essentiel", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours, PRO sur devis, documents commerciaux sans plafond mensuel et 20 Go.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours, PRO sur devis, documents commerciaux sans plafond mensuel et 20 Go.", href: "/pricing", consulted },
     { label: "Felexia — logiciel de gestion de stock : mouvements, réceptions, livraisons, alerte de seuil et inventaire physique dans PRO.", href: "/logiciel-gestion-stock-maroc", consulted },
     { label: "Felexia — facturation électronique : PDF, XML, émission et archivage après activation, sans connexion officielle à la DGI.", href: "/facturation-electronique-maroc", consulted },
     { label: "Felexia — logiciel de facturation au Maroc, pour le quotidien de facturation cité dans l’encadré.", href: "/logiciel-facturation-maroc", consulted },

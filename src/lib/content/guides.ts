@@ -65,7 +65,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     description: `Factures avec ICE et mentions obligatoires, journaux comptables, TVA et export SIMPL-TVA pour PME au Maroc. Dès ${monthly} MAD HT/mois, essai 15 jours sans carte.`,
     eyebrow: "Facturation et gestion comptable · Maroc",
     h1: "Logiciel de facturation et de gestion comptable pour PME au Maroc",
-    introduction: `FelexiaERP est un logiciel en ligne pour établir vos factures avec l’ICE et les mentions obligatoires, suivre les règlements, tenir les journaux comptables et préparer la déclaration de TVA avec l’export SIMPL-TVA. L’offre ESSENTIEL couvre ce quotidien à ${monthly} MAD HT par mois, après un essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} sans carte bancaire. L’ERP PRO, sur devis, ajoute la comptabilité étendue, le stock, l’inventaire physique et la paie.`,
+    introduction: `Felexia est un logiciel en ligne pour établir vos factures avec l’ICE et les mentions obligatoires, suivre les règlements, tenir les journaux comptables et préparer la déclaration de TVA avec l’export SIMPL-TVA. L’offre ESSENTIEL couvre ce quotidien à ${monthly} MAD HT par mois, après un essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} sans carte bancaire. L’ERP PRO, sur devis, ajoute la comptabilité étendue, le stock, l’inventaire physique et la paie.`,
     publishedAt: "2026-11-03",
     sections: [
       {
@@ -213,14 +213,14 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         figures: [
           {
             src: "/images/guides/tva/tuto-tva-03-fiche-if-ice.webp",
-            alt: "Fiche fournisseur FelexiaERP où l’ICE et l’identifiant fiscal sont côte à côte, avec la mention requis pour déduire la TVA.",
+            alt: "Fiche fournisseur Felexia où l’ICE et l’identifiant fiscal sont côte à côte, avec la mention requis pour déduire la TVA.",
             caption: "Fiche fournisseur : ICE et IF côte à côte. Numéros fictifs.",
             width: 1600,
             height: 1272,
           },
           {
             src: "/images/guides/tva/tuto-tva-07-detail-declaration.webp",
-            alt: "Détail d’une déclaration de TVA FelexiaERP, avec les totaux collectée, récupérable et due.",
+            alt: "Détail d’une déclaration de TVA Felexia, avec les totaux collectée, récupérable et due.",
             caption: "Déclaration de TVA : totaux collectée, récupérable et due. Montants fictifs.",
             width: 1600,
             height: 1585,
@@ -289,7 +289,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
     kind: "landing",
     path: "/facturation-electronique-maroc",
-    title: "Facture électronique au Maroc | FelexiaERP",
+    title: "Facture électronique au Maroc | Felexia",
     description: "Facture électronique au Maroc : parcours PDF, XML, émission et archivage déjà complet, inclus ESSENTIEL et PRO. Connexion DGI et signature non activées.",
     eyebrow: "Facture électronique · Maroc",
     h1: "Facture électronique au Maroc : un parcours déjà complet",

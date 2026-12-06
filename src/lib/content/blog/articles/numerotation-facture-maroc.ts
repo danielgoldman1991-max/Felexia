@@ -159,7 +159,7 @@ const article: BlogArticle = {
     { label: "Secrétariat général du gouvernement — Bulletin officiel, édition de traduction officielle, n° 7465 bis du 25 joumada II 1447 (16 décembre 2025). Dahir n° 1-25-67 du 10 décembre 2025 portant promulgation de la loi de finances n° 50-25. Article 7 : modification, à compter du 1er janvier 2026, des articles 99 et 145 du CGI. L’extrait publié de l’article 145 réécrit les paragraphes I, X et XI. Il ne réécrit pas la série continue du III. L’extrait de l’article 99 maintient 20 % et 10 %.", href: "https://www.sgg.gov.ma/BO/FR/2873/2025/BO_7465-bis_fr.pdf", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc : factures, avoirs et règlements", href: "/logiciel-facturation-maroc", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF et XML des factures et avoirs clients, sans connexion officielle à la DGI", href: "/facturation-electronique-maroc", consulted },
-    { label: "Felexia — page Tarifs, consultée le 18/11/2026 : 99 MAD HT par mois, 1 188 MAD HT par an, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs, consultée le 6 décembre 2026 : 99 MAD HT par mois, 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 18 novembre 2026.",
 };

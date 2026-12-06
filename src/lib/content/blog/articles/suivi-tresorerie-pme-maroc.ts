@@ -26,7 +26,7 @@ const article: BlogArticle = {
     "Le suivi de trésorerie d’une PME, c’est voir dans un même tableau ce qui est en banque, ce qui est en caisse, et ce qui a déjà été encaissé ou reste dû.",
     "On pose d’abord les soldes d’ouverture à une date, puis on rattache chaque règlement à une facture, et on note les transferts entre la banque et la caisse.",
     "La liste des factures impayées complète le tableau : c’est l’argent encore à encaisser, pas la position du jour. Un rapprochement bancaire ou une prévision formalisée est un autre travail.",
-    `FelexiaERP ESSENTIEL suit la banque, la caisse, les transferts et les règlements, à ${offer.monthly} MAD HT par mois. Le rapprochement et les prévisions sont dans PRO, sur devis.`,
+    `Felexia ESSENTIEL suit la banque, la caisse, les transferts et les règlements, à ${offer.monthly} MAD HT par mois. Le rapprochement et les prévisions sont dans PRO, sur devis.`,
   ],
   introduction: [
     "Le relevé bancaire peut afficher un solde confortable, et la semaine suivante manquer. Souvent, la caisse, les acomptes déjà reçus et les factures encore ouvertes vivent dans des fichiers séparés. Personne n’a le même chiffre au même moment.",
@@ -171,7 +171,7 @@ const article: BlogArticle = {
   sources: [
     { label: "Secrétariat général du gouvernement — Bulletin officiel n° 7204 du 15 juin 2023, dahir n° 1-23-40 portant promulgation de la loi n° 69-21 (délais de paiement).", href: "https://www.sgg.gov.ma/BO/AR/3111/2023/BO_7204_Ar.pdf", consulted },
     { label: "Direction générale des impôts — page Téléservices (SIMPL-TVA et autres services en ligne), pour le contexte des modes de règlement déclarés.", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
     { label: "Felexia — page ESSENTIEL : comptes, caisses, mouvements et transferts ; le rapprochement et les prévisions sont renvoyés à PRO.", href: "/essentiel", consulted },
     { label: "Felexia — page Logiciel de facturation au Maroc, pour le rattachement des règlements aux pièces.", href: "/logiciel-facturation-maroc", consulted },
   ],

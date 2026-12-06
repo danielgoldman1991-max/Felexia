@@ -23,7 +23,7 @@ export async function GET() {
   return Response.json(
     {
       status: databaseReady ? "ok" : "unavailable",
-      app: "FelexiaERP",
+      app: "Felexia",
       environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
       checks: { database: databaseReady ? "ok" : "unavailable" },
     },

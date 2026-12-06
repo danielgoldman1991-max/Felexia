@@ -13,9 +13,9 @@ import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { createPublicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createPublicMetadata({
-  title: "Mentions légales | FelexiaERP",
+  title: "Mentions légales | Felexia",
   description:
-    "Mentions légales de FelexiaERP, logiciel de facturation et de gestion pour les PME au Maroc.",
+    "Mentions légales de Felexia, logiciel de facturation et de gestion pour les PME au Maroc.",
   path: "/mentions-legales",
 });
 
@@ -32,7 +32,7 @@ const toc = [
 export default function MentionsLegalesPage() {
   return (
     <LegalPageLayout
-      title="Mentions légales de FelexiaERP"
+      title="Mentions légales de Felexia"
       intro={
         <LegalParagraph>
           Le site {LEGAL_CONFIG.website} et le service {LEGAL_CONFIG.productName} sont édités et

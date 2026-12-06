@@ -54,7 +54,7 @@ export default async function LoginPage({
       <div className="flex w-full flex-col items-center justify-center px-6 py-12 lg:w-1/2">
         <div className="w-full max-w-xl">
           <div className="mb-10">
-            <Link href="/" aria-label="FelexiaERP - accueil" className="inline-block">
+            <Link href="/" aria-label="Felexia - accueil" className="inline-block">
               <BrandLogo variant="horizontal" size="lg" priority />
             </Link>
           </div>
@@ -74,7 +74,7 @@ export default async function LoginPage({
                 Connexion
               </h1>
               <p className="mt-3 text-base text-slate-500">
-                Accédez à votre espace FelexiaERP.
+                Accédez à votre espace Felexia.
               </p>
             </>
           )}

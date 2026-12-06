@@ -145,7 +145,7 @@ const article: BlogArticle = {
     { label: "Felexia — page Logiciel de facturation au Maroc : factures, avoirs et règlements", href: "/logiciel-facturation-maroc", consulted },
     { label: "Felexia — page Facture électronique au Maroc : PDF et XML des factures et avoirs clients, sans connexion officielle à la DGI", href: "/facturation-electronique-maroc", consulted },
     { label: "Felexia — page ESSENTIEL : avoirs clients et fournisseurs, essai et tarif affiché", href: "/essentiel", consulted },
-    { label: "Felexia — page Tarifs : 99 MAD HT par mois, 1 188 MAD HT par an, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : 99 MAD HT par mois, 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire", href: "/pricing", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 17 novembre 2026.",
 };

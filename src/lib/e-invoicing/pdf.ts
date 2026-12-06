@@ -45,7 +45,7 @@ export async function generateEInvoicePdf(snapshot: EInvoiceNormalizedSnapshot, 
   const issueTime = new Date(`${snapshot.issueDate}T00:00:00.000Z`);
   const doc = new PDFDocument({ size: "A4", margin: MARGIN, bufferPages: true, info: {
     Title: `${snapshot.sourceType === "customer_credit_note" ? s.credit : s.invoice} ${snapshot.number}`,
-    Author: snapshot.seller.name, Subject: s.profile, Creator: "Felexia Pro", Producer: "Felexia Pro / PDFKit",
+    Author: snapshot.seller.name, Subject: s.profile, Creator: "Felexia", Producer: "Felexia / PDFKit",
     CreationDate: issueTime, ModDate: issueTime,
   } });
   doc.registerFont("Latin", assets.latin);

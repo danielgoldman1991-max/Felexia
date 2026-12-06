@@ -169,7 +169,7 @@ const article: BlogArticle = {
     { label: "Secrétariat général du gouvernement — recherche des sommaires du Bulletin officiel : décret n° 2-11-63 du 20 mai 2011 instituant l’identifiant commun de l’entreprise, Bulletin officiel n° 5952 du 16 juin 2011 ; aucun résultat, du 1er janvier 2018 au 4 décembre 2026, pour « facturation électronique », « facture électronique » et « système informatique de facturation » ; sommaire le plus récent indexé : n° 7558 du 5 novembre 2026. Recherche limitée aux sommaires indexés.", href: "https://www.sgg.gov.ma/Legislation/rechercheSommairesBO.aspx", consulted },
     { label: "Médias24, 2 décembre 2026 — « PLF 2027. La facturation électronique sera d’abord facultative » : amendement adopté en commission des finances de la Chambre des conseillers. Source de contexte, pas une règle publiée.", href: "https://medias24.com/2026/12/02/plf-2027-la-facturation-electronique-sera-dabord-facultative-1797609/", consulted },
     { label: "Felexia — outil Vérifier un ICE : contrôle du format à 15 chiffres, sans confirmation d’existence.", href: "/verifier-ice", consulted },
-    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 1 188 MAD HT par an, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, 2 mois offerts, essai de 15 jours sans carte bancaire, PRO sur devis.", href: "/pricing", consulted },
   ],
   disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 4 décembre 2026.",
 };
