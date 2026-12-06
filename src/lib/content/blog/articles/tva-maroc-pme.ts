@@ -133,8 +133,8 @@ const article: BlogArticle = {
         ["Déduire, au-delà des seuils de l’article 106-II, un règlement hors des moyens qu’il liste."],
       ],
     },
-    h2("projet-2027", "Le projet de loi de finances 2027 n’est pas cette page"),
-    p("La Chambre des représentants a adopté le 14 novembre 2026, en première lecture, le projet n° 60-26, et le transmet à la Chambre des conseillers. Ce n’est pas une loi promulguée. Les règles de cette page sont celles de l’édition 2026. Le projet, qui peut encore changer, est suivi dans ",
+    h2("projet-2027", "Le projet de loi de finances 2027 n’est pas encore en vigueur"),
+    p("La Chambre des représentants a adopté le 14 novembre 2026, en première lecture, le projet n° 60-26, et le transmet à la Chambre des conseillers. Ce n’est pas une loi promulguée. Les taux et les délais ci-dessus sont ceux de l’édition 2026. Le projet, qui peut encore changer, est suivi dans ",
       { href: "/blog/plf-2027-pme-maroc", label: "Projet de loi de finances 2027" },
       "."),
     {

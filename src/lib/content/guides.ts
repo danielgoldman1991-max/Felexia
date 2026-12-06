@@ -636,7 +636,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     description: "Devis puis facture avec l’ICE du client, pour une PME au Maroc. La facture est dans ESSENTIEL, le devis dans PRO. Essai 15 jours sans carte.",
     eyebrow: "Devis et factures · ICE",
     h1: "Logiciel de devis et de factures avec ICE, pour PME au Maroc",
-    introduction: "Felexia sert à préparer un devis, puis la facture qui reprend l’ICE du client et la TVA que vous avez saisie. La facture, les avoirs et les règlements sont dans ESSENTIEL. Le devis est dans PRO, sur devis. Le stock et la paie sont décrits à part, sur la page PRO.",
+    introduction: "Felexia sert à préparer un devis, puis la facture qui reprend l’ICE du client et la TVA que vous avez saisie. La facture, les avoirs et les règlements sont dans ESSENTIEL. Le devis est dans PRO, sur devis. Le stock et la paie se règlent dans PRO.",
     publishedAt: "2026-11-19",
     sections: [
       {
@@ -690,7 +690,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Où voir le stock et la paie ?",
-        answer: "Sur la page PRO. Le stock, les livraisons et la préparation de paie ne sont pas le sujet de cette page. PRO est proposé sur devis, sans prix publié.",
+        answer: "Dans PRO, sur devis : le stock, les livraisons et la préparation de paie. Aucun prix PRO n’est affiché en ligne.",
       },
     ],
     cta: {
@@ -716,7 +716,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     description: "Comparez Excel et un logiciel sur les mentions, la numérotation, l’ICE, la TVA, l’export XML SIMPL-TVA et les relances. Essai 15 jours sans carte.",
     eyebrow: "Facturer · Excel ou logiciel",
     h1: "Alternative à Excel pour facturer au Maroc",
-    introduction: "Un classeur peut suffire les premiers mois. La différence se voit quand les mentions, les numéros, l’ICE, la TVA et les relances doivent se retrouver d’un mois sur l’autre. Cette page pose des critères. Elle ne classe pas les outils et elle ne cite aucun volume de clients.",
+    introduction: "Un classeur peut suffire les premiers mois. La différence se voit quand les mentions, les numéros, l’ICE, la TVA et les relances doivent se retrouver d’un mois sur l’autre. Voici les points à vérifier avant de quitter votre fichier Excel.",
     publishedAt: "2026-12-06",
     sections: [
       {
@@ -792,7 +792,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Les relances partent-elles toutes seules ?",
-        answer: `Non. Vous voyez les factures encore dues, puis vous envoyez le message. L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. Aucun classement d’outils n’est publié sur cette page.`,
+        answer: `Non. Vous voyez les factures encore dues, puis vous envoyez le message depuis votre messagerie, au moment que vous choisissez. L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire.`,
       },
     ],
     cta: {
