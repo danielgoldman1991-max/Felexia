@@ -8,13 +8,14 @@
 .felexia-support__dock { position: fixed; z-index: 70; left: max(22px, env(safe-area-inset-left)); right: max(22px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .15s, transform .15s; }
 body:has(.landing) .felexia-support__dock { left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 body:has(section[aria-label="Préférences de cookies"]) .felexia-support__dock { visibility: hidden; opacity: 0; pointer-events: none; }
-/* Both help buttons sit together in the bottom-right corner and fade out whenever they would cover content. */
+/* WhatsApp stays in the bottom-right corner and fades out whenever it would cover content. */
 .felexia-support__dock { justify-content: flex-end; }
 .felexia-support__dock[data-covering="true"] { visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .15s, transform .15s, visibility 0s linear .15s; }
 .felexia-support__dock[data-covering="true"] .felexia-support__launcher { pointer-events: none; }
 body:has(aside[aria-label="Inscription à la lettre d’information"]) .felexia-support__dock { visibility: hidden; opacity: 0; pointer-events: none; }
-/* Free space at the end of the page so the buttons always have an empty place to rest. */
+/* Free space at the end of the page so the button always has an empty place to rest. */
 body:has(.felexia-support__dock) footer:last-of-type::after { display: block; height: 76px; content: ""; }
+body:has(.felexia-support__dock):not(:has(footer)) main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 599px) {
   .felexia-support__dock { gap: 10px; }
   .felexia-support__launcher-icon svg { width: 24px; height: 24px; }
