@@ -218,11 +218,11 @@ async function main() {
     const monthly = await prepare('monthly'); await validateSession(monthly, 'monthly', 9900);
     const repeated = await prepare('monthly');
     check('A repeated monthly HTTP request reuses exactly the same Checkout', repeated.id === monthly.id);
-    const yearly = await prepare('yearly'); await validateSession(yearly, 'yearly', 118800);
+    const yearly = await prepare('yearly'); await validateSession(yearly, 'yearly', 99000);
     check('Changing the cycle prepares a distinct yearly Checkout', yearly.id !== monthly.id);
     const former = await stripe.checkout.sessions.retrieve(monthly.id);
     check('Production expires the prior monthly Checkout before the cycle change', former.status === 'expired' && !former.subscription);
-    report.monthlyAmountMinor = 9900; report.yearlyAmountMinor = 118800; report.currency = 'MAD'; report.sameMonthlySessionReused = true; report.priorMonthlyExpiredByCycleChange = true;
+    report.monthlyAmountMinor = 9900; report.yearlyAmountMinor = 99000; report.currency = 'MAD'; report.sameMonthlySessionReused = true; report.priorMonthlyExpiredByCycleChange = true;
   } finally { await cleanup(); }
   await verifyNoFunds('After cleanup');
   const finalSubscription = await subscription();

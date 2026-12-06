@@ -21,7 +21,7 @@ for (const path of ['/','/pricing']) {
   check(path + ' no longer offers a PRO checkout link', !/href="\/parametres\/abonnement\?plan=pro/.test(html));
   const essentialCard = html.match(/<article[^>]*aria-labelledby="conversion-plan-essentiel"[\s\S]*?<\/article>/)?.[0] ?? '';
   check(path + ' publishes Essentiel monthly price99', essentialCard.includes('<strong>99</strong>') && html.includes('Période de facturation ESSENTIEL'));
-  check(path + ' no longer advertises annual free months', !html.includes('2 mois offerts'));
+  check(path + ' advertises Essentiel at 990 MAD HT per year with two free months', html.includes('2 mois offerts') && html.includes('990'));
 }
 const response = await fetch(origin + '/images/felexia-horizon-v1.png', { signal:AbortSignal.timeout(30000) });
 const actual = Buffer.from(await response.arrayBuffer());
