@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "facture-electronique",
   publishedAt: "2026-11-12",
   updatedAt: "2026-11-12",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-facture-electronique-pdf-xml.webp",
     avif: "/images/blog/blog-facture-electronique-pdf-xml.avif",

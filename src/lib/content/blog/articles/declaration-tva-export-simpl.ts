@@ -7,13 +7,13 @@ const shot = (name: string, alt: string, caption: string, width: number, height:
 const article: BlogArticle = {
   slug: "declaration-tva-export-simpl",
   path: "/blog/declaration-tva-export-simpl",
-  title: "Tutoriel : déclaration TVA et export SIMPL | Felexia",
-  description: "Préparez la déclaration de TVA dans Felexia, contrôlez les anomalies, puis exportez le relevé XML à déposer vous-même sur SIMPL, en ESSENTIEL ou PRO.",
+  title: "Export XML SIMPL-TVA : tutoriel pas à pas | Felexia",
+  description: "Export XML SIMPL-TVA : préparer la déclaration, lire les contrôles, télécharger le relevé et le déposer vous-même sur SIMPL, sans envoi par le logiciel.",
   h1: "Déclaration de TVA et export SIMPL-TVA avec Felexia",
   category: "tva-fiscalite",
   publishedAt: "2026-11-19",
-  updatedAt: "2026-11-19",
-  author: "Équipe Felexia",
+  updatedAt: "2026-12-06",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   guideSlug: "declaration-tva",
   cover: {
     webp: "/images/blog/blog-declaration-tva-export-simpl.webp",
@@ -103,7 +103,9 @@ const article: BlogArticle = {
     ),
     h2("creer", "Créer la déclaration"),
     p("Ouvrez Journaux, puis Déclaration TVA. La liste reprend les périodes déjà préparées. Nouvelle déclaration TVA demande le premier et le dernier jour de la période, la fréquence et le régime. Un mois doit aller du 1er au dernier jour du même mois. Un trimestre doit couvrir un trimestre civil entier."),
-    p("Une période comme le 30 juin au 30 juillet est refusée : elle ne correspond ni à un mois civil ni à un trimestre civil. Le message le dit avant d’écrire une période fausse dans le fichier."),
+    p("Une période comme le 30 juin au 30 juillet est refusée : elle ne correspond ni à un mois civil ni à un trimestre civil. Le message le dit avant d’écrire une période fausse dans le fichier. Le même parcours, côté offre, est décrit sur la page ",
+      { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
+      "."),
     shot(
       "tuto-tva-05-liste-declarations.webp",
       "Liste des déclarations de TVA dans Felexia, avec le lien vers une nouvelle déclaration.",
@@ -215,7 +217,7 @@ const article: BlogArticle = {
     { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
     { href: "/blog/ice-facture-maroc", label: "ICE sur la facture" },
     { href: "/essentiel", label: "Offre ESSENTIEL" },
-    { href: "/pricing", label: "Tarifs" },
+    { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
   ],
   sources: [
     { label: "Direction générale des impôts — page Téléservices, service de déclaration en ligne SIMPL", href: "https://portail.tax.gov.ma/wps/portal/DGI/Teleservices", consulted },

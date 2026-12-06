@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "stock-achats",
   publishedAt: "2026-11-03",
   updatedAt: "2026-11-25",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-gestion-de-stock-au-maroc.webp",
     avif: "/images/blog/blog-gestion-de-stock-au-maroc.avif",
@@ -114,7 +114,7 @@ const article: BlogArticle = {
       title: "Avec Felexia",
       paragraphs: [[
         "PRO réunit le socle ESSENTIEL et le stock : emplacements, mouvements, réceptions, livraisons et retours. La facturation électronique PDF/XML et l’archivage restent inclus après activation, dans les deux offres. Cela ne signifie pas une connexion officielle à la DGI ni une signature électronique qualifiée. ",
-        { href: "/pro", label: "La page PRO" },
+        { href: "/pro", label: "stock et paie dans l’ERP PRO" },
         " détaille le périmètre avant la demande de devis. Pour seulement facturer et suivre les règlements, ESSENTIEL suffit, avec son essai sans carte.",
       ]],
     },

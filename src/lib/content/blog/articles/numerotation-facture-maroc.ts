@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "facturation",
   publishedAt: "2026-11-18",
   updatedAt: "2026-11-18",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-numerotation-facture-maroc.webp",
     avif: "/images/blog/blog-numerotation-facture-maroc.avif",

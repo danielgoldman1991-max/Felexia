@@ -94,7 +94,7 @@ export function buildArticle(spec: ArticleSpec): BlogArticle {
     category: spec.category,
     publishedAt: "2026-11-19",
     updatedAt: "2026-11-19",
-    author: "Équipe Felexia",
+    author: "My Abdelaziz Hadigui, fondateur de Felexia",
     cover: { ...BLUE_COVER, alt: spec.alt },
     essentials: spec.essentials,
     introduction: spec.introduction,

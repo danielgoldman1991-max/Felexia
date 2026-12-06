@@ -166,7 +166,7 @@ export function LandingEssentiel() {
           <span><FileText size={17} aria-hidden="true" /> Facturez</span><span><Landmark size={17} aria-hidden="true" /> Suivez</span><span><BookOpen size={17} aria-hidden="true" /> Pilotez</span>
         </div>
         <div className={styles.introduction}>
-          <div><p className={styles.eyebrow}><span>FACTUREZ</span> / ESSENTIEL</p><h2 id="essentiel-title">Des factures conformes,{" "}<br /><span>prêtes à envoyer.</span></h2></div>
+          <div><p className={styles.eyebrow}><span>FACTUREZ</span> / ESSENTIEL</p><h2 id="essentiel-title">Des factures prêtes à envoyer,{" "}<br /><span>avec l’ICE.</span></h2></div>
           <p className={styles.introCopy}>ICE, IF et RC, HT, TVA et TTC en dirhams, puis les règlements, les journaux et la déclaration de TVA. Le stock multi-emplacements, l’inventaire physique et la préparation de paie sont dans PRO.</p>
         </div>
         <div id="features" className={styles.product} aria-describedby={`${id}-caption`}>
@@ -202,24 +202,24 @@ export function LandingEssentiel() {
           <h2>Facturation et gestion comptable dans le même espace</h2>
           <p>Chaque facture validée, chaque avoir et chaque règlement alimente les journaux de vente, d’achat, de banque et de caisse. Le plan comptable, le grand livre et la balance s’ajoutent avec PRO.</p>
           <div className={styles.resourceLinks}>
-            <Link href="/logiciel-facturation-maroc">Logiciel de facturation et gestion comptable <ArrowUpRight size={14} aria-hidden="true" /></Link>
+            <Link href="/logiciel-facturation-maroc">logiciel de facturation DGI au Maroc <ArrowUpRight size={14} aria-hidden="true" /></Link>
           </div>
         </div>
         <div className={styles.vat}>
           <h2>Déclaration de TVA et export XML SIMPL-TVA</h2>
           <p>Vous préparez la déclaration dans Felexia et vous exportez le relevé XML. Vous le déposez vous-même sur SIMPL, en gardant la main sur chaque dépôt.</p>
           <div className={styles.resourceLinks}>
-            <Link href="/declaration-tva-maroc">Déclaration de TVA <ArrowUpRight size={14} aria-hidden="true" /></Link>
+            <Link href="/declaration-tva-maroc">export XML SIMPL-TVA <ArrowUpRight size={14} aria-hidden="true" /></Link>
             <Link href="/logiciel-comptabilite-maroc">Comptabilité <ArrowUpRight size={14} aria-hidden="true" /></Link>
             <Link href="/blog/declaration-tva-export-simpl">Tutoriel déclaration TVA <ArrowUpRight size={14} aria-hidden="true" /></Link>
-            <Link href="/pricing">Tarifs <ArrowUpRight size={14} aria-hidden="true" /></Link>
+            <Link href="/pricing">tarifs ESSENTIEL, essai 15 jours <ArrowUpRight size={14} aria-hidden="true" /></Link>
             <Link href="/guides">Guides <ArrowUpRight size={14} aria-hidden="true" /></Link>
           </div>
         </div>
         <div id="facturation-electronique" className={styles.einvoice}>
           <span className={styles.einvoiceIcon}><FileCheck2 size={23} aria-hidden="true" /></span>
           <div><h2>Un parcours de facture électronique déjà complet</h2><p>Génération PDF et XML, émission et archivage. Il n’attend plus que l’entrée en vigueur de la loi au Maroc pour la transmission à la DGI.</p></div>
-          <div className={styles.resourceLinks}><Link href="/facturation-electronique-maroc">La facture électronique <ArrowUpRight size={14} aria-hidden="true" /></Link><Link href="/logiciel-facturation-maroc">Logiciel de facturation au Maroc <ArrowUpRight size={14} aria-hidden="true" /></Link></div>
+          <div className={styles.resourceLinks}><Link href="/facturation-electronique-maroc">La facture électronique <ArrowUpRight size={14} aria-hidden="true" /></Link><Link href="/logiciel-facturation-maroc">logiciel de facturation DGI au Maroc <ArrowUpRight size={14} aria-hidden="true" /></Link></div>
         </div>
       </div>
     </section>

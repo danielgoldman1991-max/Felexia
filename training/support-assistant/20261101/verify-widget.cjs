@@ -213,7 +213,7 @@ async function main() {
   verify(layout.includes("PublicSupportAssistant"), "Root layout still hosts the public dock");
   verify(!publicMount.includes('from "./SupportAssistant"') && !publicMount.includes("launcher--ai") && !publicMount.includes("Ouvrir Felexia IA") && !publicMount.includes("/api/support/chat"), "Public pages do not mount the AI launcher");
   verify(!whatsappButton.includes("launcher--ai") && !whatsappButton.includes("Ouvrir Felexia IA") && !whatsappButton.includes("/api/support/chat"), "Public dock renders WhatsApp only");
-  verify(whatsappButton.includes("https://wa.me/212614505090?text=") && whatsappButton.includes("Bonjour, je veux essayer FelexiaERP") && whatsappButton.includes('aria-label="Felexia Team sur WhatsApp"') && whatsappButton.includes('target="_blank"') && whatsappButton.includes("noopener") && whatsappButton.includes("noreferrer"), "Public WhatsApp link, label and new-tab attributes stay unchanged");
+  verify(whatsappButton.includes("https://wa.me/212614505090?text=") && whatsappButton.includes("Bonjour, je veux essayer Felexia") && !whatsappButton.includes("FelexiaERP") && whatsappButton.includes('aria-label="Felexia Team sur WhatsApp"') && whatsappButton.includes('target="_blank"') && whatsappButton.includes("noopener") && whatsappButton.includes("noreferrer"), "Public WhatsApp link, label and new-tab attributes stay unchanged");
   const publicSite = ts.transpileModule(fs.readFileSync(path.join(repositoryRoot, "src/lib/public-site.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;

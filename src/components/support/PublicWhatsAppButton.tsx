@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import "./support-assistant.css";
 
 // Same number, prefilled message and tracked wa.me classification as the previous dock.
-const WHATSAPP_HREF = "https://wa.me/212614505090?text=" + encodeURIComponent("Bonjour, je veux essayer FelexiaERP");
+const WHATSAPP_HREF = "https://wa.me/212614505090?text=" + encodeURIComponent("Bonjour, je veux essayer Felexia");
 
 /* The floating button must never sit on top of page content.
    While it would cover text, a link, a button, a field or an image, the dock fades out;

@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "stock-achats",
   publishedAt: "2026-11-25",
   updatedAt: "2026-11-25",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-gestion-stock-excel-maroc.webp",
     avif: "/images/blog/blog-gestion-stock-excel-maroc.avif",
@@ -127,7 +127,7 @@ const article: BlogArticle = {
       title: "Avec Felexia",
       paragraphs: [[
         `PRO ajoute au socle ESSENTIEL le stock : emplacements, entrées, sorties, transferts, historique, commandes et réceptions fournisseurs, livraisons, retours, et une session qui compte un emplacement puis valide l’écart. Le minimum saisi sert à repérer les quantités qui l’ont atteint. PRO est sur devis, jusqu’à ${offer.proUsers} utilisateurs et ${offer.proStorageGb} Go, sans plafond mensuel de documents commerciaux. `,
-        { href: "/pro", label: "La page PRO" },
+        { href: "/pro", label: "stock et paie dans l’ERP PRO" },
         " détaille le périmètre, puis ouvre un brouillon à envoyer.",
       ], [
         `ESSENTIEL facture, encaisse et tient les journaux, sans emplacements. Il est à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an. L’essai de ${offer.trial}, sans carte, se lance à l’inscription et ouvre cette offre, pas le stock. Le PDF, le XML et l’archivage sont dans les deux offres après activation. Voir `,

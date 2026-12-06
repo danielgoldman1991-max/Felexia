@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "facture-electronique",
   publishedAt: "2026-11-04",
   updatedAt: "2026-11-04",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-facturation-electronique-maroc-etat-des-lieux.webp",
     avif: "/images/blog/blog-facturation-electronique-maroc-etat-des-lieux.avif",

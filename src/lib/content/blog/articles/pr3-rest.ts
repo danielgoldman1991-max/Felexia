@@ -91,8 +91,8 @@ export const REST_SPECS: ArticleSpec[] = [
   }),
   pack({
     slug: "facture-acompte-maroc",
-    title: "Facture d’acompte au Maroc | Felexia",
-    description: "Facture d’acompte au Maroc : constater la somme reçue, puis la déduire de la facture finale. Le traitement de TVA se confirme avec votre conseil.",
+    title: "Facture d’acompte : éviter le double compte | Felexia",
+    description: "Facture d’acompte au Maroc : constater la somme reçue, puis la déduire de la facture finale pour ne pas compter le chiffre d’affaires deux fois.",
     h1: "Facture d’acompte : encaisser avant la facture définitive, sans compter deux fois",
     category: "facturation",
     alt: "Fond bleu Felexia, sans photo, pour expliquer une facture d’acompte distincte de la facture finale.",

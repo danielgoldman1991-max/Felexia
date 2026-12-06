@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "choix-logiciel",
   publishedAt: "2026-11-12",
   updatedAt: "2026-11-12",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-logiciel-gestion-pme-maroc.webp",
     avif: "/images/blog/blog-logiciel-gestion-pme-maroc.avif",

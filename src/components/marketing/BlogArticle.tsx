@@ -6,6 +6,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { NewsletterBand } from "@/components/newsletter/NewsletterForm";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import styles from "@/components/marketing/blog.module.css";
+import { AuthorBox } from "@/components/marketing/AuthorBox";
 import { InvoiceTemplateOffer } from "@/components/marketing/InvoiceTemplateOffer";
 import { GuideDownloadButton } from "@/components/guides/GuideDownload";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -75,6 +76,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
               <li>Mis à jour le <time dateTime={article.updatedAt}>{formatBlogDate(article.updatedAt)}</time></li>
               <li>{minutes} min de lecture</li>
             </ul>
+            <AuthorBox />
             <figure className={styles.cover + " " + styles.media}>
               <picture>
                 <source srcSet={article.cover.avif} type="image/avif" />
@@ -214,7 +216,7 @@ export function BlogArticle({ article }: { article: BlogArticleData }) {
                         <Link href={link.href} className={styles.relatedCard}>
                           {relatedArticle ? <span className={styles.pill}>{blogCategoryLabel(relatedArticle.category)}</span> : null}
                           <h3>{link.label}</h3>
-                          {relatedArticle ? <p>{formatBlogDate(relatedArticle.publishedAt)} · {readingMinutes(relatedArticle)} min de lecture</p> : <span className={styles.textLink}>Lire <ArrowUpRight size={16} aria-hidden="true" /></span>}
+                          {relatedArticle ? <p>{formatBlogDate(relatedArticle.publishedAt)} · {readingMinutes(relatedArticle)} min de lecture</p> : null}
                         </Link>
                       </li>
                     );

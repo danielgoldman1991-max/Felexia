@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "tresorerie",
   publishedAt: "2026-12-02",
   updatedAt: "2026-12-02",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   featured: true,
   cover: {
     webp: "/images/blog/blog-suivi-tresorerie-pme-maroc.webp",

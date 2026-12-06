@@ -7,11 +7,12 @@ import styles from "./public-footer.module.css";
 
 const discoverLinks = [
   { label: "ESSENTIEL", href: "/essentiel" },
-  { label: "Facturation et comptabilité", href: "/logiciel-facturation-maroc" },
+  { label: "logiciel de facturation DGI au Maroc", href: "/logiciel-facturation-maroc" },
   { label: "Facture électronique", href: "/facturation-electronique-maroc" },
-  { label: "Déclaration TVA", href: "/declaration-tva-maroc" },
+  { label: "export XML SIMPL-TVA", href: "/declaration-tva-maroc" },
+  { label: "logiciel de devis et facture avec ICE", href: "/logiciel-devis-facture-maroc" },
+  { label: "alternative à Excel pour facturer au Maroc", href: "/alternative-facture-excel-maroc" },
   { label: "Comptabilité", href: "/logiciel-comptabilite-maroc" },
-  { label: "Facturation au Maroc", href: "/logiciel-facturation-maroc" },
   { label: "Stock", href: "/logiciel-gestion-stock-maroc" },
   { label: "Paie", href: "/logiciel-paie-maroc" },
   { label: "ERP PRO", href: "/pro" },

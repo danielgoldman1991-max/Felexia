@@ -7,13 +7,13 @@ const consulted = "11/11/2026";
 const article: BlogArticle = {
   slug: "facture-auto-entrepreneur-maroc",
   path: "/blog/facture-auto-entrepreneur-maroc",
-  title: "Facture auto-entrepreneur au Maroc | Felexia",
-  description: "Facture d’auto-entrepreneur au Maroc : mentions utiles, régime de TVA, plafonds officiels et exemple fictif annoté pour préparer votre pièce.",
+  title: "Facture auto-entrepreneur : mentions utiles | Felexia",
+  description: "Facture d’auto-entrepreneur au Maroc : les mentions à garder, comment indiquer la TVA, et un exemple fictif pour préparer la pièce avant l’envoi.",
   h1: "Facture d’auto-entrepreneur au Maroc : mentions, mention TVA et exemple",
   category: "facturation",
   publishedAt: "2026-11-11",
-  updatedAt: "2026-11-11",
-  author: "Équipe Felexia",
+  updatedAt: "2026-12-06",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-facture-auto-entrepreneur-maroc.webp",
     avif: "/images/blog/blog-facture-auto-entrepreneur-maroc.avif",

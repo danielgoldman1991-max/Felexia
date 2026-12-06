@@ -18,7 +18,7 @@ const article: BlogArticle = {
   category: "choix-logiciel",
   publishedAt: "2026-11-26",
   updatedAt: "2026-11-26",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-prix-logiciel-gestion-maroc.webp",
     avif: "/images/blog/blog-prix-logiciel-gestion-maroc.avif",
@@ -35,7 +35,7 @@ const article: BlogArticle = {
   introduction: [
     "Le prix d’un logiciel de gestion au Maroc n’est pas une seule ligne. Comparez les mêmes postes, sur 12 mois puis sur 36 mois, et notez ce que le tarif n’affiche pas. ",
     `Le seul abonnement chiffré ici est celui de la page `,
-    { href: "/pricing", label: "Tarifs" },
+    { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
     ` au 6 décembre 2026 : ESSENTIEL à ${offer.monthly} MAD HT par mois, ou ${offer.yearly} MAD HT par an, 2 mois offerts. PRO est sur devis. `,
     "La grille de choix, avant le prix, est dans ",
     { href: "/blog/logiciel-gestion-pme-maroc", label: "10 critères pour un logiciel de gestion" },

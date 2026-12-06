@@ -61,10 +61,10 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
     kind: "landing",
     path: "/logiciel-facturation-maroc",
-    title: "Logiciel de facturation et gestion comptable PME Maroc | Felexia",
+    title: "Logiciel de facturation DGI au Maroc | Felexia",
     description: `Factures avec ICE et mentions obligatoires, journaux comptables, TVA et export SIMPL-TVA pour PME au Maroc. Dès ${monthly} MAD HT/mois, essai 15 jours sans carte.`,
     eyebrow: "Facturation et gestion comptable · Maroc",
-    h1: "Logiciel de facturation et de gestion comptable pour PME au Maroc",
+    h1: "Mentions obligatoires DGI, ICE et TVA : logiciel de facturation au Maroc",
     introduction: `Felexia est un logiciel en ligne pour établir vos factures avec l’ICE et les mentions obligatoires, suivre les règlements, tenir les journaux comptables et préparer la déclaration de TVA avec l’export SIMPL-TVA. L’offre ESSENTIEL couvre ce quotidien à ${monthly} MAD HT par mois, après un essai gratuit de ${DEFAULT_TRIAL_DURATION_LABEL} sans carte bancaire. L’ERP PRO, sur devis, ajoute la comptabilité étendue, le stock, l’inventaire physique et la paie.`,
     publishedAt: "2026-11-03",
     sections: [
@@ -111,7 +111,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
           "La déclaration et l’export XML sont inclus dès ESSENTIEL, comme dans PRO. Le contrôle aide à préparer le relevé ; il ne choisit pas votre régime de TVA et ne remplace pas la relecture de votre conseil.",
         ],
         links: [
-          { href: "/declaration-tva-maroc", label: "Déclaration de TVA au Maroc" },
+          { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
           { href: "/blog/declaration-tva-export-simpl", label: "Tutoriel illustré de l’export SIMPL-TVA" },
           { href: "/blog/tva-maroc-pme", label: "La TVA au Maroc pour une PME" },
         ],
@@ -189,6 +189,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
           ],
         },
         links: [
+          { href: "/alternative-facture-excel-maroc", label: "alternative à Excel pour facturer au Maroc" },
           { href: "/blog/facture-excel-ou-logiciel-maroc", label: "Facturer sur Excel ou avec un logiciel" },
           { href: "/blog/modele-facture-maroc-ice", label: "Modèle de facture avec ICE" },
         ],
@@ -363,10 +364,10 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
     kind: "landing",
     path: "/declaration-tva-maroc",
-    title: "Déclaration TVA et export SIMPL | Felexia",
-    description: "Préparez votre déclaration de TVA au Maroc et exportez le relevé XML SIMPL-TVA. Inclus dans ESSENTIEL et PRO. Le dépôt sur SIMPL reste à votre charge.",
-    eyebrow: "Déclaration TVA · Maroc",
-    h1: "Déclaration de TVA au Maroc et export SIMPL-TVA",
+    title: "Export XML SIMPL-TVA : logiciel Maroc | Felexia",
+    description: "Préparez l’export XML SIMPL-TVA, contrôlez identifiants et période, puis déposez le fichier vous-même sur SIMPL. Inclus dans ESSENTIEL, essai 15 jours.",
+    eyebrow: "Export XML SIMPL-TVA · Maroc",
+    h1: "Export XML SIMPL-TVA et déclaration de TVA au Maroc",
     introduction: "Felexia prépare la déclaration de TVA et le relevé XML SIMPL-TVA à partir des factures déjà enregistrées. Vous téléchargez le fichier, puis vous le déposez vous-même sur SIMPL. Aucune déclaration n’est transmise à la DGI.",
     publishedAt: "2026-11-19",
     sections: [
@@ -401,20 +402,24 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
     ],
     questions: [
       {
-        question: "La déclaration de TVA est-elle dans ESSENTIEL ?",
-        answer: "Oui. La préparation de la déclaration et l’export XML SIMPL-TVA sont inclus dans ESSENTIEL et dans PRO. Le dépôt sur le portail SIMPL reste à votre charge.",
+        question: "Le logiciel prépare-t-il l’export XML SIMPL-TVA ?",
+        answer: "Oui. Felexia rassemble les factures de vente, les avoirs et les factures fournisseurs de la période, puis il produit le relevé de déductions au format XML. Vous téléchargez ce fichier depuis la déclaration. Le logiciel ne choisit pas votre régime à votre place.",
       },
       {
-        question: "Felexia dépose-t-il le fichier sur SIMPL ?",
-        answer: "Non. Vous téléchargez le XML, puis vous l’importez et vous le validez sur SIMPL. Felexia ne transmet rien à la DGI à votre place.",
+        question: "Qui dépose le fichier sur SIMPL ?",
+        answer: "L’entreprise, ou son conseil, dépose le fichier elle-même sur le téléservice SIMPL. Felexia ne se connecte pas au portail, ne signe pas le dépôt et n’envoie rien à l’administration. Le dépôt n’est terminé que lorsque vous le validez sur SIMPL.",
       },
       {
-        question: "Le XML est-il une acceptation fiscale ?",
-        answer: "Non. C’est le fichier préparé dans Felexia. L’administration n’accuse réception de rien tant que vous n’avez pas terminé le dépôt sur SIMPL.",
+        question: "L’export XML est-il inclus dans ESSENTIEL ?",
+        answer: `Oui. La préparation de la déclaration et l’export XML SIMPL-TVA sont inclus dans ESSENTIEL, comme dans PRO. L’essai de ${DEFAULT_TRIAL_DURATION_LABEL} ouvre ESSENTIEL et ne demande pas de carte bancaire. Le dépôt sur SIMPL reste le vôtre, y compris pendant l’essai.`,
       },
       {
-        question: "Où voir le parcours en images ?",
-        answer: "Le tutoriel Déclaration de TVA et export SIMPL-TVA montre les écrans, avec une société de test. Le PDF associé se demande par le formulaire e-mail des guides. Il n’est pas en téléchargement libre.",
+        question: "Quels contrôles ont lieu avant l’export ?",
+        answer: "Avant le téléchargement, l’écran signale un identifiant manquant, une période qui n’est pas un mois ou un trimestre civil, ou un montant qui ne se recoupe pas. Vous corrigez la pièce, puis vous relancez le contrôle. Ce contrôle prépare un fichier exploitable. Il ne garantit pas que SIMPL acceptera le dépôt.",
+      },
+      {
+        question: "La déclaration est-elle mensuelle ou trimestrielle ?",
+        answer: "Vous ouvrez la déclaration selon la périodicité de l’entreprise : le mois civil, ou le trimestre civil. Felexia reprend le régime que vous avez indiqué, encaissement ou débits. Il n’impose ni l’un ni l’autre. Le choix se confirme avec votre conseil.",
       },
     ],
     cta: {
@@ -427,7 +432,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       { href: "/blog/tva-maroc-pme", label: "TVA au Maroc pour une PME" },
       { href: "/logiciel-comptabilite-maroc", label: "Logiciel de comptabilité" },
       { href: "/essentiel", label: "Offre ESSENTIEL" },
-      { href: "/pricing", label: "Tarifs" },
+      { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
     ],
   },
   {
@@ -455,6 +460,9 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
         paragraphs: [
           "La déclaration de TVA et l’export XML du relevé de déductions sont dans le même socle. Vous contrôlez la période, vous téléchargez le fichier, et vous le déposez vous-même sur SIMPL.",
           "Felexia n’envoie ni la déclaration ni les factures à la DGI. La connexion officielle et la signature électronique ne sont pas activées.",
+        ],
+        links: [
+          { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
         ],
       },
       {
@@ -493,7 +501,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       { href: "/blog/tva-maroc-pme", label: "TVA au Maroc pour une PME" },
       { href: "/essentiel", label: "Offre ESSENTIEL" },
       { href: "/pro", label: "Comptabilité étendue dans PRO" },
-      { href: "/pricing", label: "Tarifs" },
+      { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
     ],
   },
   {
@@ -555,7 +563,7 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
       { href: "/pro", label: "Périmètre de l’ERP PRO" },
       { href: "/blog/erp-maroc-pme", label: "ERP pour une PME au Maroc" },
       { href: "/essentiel", label: "Ce qui est déjà dans ESSENTIEL" },
-      { href: "/pricing", label: "Tarifs" },
+      { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
     ],
   },
   {
@@ -624,67 +632,183 @@ export const LANDING_GUIDES: readonly PublicGuide[] = [
   {
     kind: "landing",
     path: "/logiciel-devis-facture-maroc",
-    title: "Logiciel de facturation et ERP pour PME au Maroc | Felexia",
-    description: `Factures et TVA dans ESSENTIEL. Stock, inventaire physique, livraisons et paie dans Felexia PRO, sur devis. Dès ${monthly} MAD HT/mois.`,
-    eyebrow: "Facturation et ERP · ESSENTIEL et PRO",
-    h1: "Facturation, stock et paie pour les PME au Maroc",
-    introduction: "ESSENTIEL établit les factures, suit les règlements et prépare la déclaration de TVA. Felexia PRO, sur devis, ajoute le stock multi-emplacements, l’inventaire physique, les livraisons, les réceptions et la préparation de paie, dans le même espace. Si vous cherchez seulement à facturer, suivre vos règlements et préparer la TVA, l’offre ESSENTIEL suffit.",
+    title: "Logiciel devis et facture ICE Maroc | Felexia",
+    description: "Devis puis facture avec l’ICE du client, pour une PME au Maroc. La facture est dans ESSENTIEL, le devis dans PRO. Essai 15 jours sans carte.",
+    eyebrow: "Devis et factures · ICE",
+    h1: "Logiciel de devis et de factures avec ICE, pour PME au Maroc",
+    introduction: "Felexia sert à préparer un devis, puis la facture qui reprend l’ICE du client et la TVA que vous avez saisie. La facture, les avoirs et les règlements sont dans ESSENTIEL. Le devis est dans PRO, sur devis. Le stock et la paie se règlent dans PRO.",
     publishedAt: "2026-11-19",
     sections: [
       {
-        heading: "Ce que PRO ajoute à la facturation",
+        heading: "Un devis qui porte l’ICE du client",
         paragraphs: [
-          "PRO ajoute les prospects, les commandes clients, les livraisons et les retours, ainsi que le stock par emplacement et l’inventaire physique. Côté achats, la commande fournisseur et la réception s’ajoutent aux factures déjà présentes dans ESSENTIEL. Chaque pièce garde le lien avec la précédente.",
-          `PRO se prépare sur devis, jusqu’à ${proUsers} utilisateurs et ${proStorage} Go de stockage. PRO est proposé sur devis : le formulaire de la page PRO arrive directement à notre équipe, qui vous rappelle.`,
-        ],
-      },
-      {
-        heading: "Facturer au quotidien : ESSENTIEL",
-        paragraphs: [
-          "Vous choisissez le client, vous saisissez des articles ou des lignes libres, et vous vérifiez le HT, la TVA et le TTC. Le PDF reprend le logo, l’ICE, l’IF et le RC lorsqu’ils sont renseignés. Un avoir corrige une facture déjà émise.",
-          `${billingFacts} Les factures, les règlements, les journaux et la déclaration de TVA y sont décrits en détail.`,
+          "Dans PRO, le devis décrit la proposition : client, lignes, quantités, prix hors taxe et taux de TVA saisi. L’ICE enregistré sur la fiche client peut figurer sur le document, avec les coordonnées de votre entreprise. Le devis n’est pas une facture : il n’entre pas dans la série des numéros et il ne se dépose pas.",
+          "Le stock, les emplacements et la paie ne font pas partie de ce parcours. Ils se consultent sur la page PRO, qui reprend aussi les commandes et les livraisons.",
         ],
         links: [
-          { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation et gestion comptable ESSENTIEL" },
+          { href: "/pro", label: "stock et paie dans l’ERP PRO" },
+          { href: "/blog/modele-devis-maroc", label: "Modèle de devis au Maroc" },
         ],
       },
       {
-        heading: "Ce que ce parcours ne fait pas",
+        heading: "La facture : ICE, TVA et mentions à relire",
         paragraphs: [
-          "Aucune facture n’est envoyée seule à la DGI. Le parcours de facture électronique — PDF, XML, émission et archivage — est complet et attend l’entrée en vigueur de la loi. La connexion officielle et la signature ne sont pas activées.",
-          "Le dépôt de la déclaration de TVA sur SIMPL reste le vôtre, que vous facturiez dans ESSENTIEL ou dans PRO.",
+          "ESSENTIEL établit la facture de vente. Le PDF reprend l’ICE de l’entreprise et celui du client lorsqu’il est sur la fiche, l’IF et le RC s’ils sont renseignés, puis le HT, la TVA et le TTC. L’ICE est contrôlé sur 15 chiffres à la saisie.",
+          "L’article 145 du code général des impôts liste les mentions d’une facture. Felexia place sur le document les informations que vous avez saisies. La relecture, et le choix des taux, restent les vôtres, avec votre conseil. Un avoir corrige une facture déjà émise sans réutiliser son numéro.",
         ],
+        links: [
+          { href: "/logiciel-facturation-maroc", label: "logiciel de facturation DGI au Maroc" },
+          { href: "/blog/ice-facture-maroc", label: "Où trouver l’ICE et le mettre sur la facture" },
+          { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions exigées sur une facture" },
+        ],
+      },
+      {
+        heading: "Du devis accepté à la facture",
+        paragraphs: [
+          "La facture reprend ce qui a été accepté, puis livré ou exécuté, pas forcément chaque ligne du premier devis. Elle prend le numéro suivant de la série des factures. Le numéro du devis ne devient pas un numéro de facture.",
+          `${billingFacts} L’essai ouvre ESSENTIEL. Il ne donne pas le module de devis, qui se demande avec PRO.`,
+        ],
+        links: [
+          { href: "/blog/devis-bon-commande-livraison-facture-maroc", label: "Du devis à la facture" },
+          { href: "/alternative-facture-excel-maroc", label: "alternative à Excel pour facturer au Maroc" },
+        ],
+        cta: true,
       },
     ],
     questions: [
       {
-        question: "Le stock et l’inventaire sont-ils dans ESSENTIEL ?",
-        answer: "Non. ESSENTIEL établit les factures, les avoirs et les règlements. Le stock multi-emplacements, l’inventaire physique, les livraisons et la préparation de paie sont dans PRO.",
+        question: "Le devis est-il dans ESSENTIEL ?",
+        answer: "Non. Le devis est dans PRO, sur devis. ESSENTIEL établit les factures, les avoirs et les règlements, avec l’ICE saisi sur les fiches. L’essai gratuit ouvre ESSENTIEL, pas le module de devis.",
       },
       {
-        question: "La facture électronique est-elle réservée à PRO ?",
-        answer: "Non. La génération PDF et XML, l’émission et l’archivage sont dans les deux offres, après activation par l’administrateur. Cela n’ouvre pas la connexion à la DGI.",
+        question: "L’ICE du client apparaît-il sur le devis et sur la facture ?",
+        answer: "Oui, lorsqu’il est enregistré sur la fiche et qu’il compte 15 chiffres. Le PDF reprend aussi l’ICE de votre entreprise. Felexia ne vérifie pas ce numéro auprès de l’administration.",
       },
       {
-        question: "Comment essayer la facturation ?",
-        answer: `L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire. Il ne donne pas accès au stock, à l’inventaire physique ni à la préparation de paie.`,
+        question: "Le numéro du devis devient-il le numéro de la facture ?",
+        answer: "Non. La facture prend le numéro suivant de sa propre série. Une pièce déjà émise se corrige par un avoir, sans réutiliser le numéro d’origine.",
       },
       {
-        question: "Comment demander le stock, l’inventaire ou la paie ?",
-        answer: "Sur la page PRO, avec le formulaire de démo ou de devis : il arrive directement à notre équipe. PRO est proposé sur devis.",
+        question: "Où voir le stock et la paie ?",
+        answer: "Dans PRO, sur devis : le stock, les livraisons et la préparation de paie. Aucun prix PRO n’est affiché en ligne.",
       },
     ],
     cta: {
-      label: "Demander un devis PRO",
-      href: "/pro",
-      note: "Le formulaire de la page PRO arrive directement à notre équipe. L’essai gratuit, lui, ouvre ESSENTIEL : factures, règlements et TVA.",
+      label: `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`,
+      href: "/login?mode=register",
+      facts: `${monthly} MAD HT/mois · Sans carte bancaire`,
+      note: "L’essai ouvre ESSENTIEL : factures avec ICE. Le devis se demande avec PRO.",
+      bandTitle: "Essayez les factures avec l’ICE",
+      bandText: `${DEFAULT_TRIAL_DURATION_LABEL} gratuits, sans carte bancaire. Le devis est dans PRO, sur devis.`,
     },
     related: [
-      { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation pour PME au Maroc" },
-      { href: "/pro", label: "Stock, inventaire et paie dans PRO" },
-      { href: "/blog/choisir-entre-essentiel-et-pro", label: "ESSENTIEL ou PRO" },
-      { href: "/facturation-electronique-maroc", label: "Facture électronique" },
-      { href: "/pricing", label: "Tarifs" },
+      { href: "/logiciel-facturation-maroc", label: "logiciel de facturation DGI au Maroc" },
+      { href: "/pro", label: "stock et paie dans l’ERP PRO" },
+      { href: "/blog/modele-devis-maroc", label: "Modèle de devis au Maroc" },
+      { href: "/alternative-facture-excel-maroc", label: "alternative à Excel pour facturer au Maroc" },
+      { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
+    ],
+  },
+  {
+    kind: "landing",
+    path: "/alternative-facture-excel-maroc",
+    title: "Alternative à Excel pour facturer au Maroc | Felexia",
+    description: "Comparez Excel et un logiciel sur les mentions, la numérotation, l’ICE, la TVA, l’export XML SIMPL-TVA et les relances. Essai 15 jours sans carte.",
+    eyebrow: "Facturer · Excel ou logiciel",
+    h1: "Alternative à Excel pour facturer au Maroc",
+    introduction: "Un classeur peut suffire les premiers mois. La différence se voit quand les mentions, les numéros, l’ICE, la TVA et les relances doivent se retrouver d’un mois sur l’autre. Voici les points à vérifier avant de quitter votre fichier Excel.",
+    publishedAt: "2026-12-06",
+    sections: [
+      {
+        heading: "Mentions demandées sur une facture",
+        paragraphs: [
+          "L’article 145 du code général des impôts liste ce qu’une facture doit porter. Dans Felexia, le PDF reprend les informations que vous avez saisies : identité de l’entreprise, ICE, IF et RC s’ils sont renseignés, lignes, HT, TVA et TTC. Un modèle Excel n’impose aucune de ces cases.",
+          "La relecture reste la vôtre. Le logiciel ne décide pas qu’une pièce est prête à être déposée, et il ne la transmet pas à l’administration.",
+        ],
+        links: [
+          { href: "/logiciel-facturation-maroc", label: "logiciel de facturation DGI au Maroc" },
+          { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions exigées sur une facture" },
+        ],
+      },
+      {
+        heading: "Numérotation continue",
+        paragraphs: [
+          "Felexia attribue le numéro suivant avec le compteur de l’entreprise. Une pièce annulée garde son numéro. La suivante ne reprend pas un trou laissé à la main.",
+          "Dans un tableur, le numéro se saisit. Deux personnes qui enregistrent le même jour peuvent écrire le même numéro, ou en sauter un, sans que le fichier le signale.",
+        ],
+        links: [
+          { href: "/blog/numerotation-facture-maroc", label: "Numérotation des factures" },
+        ],
+      },
+      {
+        heading: "ICE du client",
+        paragraphs: [
+          "L’ICE saisi sur la fiche client, contrôlé sur 15 chiffres, est repris sur la facture. Un numéro trop court ou trop long est refusé dès la saisie. Felexia ne vérifie pas ce numéro auprès de l’administration.",
+          "Dans un classeur, l’ICE se recopie sur chaque modèle. Rien n’empêche d’oublier la case du client, ou de coller l’identifiant fiscal à sa place.",
+        ],
+        links: [
+          { href: "/blog/ice-facture-maroc", label: "Où trouver l’ICE et le mettre sur la facture" },
+          { href: "/logiciel-devis-facture-maroc", label: "logiciel de devis et facture avec ICE" },
+        ],
+      },
+      {
+        heading: "TVA et export XML SIMPL-TVA",
+        paragraphs: [
+          "Chaque ligne porte le taux que vous avez choisi. La facture distingue le HT, la TVA et le TTC. La déclaration se prépare à partir des factures, des avoirs et des factures fournisseurs déjà enregistrés, pour le mois ou le trimestre.",
+          "Vous téléchargez le relevé XML, puis vous le déposez vous-même sur SIMPL. Un tableur ne produit pas ce fichier. Felexia non plus ne le dépose pas à votre place.",
+        ],
+        links: [
+          { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
+        ],
+      },
+      {
+        heading: "Relances des factures encore dues",
+        paragraphs: [
+          "La liste des factures montre ce qui reste à encaisser, client par client, après un règlement total ou partiel rattaché à la pièce. Vous voyez le solde sans ouvrir un second onglet.",
+          "Pour relancer, vous reprenez ce solde dans un message que vous envoyez depuis votre messagerie, au moment que vous choisissez. Felexia ne contacte pas le client à votre place. Le guide de relance propose un calendrier et des modèles à copier.",
+        ],
+        links: [
+          { href: "/blog/relance-facture-impayee-maroc", label: "Relancer une facture encore due" },
+        ],
+        cta: true,
+      },
+    ],
+    questions: [
+      {
+        question: "Excel peut-il porter les mentions d’une facture ?",
+        answer: "Oui, si vous les saisissez dans le modèle. Rien dans le tableur ne les exige. Felexia reprend sur le PDF les informations déjà enregistrées : identité, ICE, montants de TVA. La liste de l’article 145 se relit avec votre conseil.",
+      },
+      {
+        question: "Que devient la numérotation ?",
+        answer: "Le compteur de l’entreprise donne le numéro suivant, et une pièce annulée conserve le sien. Dans Excel, le numéro reste une cellule. Deux fichiers peuvent diverger sans que personne ne le voie au moment de l’enregistrement.",
+      },
+      {
+        question: "L’ICE du client est-il repris ?",
+        answer: "Oui, lorsqu’il est sur la fiche et qu’il compte 15 chiffres. Un ICE de 14 ou de 16 chiffres est refusé à la saisie. Felexia ne contrôle pas le numéro auprès de l’administration.",
+      },
+      {
+        question: "Peut-on préparer l’export XML SIMPL-TVA ?",
+        answer: "Oui, dans ESSENTIEL comme dans PRO. Le fichier se télécharge après les contrôles de la période. Vous l’importez ensuite vous-même sur SIMPL. Ni Excel ni Felexia ne valident le dépôt à votre place.",
+      },
+      {
+        question: "Les relances partent-elles toutes seules ?",
+        answer: `Non. Vous voyez les factures encore dues, puis vous envoyez le message depuis votre messagerie, au moment que vous choisissez. L’essai ESSENTIEL dure ${DEFAULT_TRIAL_DURATION_LABEL} et ne demande pas de carte bancaire.`,
+      },
+    ],
+    cta: {
+      label: `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`,
+      href: "/login?mode=register",
+      facts: `${monthly} MAD HT/mois · Sans carte bancaire`,
+      note: "15 jours pour facturer sur vos pièces, sans carte bancaire.",
+      bandTitle: "Essayez la facturation hors du tableur",
+      bandText: `Essai ESSENTIEL de ${DEFAULT_TRIAL_DURATION_LABEL}, sans carte bancaire. Ensuite ${monthly} MAD HT par mois, ou ${yearly} MAD HT par an.`,
+    },
+    related: [
+      { href: "/logiciel-facturation-maroc", label: "logiciel de facturation DGI au Maroc" },
+      { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
+      { href: "/logiciel-devis-facture-maroc", label: "logiciel de devis et facture avec ICE" },
+      { href: "/blog/facture-excel-ou-logiciel-maroc", label: "Excel ou un logiciel de facturation" },
+      { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" },
     ],
   },
 ];

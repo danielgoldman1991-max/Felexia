@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "facture-electronique",
   publishedAt: "2026-12-04",
   updatedAt: "2026-12-04",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   featured: true,
   cover: {
     webp: "/images/blog/blog-nettoyer-base-clients-facture-electronique.webp",
