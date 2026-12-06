@@ -7,9 +7,10 @@ import { LandingHeader } from "@/components/landing/LandingHeader";
 import { MobileTrialBar } from "@/components/landing/MobileTrialBar";
 import { TrialHeroCta } from "@/components/landing/TrialHeroCta";
 import styles from "@/components/landing/product-offer-page.module.css";
+import { AuthorBox } from "@/components/marketing/AuthorBox";
 import { JsonLd } from "@/components/seo/JsonLd";
 import type { PublicGuide } from "@/lib/content/guides";
-import { getBlogPostingStructuredData, getBreadcrumbStructuredData, getFaqPageStructuredData, getSoftwareApplicationStructuredData } from "@/lib/seo";
+import { getBlogPostingStructuredData, getBreadcrumbStructuredData, getFaqPageStructuredData, getGuideWebPageStructuredData, getSoftwareApplicationStructuredData } from "@/lib/seo";
 import "@/styles/landing.css";
 import "@/components/landing/landing-conversion.css";
 
@@ -20,6 +21,7 @@ export function GuidePage({ guide }: { guide: PublicGuide }) {
 
   return (
     <div id="top" className={"landing marketing-site " + styles.page}>
+      <JsonLd id="felexia-guide-webpage" data={getGuideWebPageStructuredData(guide)} />
       <JsonLd id="felexia-guide-faq" data={getFaqPageStructuredData(guide.questions, guide.path)} />
       <JsonLd id="felexia-guide-breadcrumb" data={getBreadcrumbStructuredData(crumbs.map((crumb) => ({ name: crumb.label, path: crumb.href })))} />
       {guide.kind === "landing" ? <JsonLd id="felexia-guide-software" data={getSoftwareApplicationStructuredData()} /> : null}
@@ -56,6 +58,7 @@ export function GuidePage({ guide }: { guide: PublicGuide }) {
                 <p className={styles.ctaNote}>{guide.cta.note}</p>
               </>
             )}
+            <AuthorBox />
           </div>
         </section>
         {guide.sections.map((section) => (

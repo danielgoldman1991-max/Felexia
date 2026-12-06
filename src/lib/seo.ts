@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
+import { PUBLIC_AUTHOR } from "@/lib/content/author";
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
 import { PUBLIC_SITE_ORIGIN, isPublicSitePath } from "@/lib/public-site";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
@@ -10,9 +11,11 @@ export const SEO_SITE_URL = PUBLIC_SITE_ORIGIN;
 export const SEO_CONTENT_UPDATED_AT = "2026-11-19";
 /** Public pages whose copy was substantively revised after the shared November content date. */
 export const PAGE_CONTENT_UPDATED_AT: Readonly<Record<string, string>> = {
-  "/": "2026-11-30",
-  "/logiciel-facturation-maroc": "2026-11-30",
-  "/logiciel-devis-facture-maroc": "2026-11-30",
+  "/": "2026-12-06",
+  "/logiciel-facturation-maroc": "2026-12-06",
+  "/logiciel-devis-facture-maroc": "2026-12-06",
+  "/declaration-tva-maroc": "2026-12-06",
+  "/alternative-facture-excel-maroc": "2026-12-06",
   "/verifier-ice": "2026-11-30",
 };
 export const SEO_DEFAULT_TITLE = "Logiciel de facturation et gestion Maroc | Felexia";
@@ -213,6 +216,35 @@ export function getSoftwareApplicationStructuredData() {
   };
 }
 
+/** Person credited on public articles and guides. The publisher stays the Organization. */
+export function getPersonAuthorStructuredData() {
+  return {
+    "@type": "Person" as const,
+    name: PUBLIC_AUTHOR.name,
+    jobTitle: PUBLIC_AUTHOR.jobTitle,
+    url: PUBLIC_AUTHOR.linkedin,
+    image: canonicalUrl(PUBLIC_AUTHOR.imagePath),
+    sameAs: [PUBLIC_AUTHOR.linkedin],
+  };
+}
+
+export function getGuideWebPageStructuredData(page: { h1: string; description: string; path: string }) {
+  const url = canonicalUrl(page.path);
+  const home = canonicalUrl("/");
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name: page.h1,
+    description: page.description,
+    inLanguage: "fr-MA",
+    isPartOf: { "@id": `${home}#website` },
+    author: getPersonAuthorStructuredData(),
+    publisher: { "@id": `${home}#organization` },
+  };
+}
+
 export function getFaqPageStructuredData(questions: readonly { question: string; answer: string }[], path: string) {
   const url = canonicalUrl(path);
   return {
@@ -256,9 +288,7 @@ export function getBlogPostingStructuredData(article: {
     mainEntityOfPage: url,
     url,
     image,
-    author: article.author
-      ? { "@type": "Organization", name: article.author, url: home }
-      : { "@id": `${home}#organization` },
+    author: getPersonAuthorStructuredData(),
     publisher: { "@id": `${home}#organization` },
   };
 }

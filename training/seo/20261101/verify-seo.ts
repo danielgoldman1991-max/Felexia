@@ -20,7 +20,7 @@ const GOOGLE_OWNERSHIP_SHA256 = "24d198949233f761310ad02311e9ff611f1bcfdd4512186
 
 async function main() {
   check(PUBLIC_SITE_ORIGIN === "https://www.felexia.pro", "SEO and public consent use the fixed production www origin");
-  check(PUBLIC_SITE_PATHS.length === 62 && new Set(PUBLIC_SITE_PATHS).size === 62, "Public routes are explicit and unique");
+  check(PUBLIC_SITE_PATHS.length === 63 && new Set(PUBLIC_SITE_PATHS).size === 63, "Public routes are explicit and unique");
   for (const path of ["/declaration-tva-maroc", "/logiciel-comptabilite-maroc", "/logiciel-paie-maroc", "/logiciel-gestion-stock-maroc", "/logiciel-devis-facture-maroc"]) {
     check(isPublicSitePath(path), "New offer landing is public: " + path);
   }
@@ -76,18 +76,16 @@ async function main() {
   process.env.GOOGLE_SITE_VERIFICATION = "google-code_OK123";
   check(readGoogleSiteVerification() === "google-code_OK123", "A well-formed Search Console code can be emitted");
   delete process.env.GOOGLE_SITE_VERIFICATION;
-  // The billing landing keeps the 64-character title approved in the SEO brief of 30/11/2026; the brand suffix is the part Google may truncate.
-  const approvedLongTitles: Record<string, string> = { "/logiciel-facturation-maroc": "Logiciel de facturation et gestion comptable PME Maroc | Felexia" };
   for (const guide of GUIDES) {
     check(isPublicSitePath(guide.path), "Guide is on the public allowlist: " + guide.path);
-    check((guide.title.length <= 60 || guide.title === approvedLongTitles[guide.path]) && guide.description.length <= 155, "Guide title and description stay within the search limits: " + guide.path);
+    check(guide.title.length <= 60 && guide.description.length <= 155, "Guide title and description stay within the search limits: " + guide.path);
     check(!guide.description.includes("conforme DGI") && !guide.h1.includes("conforme DGI"), "Guide does not claim DGI compliance: " + guide.path);
     const guideFaq = getFaqPageStructuredData(guide.questions, guide.path);
     check(guideFaq.mainEntity.every((item, index) => item.name === guide.questions[index]?.question && item.acceptedAnswer.text === guide.questions[index]?.answer), "Guide FAQPage repeats the visible answers: " + guide.path);
   }
   const billing = GUIDES.find((guide) => guide.path === "/logiciel-facturation-maroc");
   const billingCorpus = JSON.stringify(billing).toLowerCase();
-  check(billing?.h1 === "Logiciel de facturation et de gestion comptable pour PME au Maroc", "Billing landing H1 names billing and accounting for SMEs in Morocco");
+  check(billing?.h1 === "Mentions obligatoires DGI, ICE et TVA : logiciel de facturation au Maroc", "Billing landing H1 names the DGI mentions, ICE and VAT");
   check(["conforme dgi", "conformes dgi", "automatique", "ocr", "aggregaterating", "témoignage"].every((word) => !billingCorpus.includes(word)), "Billing landing avoids compliance claims, automation wording, OCR and testimonials");
   check((billingCorpus.match(/\bdgi\b/g) ?? []).length > 0 && billing!.sections.every((section) => !JSON.stringify(section).toLowerCase().includes("dgi")), "Billing landing names the DGI only in its FAQ");
   check(billing!.questions.length >= 8 && billing!.questions.length <= 10, "Billing landing FAQ has 8 to 10 questions");
@@ -139,7 +137,7 @@ async function main() {
   check(privateHeader.headers.some(header => header.value.includes("noindex") && header.value.includes("nosnippet")), "Private HTTP responses opt out of indexing and snippets");
 
   const hero = readFileSync(resolve("src/components/landing/LandingHero.tsx"), "utf8");
-  check(hero.includes("Logiciel de gestion & ERP · PME au Maroc") && hero.includes("Vos factures conformes ICE.") && hero.includes("Votre TVA prête pour SIMPL."), "Homepage names the product and audience alongside its concise outcome heading");
+  check(hero.includes("Logiciel de gestion & ERP · PME au Maroc") && hero.includes("Vos factures avec l’ICE.") && hero.includes("Votre TVA prête pour SIMPL."), "Homepage names the product and audience alongside its concise outcome heading");
   check(hero.includes("felexia-horizon-v1.avif") && hero.includes("felexia-horizon-v1.webp") && !hero.includes("felexia-horizon-v1.png"), "Hero references the modern images, not the multi-megabyte PNG");
   check(readFileSync(resolve("src/components/landing/LandingStory.tsx"), "utf8").includes("HOME_FAQS"), "Homepage FAQ is rendered from the structured-data source");
   for (const file of ["src/lib/app-url.ts", "src/app/auth/google/route.ts", "src/app/auth/callback/route.ts"]) {

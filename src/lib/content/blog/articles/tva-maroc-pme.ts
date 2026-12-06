@@ -7,13 +7,13 @@ const consulted = "19/11/2026";
 const article: BlogArticle = {
   slug: "tva-maroc-pme",
   path: "/blog/tva-maroc-pme",
-  title: "TVA au Maroc pour une PME : taux et déclaration | Felexia",
-  description: "TVA au Maroc pour une PME : taux de 20 % ou de 10 %, encaissement ou débits, seuil et délais de déclaration. État du CGI au 19 novembre 2026.",
+  title: "TVA Maroc PME : taux et déclaration | Felexia",
+  description: "TVA au Maroc pour une PME : taux, délai mensuel ou trimestriel, puis déclaration. Les chiffres se relisent avec votre conseil avant le dépôt.",
   h1: "TVA au Maroc pour une PME : taux, encaissement ou débits, déclaration",
   category: "tva-fiscalite",
   publishedAt: "2026-11-19",
-  updatedAt: "2026-11-19",
-  author: "Équipe Felexia",
+  updatedAt: "2026-12-06",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-tva-maroc-pme.webp",
     avif: "/images/blog/blog-tva-maroc-pme.avif",
@@ -58,7 +58,9 @@ const article: BlogArticle = {
     p("Qui passe de l’encaissement aux débits joint à sa déclaration la liste des clients débiteurs éventuels, et acquitte la taxe correspondante dans les trente jours qui suivent l’envoi de cette déclaration au service local des impôts."),
     p("La compensation, l’échange ou une livraison de l’article 89 placent le fait générateur à la livraison, à l’achèvement ou à l’exécution. La compensation avec une créance envers la même personne se situe à la date de signature du document d’acceptation."),
     h2("periodicite", "Mensuelle ou trimestrielle : le seuil de 1 000 000"),
-    p("L’article 107 laisse deux régimes : la déclaration mensuelle ou la déclaration trimestrielle. La déclaration englobe l’ensemble des opérations du même contribuable. L’article 108 répartit les personnes."),
+    p("L’article 107 laisse deux régimes : la déclaration mensuelle ou la déclaration trimestrielle. La déclaration englobe l’ensemble des opérations du même contribuable. L’article 108 répartit les personnes. Une fois la période choisie, l’",
+      { href: "/declaration-tva-maroc", label: "export XML SIMPL-TVA" },
+      " se prépare dans Felexia : vous contrôlez, vous téléchargez, vous déposez vous-même."),
     {
       type: "table",
       caption: "Périodicité, article 108, édition 2026",

@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "choix-logiciel",
   publishedAt: "2026-12-01",
   updatedAt: "2026-12-01",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   featured: true,
   cover: {
     webp: "/images/blog/blog-migrer-excel-logiciel-gestion.webp",

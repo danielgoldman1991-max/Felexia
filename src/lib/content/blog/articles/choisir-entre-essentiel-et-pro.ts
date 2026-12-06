@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "choix-logiciel",
   publishedAt: "2026-11-03",
   updatedAt: "2026-11-19",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-choisir-entre-essentiel-et-pro.webp",
     avif: "/images/blog/blog-choisir-entre-essentiel-et-pro.avif",

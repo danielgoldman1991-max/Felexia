@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "tresorerie",
   publishedAt: "2026-11-19",
   updatedAt: "2026-11-19",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-relance-facture-impayee-maroc.webp",
     avif: "/images/blog/blog-relance-facture-impayee-maroc.avif",

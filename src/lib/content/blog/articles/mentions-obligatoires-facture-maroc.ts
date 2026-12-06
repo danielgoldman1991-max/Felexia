@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "facturation",
   publishedAt: "2026-11-03",
   updatedAt: "2026-11-03",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-mentions-obligatoires-facture-maroc.webp",
     avif: "/images/blog/blog-mentions-obligatoires-facture-maroc.avif",
@@ -64,7 +64,7 @@ const article: BlogArticle = {
       " indique où le lire et ce que le dépliant officiel appelle 15 positions. Reprenez l’identifiant tel qu’il figure sur vos documents officiels. L’exemple plus bas utilise uniquement un identifiant de démonstration."),
     h2("si-une-mention-manque", "Que se passe-t-il si une mention manque ?"),
     p("L’article 146 demande une facture régulière, établie au nom de l’acheteur, avec les indications des paragraphes III et VIII. L’article 11-III refuse la déduction des achats, travaux et prestations qui ne sont pas justifiés par une telle pièce. La réintégration notifiée ne devient définitive que si les renseignements manquants ne sont pas complétés pendant la procédure des articles 220 ou 221."),
-    p("L’article 106-I-9° ferme le droit à déduction de la TVA sur les achats non justifiés par une facture conforme à l’article 146. L’article 119-I vise les factures des opérations soumises à la TVA. L’article 119-II rend redevable celui qui mentionne la taxe, du seul fait de la facturer. L’article 198 ter, lui, vise seulement l’article 145-VIII : 100 dirhams par omission ou inexactitude sur l’ICE. Ce montant ne s’étend pas, dans le texte lu, à chaque autre case vide."),
+    p("L’article 106-I-9° ferme le droit à déduction de la TVA sur les achats non justifiés par une facture qui porte les mentions exigées par l’article 146. L’article 119-I vise les factures des opérations soumises à la TVA. L’article 119-II rend redevable celui qui mentionne la taxe, du seul fait de la facturer. L’article 198 ter, lui, vise seulement l’article 145-VIII : 100 dirhams par omission ou inexactitude sur l’ICE. Ce montant ne s’étend pas, dans le texte lu, à chaque autre case vide."),
     {
       type: "callout",
       tone: "accountant",

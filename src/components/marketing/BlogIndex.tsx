@@ -89,7 +89,7 @@ export function BlogIndex({ category }: { category?: BlogPillarSlug }) {
                     <li><time dateTime={featured.publishedAt}>{formatBlogDate(featured.publishedAt)}</time></li>
                     <li>{readingMinutes(featured)} min de lecture</li>
                   </ul>
-                  <Link href={featured.path} className={styles.textLink}>Lire l’article <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                  <Link href={featured.path} className={styles.textLink}>{featured.h1} <ArrowUpRight size={16} aria-hidden="true" /></Link>
                 </div>
               </article>
             ) : null}
@@ -107,7 +107,7 @@ export function BlogIndex({ category }: { category?: BlogPillarSlug }) {
                           <li><time dateTime={article.publishedAt}>{formatBlogDate(article.publishedAt)}</time></li>
                           <li>{readingMinutes(article)} min de lecture</li>
                         </ul>
-                        <Link href={article.path} className={styles.textLink}>Lire l’article <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                        <Link href={article.path} className={styles.textLink}>{article.h1} <ArrowUpRight size={16} aria-hidden="true" /></Link>
                       </div>
                     </article>
                   </li>

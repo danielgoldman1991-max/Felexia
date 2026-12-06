@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "tva-fiscalite",
   publishedAt: "2026-11-13",
   updatedAt: "2026-11-13",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-retenue-source-auto-entrepreneur-plf-2027.webp",
     avif: "/images/blog/blog-retenue-source-auto-entrepreneur-plf-2027.avif",

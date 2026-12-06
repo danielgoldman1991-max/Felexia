@@ -13,6 +13,7 @@ export const PUBLIC_SITE_PATHS = [
   "/logiciel-paie-maroc",
   "/logiciel-gestion-stock-maroc",
   "/logiciel-devis-facture-maroc",
+  "/alternative-facture-excel-maroc",
   "/guides",
   "/verifier-ice",
   "/blog",

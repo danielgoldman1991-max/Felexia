@@ -21,6 +21,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/logiciel-paie-maroc": "Logiciel de paie CNSS au Maroc — Felexia",
   "/logiciel-gestion-stock-maroc": "Logiciel de gestion de stock — Felexia",
   "/logiciel-devis-facture-maroc": "Devis et factures au Maroc — Felexia",
+  "/alternative-facture-excel-maroc": "Alternative à Excel pour facturer — Felexia",
   "/guides": "Guides et ressources — Felexia",
   "/verifier-ice": "Vérifier un ICE — Felexia",
   "/blog": "Guides gestion PME — Felexia",

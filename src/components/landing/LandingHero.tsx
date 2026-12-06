@@ -37,7 +37,7 @@ export function LandingHero() {
         <div className="horizon-shade" aria-hidden="true" />
         <div className="horizon-copy">
           <p className="horizon-eyebrow">Logiciel de gestion & ERP · PME au Maroc</p>
-          <p className="horizon-hook"><span>Vos factures conformes ICE.</span>{" "}<span>Votre TVA prête pour SIMPL.</span></p>
+          <p className="horizon-hook"><span>Vos factures avec l’ICE.</span>{" "}<span>Votre TVA prête pour SIMPL.</span></p>
           <h1 id="hero-title">Logiciel de facturation et de gestion pour PME au Maroc</h1>
           <p className="horizon-tagline">Factures, règlements et déclaration de TVA, sans Excel. {monthlyPrice} MAD HT/mois, {DEFAULT_TRIAL_DURATION_LABEL} d’essai gratuit sans carte bancaire.</p>
           <div className="horizon-actions">

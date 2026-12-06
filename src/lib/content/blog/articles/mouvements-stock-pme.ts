@@ -13,7 +13,7 @@ const article: BlogArticle = {
   category: "stock-achats",
   publishedAt: "2026-12-03",
   updatedAt: "2026-12-03",
-  author: "Équipe Felexia",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
   featured: true,
   cover: {
     webp: "/images/blog/blog-mouvements-stock-pme.webp",

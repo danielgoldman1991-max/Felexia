@@ -33,7 +33,7 @@ export const TAIL_SPECS: ArticleSpec[] = [
     introduction: ["La question n’est pas de désigner un gagnant. Elle est de voir ce qu’un fichier tableur oublie quand plusieurs personnes facturent, et ce qu’un logiciel tient à votre place, sans promesse de palmarès."],
     sections: [
       { id: "criteres", title: "Des critères concrets", paragraphs: ["Le numéro suivant, l’ICE sur 15 chiffres, le HT et la TVA saisis, le solde après règlement, l’avoir qui ne réutilise pas un numéro. Ce sont des gestes quotidiens.", "Un tableur peut les imiter le premier mois. Il devient fragile quand deux personnes enregistrent, ou quand une ligne est écrasée."] },
-      { id: "logiciel", title: "Ce que Felexia tient", paragraphs: ["ESSENTIEL facture, encaisse, tient les journaux et prépare la déclaration avec l’export XML. PRO ajoute devis, stock et paie préparatoire.", "Le prix ESSENTIEL est celui des tarifs publics. PRO est sur devis. Rien d’autre n’est inventé ici."] },
+      { id: "logiciel", title: "Ce que Felexia tient", paragraphs: ["ESSENTIEL facture, encaisse, tient les journaux et prépare la déclaration avec l’export XML. PRO ajoute devis, stock et paie préparatoire.", "Le prix ESSENTIEL est celui des tarifs publics. PRO est sur devis. Rien d’autre n’est inventé ici.", ["Les critères de cette page sont repris, sans classement, sur l’", { href: "/alternative-facture-excel-maroc", label: "alternative à Excel pour facturer au Maroc" }, "."]] },
       { id: "pas", title: "Ce qu’aucun des deux ne dépose", paragraphs: ["Ni Excel ni Felexia ne valident votre déclaration sur SIMPL. Vous le faites. La facture électronique de Felexia archive un PDF et un XML. Elle n’est pas connectée à la DGI.", "Ne croyez pas un comparatif qui promet « zéro rejet » ou une place de numéro un. Ce site n’en publie pas."] },
       { id: "equipe", title: "Plusieurs personnes", paragraphs: ["Avec un fichier, le dernier qui enregistre gagne. Avec le logiciel, les droits dépendent du rôle. Un lecteur ne modifie pas. C’est déjà un critère, sans chiffre d’utilisateurs inventé au-delà des limites publiées.", "Jusqu’à trois utilisateurs dans ESSENTIEL, jusqu’à vingt-cinq dans PRO. Au-delà, ce n’est pas une promesse de cette page."] },
       { id: "reprise", title: "Reprendre l’historique", paragraphs: ["Vous pouvez importer des clients depuis un CSV ouvert par Excel, avec contrôle de l’ICE. Ce n’est pas un import de toutes les vieilles factures du monde.", "Les factures nouvelles naissent dans Felexia. Les anciennes restent vos archives, à conserver selon les règles que votre conseil vous rappelle."] },
@@ -52,7 +52,7 @@ export const TAIL_SPECS: ArticleSpec[] = [
       q("Le tableur envoie-t-il la TVA ?", "Non. Felexia non plus. Vous déposez le XML sur SIMPL."),
       q("Où voir le prix ?", "Sur la page Tarifs. ESSENTIEL a un prix public. PRO est sur devis."),
     ],
-    related: [tutorial, { href: "/pricing", label: "Tarifs" }, { href: "/blog/numerotation-facture-maroc", label: "Numérotation" }, { href: "/blog/gestion-stock-excel-maroc", label: "Stock sur Excel" }, essentiel, pro],
+    related: [tutorial, { href: "/alternative-facture-excel-maroc", label: "alternative à Excel pour facturer au Maroc" }, { href: "/pricing", label: "tarifs ESSENTIEL, essai 15 jours" }, { href: "/blog/numerotation-facture-maroc", label: "Numérotation" }, { href: "/blog/gestion-stock-excel-maroc", label: "Stock sur Excel" }, essentiel, pro],
   }),
   artPaie(),
 ];
