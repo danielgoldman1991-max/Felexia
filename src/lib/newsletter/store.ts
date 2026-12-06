@@ -5,7 +5,7 @@ import { DOWNLOAD_TOKEN_MAX_MS, downloadSecret, signDownloadToken } from "@/lib/
 import { hasServiceRoleKey } from "@/lib/env";
 import { getClientIp } from "@/lib/rate-limit";
 import type { GuideSaveResult, NewsletterSaveResult } from "@/lib/newsletter/http";
-import type { GuideLead, GuideProfile, NewsletterLead } from "@/lib/newsletter/validate";
+import { INVOICE_TEMPLATE_SOURCE, type GuideLead, type GuideProfile, type InvoiceTemplateLead, type NewsletterLead } from "@/lib/newsletter/validate";
 import { createClient as createServiceClient } from "@/lib/supabase/service";
 
 const GRANT_MS = 180 * 24 * 60 * 60 * 1000;
@@ -113,6 +113,41 @@ async function createGrant(subscriberId: string, slug: string, now: number): Pro
   }).select("id").single();
   if (error || !data?.id) throw error ?? new Error("Grant was not created.");
   return { id: String(data.id), rememberToken };
+}
+
+/**
+ * New address: source guide:modele-facture, newsletter consent left off.
+ * Known address: source unchanged, one guide_downloads row with slug modele-facture.
+ * No message is sent.
+ */
+export async function saveInvoiceTemplateLead(lead: InvoiceTemplateLead, request: Request): Promise<{ status: "ready" | "already" }> {
+  const existing = await findSubscriber(lead.email);
+  let subscriberId = existing?.id ?? null;
+  let created = false;
+  if (!subscriberId) {
+    const { data, error } = await client().from("newsletter_subscribers").insert({
+      email: lead.email,
+      source: INVOICE_TEMPLATE_SOURCE,
+      consent: false,
+      ...requestMeta(request),
+    }).select("id").single();
+    if (error?.code === "23505") {
+      const raced = await findSubscriber(lead.email);
+      if (!raced) throw error;
+      subscriberId = raced.id;
+    } else if (error || !data?.id) {
+      throw error ?? new Error("Subscriber was not created.");
+    } else {
+      subscriberId = String(data.id);
+      created = true;
+    }
+  } else {
+    const { error } = await client().from("newsletter_subscribers").update(requestMeta(request)).eq("id", subscriberId);
+    if (error) throw error;
+  }
+  if (!subscriberId) throw new Error("Subscriber was not created.");
+  await recordDownload(subscriberId, lead.slug);
+  return { status: created ? "ready" : "already" };
 }
 
 export async function saveGuideRequest(lead: GuideLead, request: Request): Promise<GuideSaveResult> {

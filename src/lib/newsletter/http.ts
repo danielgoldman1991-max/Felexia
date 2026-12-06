@@ -2,11 +2,13 @@ import { getClientIp, isRateLimited } from "@/lib/rate-limit";
 import {
   parseGuideBody,
   parseGuideProfileBody,
+  parseInvoiceTemplateBody,
   parseNewsletterBody,
   parseRedeemBody,
   parseUnsubscribeToken,
   type GuideLead,
   type GuideProfile,
+  type InvoiceTemplateLead,
   type NewsletterLead,
 } from "@/lib/newsletter/validate";
 
@@ -109,6 +111,29 @@ export async function handleNewsletterSignup(
   } catch (error) {
     if (isUnavailableError(error)) return unavailable();
     return json(500, { ok: false, error: "L’inscription n’a pas abouti. Réessayez dans un instant." });
+  }
+}
+
+export type InvoiceTemplateSaveStatus = "ready" | "already";
+
+/** Stores the address, then the page shows the files. Nothing is sent to the visitor. */
+export async function handleInvoiceTemplateLead(
+  request: Request,
+  save: (lead: InvoiceTemplateLead, request: Request) => Promise<{ status: InvoiceTemplateSaveStatus }>,
+  deps: Deps = {},
+): Promise<Response> {
+  if (!sameOrigin(request)) return json(403, { ok: false, error: "Cette demande doit être envoyée depuis le site Felexia." });
+  const blocked = limited(request, "modele-facture", 5, deps);
+  if (blocked) return blocked;
+  const parsed = parseInvoiceTemplateBody(await readBody(request));
+  if (!parsed.ok) return json(400, { ok: false, error: parsed.error });
+  if (parsed.honeypot) return json(200, { ok: true, status: "ready" });
+  try {
+    const saved = await save(parsed.lead, request);
+    return json(200, { ok: true, status: saved.status });
+  } catch (error) {
+    if (isUnavailableError(error)) return unavailable();
+    return json(500, { ok: false, error: "L’enregistrement n’a pas abouti. Réessayez dans un instant." });
   }
 }
 

@@ -46,3 +46,39 @@ export function formatBlogDate(isoDate: string): string {
 export function headings(article: BlogArticle): { id: string; text: string; level: 2 | 3 }[] {
   return article.blocks.flatMap((block) => block.type === "h2" || block.type === "h3" ? [{ id: block.id, text: block.text, level: block.type === "h2" ? 2 as const : 3 as const }] : []);
 }
+
+function blockWords(block: BlogBlock): number {
+  const words = blockText(block).replace(/[’']/g, "'").match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu);
+  return words?.length ?? 0;
+}
+
+/**
+ * Where the invoice-template offer sits inside an article.
+ * The slot is a level-2 heading boundary near 40% of the words,
+ * and never before the second heading.
+ */
+export function leadMagnetInsertIndex(blocks: readonly BlogBlock[]): number {
+  if (blocks.length === 0) return 0;
+  const headings = blocks.flatMap((block, index) => block.type === "h2" ? [index] : []);
+  const total = blocks.reduce((sum, block) => sum + blockWords(block), 0);
+  const target = total * 0.4;
+  let seen = 0;
+  let levelTwo = 0;
+  let crossed = blocks.length - 1;
+  for (let index = 0; index < blocks.length; index += 1) {
+    if (blocks[index].type === "h2") levelTwo += 1;
+    seen += blockWords(blocks[index]);
+    if (levelTwo >= 2 && seen >= target) {
+      crossed = index;
+      break;
+    }
+  }
+  const second = headings[1];
+  if (second === undefined) return Math.min(blocks.length, Math.max(1, Math.round(blocks.length * 0.4)));
+  let section = second;
+  for (const heading of headings) {
+    if (heading <= crossed) section = heading;
+  }
+  if (section <= second) return headings[2] ?? blocks.length;
+  return section;
+}
