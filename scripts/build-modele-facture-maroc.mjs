@@ -3,7 +3,7 @@
  * Example names and numbers are fictional.
  * Run: node scripts/build-modele-facture-maroc.mjs
  */
-import { crc32 } from "node:zlib";
+import { crc32, inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,86 @@ const CLIENT = {
   address: "8, boulevard des Modèles, exemple, 10000 Rabat",
   ice: "009876543000015",
 };
+
+/** Cube only, from the existing horizontal logo. The wordmark stays out of the file. */
+function pictogramPng(buffer) {
+  const x0 = 91;
+  const y0 = 51;
+  const x1 = 249;
+  const y1 = 231;
+  let pos = 8;
+  const parts = [];
+  while (pos < buffer.length) {
+    const length = buffer.readUInt32BE(pos);
+    const type = buffer.subarray(pos + 4, pos + 8).toString();
+    parts.push({ type, data: buffer.subarray(pos + 8, pos + 8 + length) });
+    pos += 12 + length;
+    if (type === "IEND") break;
+  }
+  const width = parts[0].data.readUInt32BE(0);
+  const height = parts[0].data.readUInt32BE(4);
+  const inflated = inflateSync(Buffer.concat(parts.filter((part) => part.type === "IDAT").map((part) => part.data)));
+  const rows = [];
+  let previous = Buffer.alloc(width * 4);
+  let offset = 0;
+  for (let y = 0; y < height; y += 1) {
+    const filter = inflated[offset];
+    offset += 1;
+    const row = Buffer.from(inflated.subarray(offset, offset + width * 4));
+    offset += width * 4;
+    if (filter === 1 || filter === 3 || filter === 4) {
+      for (let index = 0; index < row.length; index += 1) {
+        const left = index >= 4 ? row[index - 4] : 0;
+        const up = previous[index];
+        const upLeft = index >= 4 ? previous[index - 4] : 0;
+        let add = 0;
+        if (filter === 1) add = left;
+        else if (filter === 3) add = Math.floor((left + up) / 2);
+        else {
+          const estimate = left + up - upLeft;
+          const pa = Math.abs(estimate - left);
+          const pb = Math.abs(estimate - up);
+          const pc = Math.abs(estimate - upLeft);
+          add = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+        }
+        row[index] = (row[index] + add) & 255;
+      }
+    } else if (filter === 2) {
+      for (let index = 0; index < row.length; index += 1) row[index] = (row[index] + previous[index]) & 255;
+    } else if (filter !== 0) {
+      throw new Error("Logo PNG filter is not supported.");
+    }
+    rows.push(row);
+    previous = row;
+  }
+  const cropWidth = x1 - x0 + 1;
+  const cropHeight = y1 - y0 + 1;
+  const raw = Buffer.alloc((cropWidth * 4 + 1) * cropHeight);
+  for (let y = 0; y < cropHeight; y += 1) {
+    const start = y * (cropWidth * 4 + 1);
+    raw[start] = 0;
+    rows[y0 + y].copy(raw, start + 1, x0 * 4, (x1 + 1) * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(cropWidth, 0);
+  ihdr.writeUInt32BE(cropHeight, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const checksum = Buffer.alloc(4);
+    checksum.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([length, body, checksum]);
+  };
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 function xml(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -95,12 +175,12 @@ function zipStore(files) {
 }
 
 function workbook() {
-  const logo = readFileSync(logoPath);
+  const logo = pictogramPng(readFileSync(logoPath));
   const rows = [];
   const push = (row, height, cells) => {
     rows.push(`<row r="${row}"${height ? ` ht="${height}" customHeight="1"` : ""}>${cells.join("")}</row>`);
   };
-  push(1, 36, [cell(0, 1, { text: "FelexiaERP — Modèle de facture Maroc", style: 1 })]);
+  push(1, 36, [cell(0, 1, { text: "Felexia — Modèle de facture Maroc", style: 1 })]);
   push(2, 22, [cell(0, 2, { text: "EXEMPLE FICTIF — remplacez ces données avant toute utilisation.", style: 3 })]);
   push(4, 0, [cell(0, 4, { text: "Vendeur", style: 4 })]);
   push(5, 0, [cell(0, 5, { text: "Raison sociale", style: 4 }), cell(1, 5, { text: SELLER.name })]);
@@ -146,10 +226,9 @@ function workbook() {
   push(31, 22, [cell(0, 31, { text: "Total TTC", style: 4 }), cell(6, 31, { formula: "SUM(G23:G27)", value: 4560, style: 9 })]);
   push(33, 32, [cell(0, 33, { text: "Formules : montant HT = quantité × prix unitaire HT ; montant TVA = montant HT × taux ; montant TTC = HT + TVA. Une ligne vide reste vide. Identifiants fictifs.", style: 3 })]);
 
-  const png = readFileSync(logoPath);
-  const width = png.readUInt32BE(16);
-  const height = png.readUInt32BE(20);
-  const cx = 2103120;
+  const width = logo.readUInt32BE(16);
+  const height = logo.readUInt32BE(20);
+  const cx = 420000;
   const cy = Math.round(cx * height / width);
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -176,10 +255,10 @@ function workbook() {
   const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
   <xdr:oneCellAnchor>
-    <xdr:from><xdr:col>5</xdr:col><xdr:colOff>120000</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>60000</xdr:rowOff></xdr:from>
+    <xdr:from><xdr:col>0</xdr:col><xdr:colOff>80000</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>70000</xdr:rowOff></xdr:from>
     <xdr:ext cx="${cx}" cy="${cy}"/>
     <xdr:pic>
-      <xdr:nvPicPr><xdr:cNvPr id="1" name="Logo FelexiaERP"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
+      <xdr:nvPicPr><xdr:cNvPr id="1" name="Pictogramme Felexia"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
       <xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
       <xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
     </xdr:pic>
@@ -208,7 +287,7 @@ function workbook() {
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
   <cellXfs count="10">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="5"/></xf>
     <xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="3" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -241,9 +320,9 @@ function pdfBuffer() {
     compress: false,
     info: {
       Title: "Modèle de facture Maroc - exemple fictif",
-      Author: "FelexiaERP",
+      Author: "Felexia",
       Subject: "Modèle vierge à imprimer",
-      Creator: "FelexiaERP",
+      Creator: "Felexia",
     },
   });
   const chunks = [];
@@ -257,7 +336,9 @@ function pdfBuffer() {
   const right = pageWidth - 32;
   const width = right - left;
   doc.rect(0, 0, pageWidth, 8).fill(`#${BLUE}`);
-  doc.image(logoPath, left, 22, { fit: [148, 48] });
+  const mark = pictogramPng(readFileSync(logoPath));
+  doc.image(mark, left, 22, { height: 44 });
+  doc.fillColor(`#${INK}`).font("Helvetica-Bold").fontSize(16).text("Felexia", left + 48, 34, { lineBreak: false });
   doc.fillColor(`#${BLUE}`).font("Helvetica-Bold").fontSize(22).text("FACTURE", 200, 28, { width: width - 180, align: "right" });
   doc.fillColor("#52627A").font("Helvetica").fontSize(11).text("Modèle vierge à imprimer", 200, 54, { width: width - 180, align: "right" });
   doc.roundedRect(left, 84, width, 36, 6).fill("#E8EFFF");
@@ -339,7 +420,7 @@ function pdfBuffer() {
     `${SELLER.name} · ICE ${SELLER.ice} · IF ${SELLER.iff} · RC ${SELLER.rc}. Client : ${CLIENT.name} · ICE ${CLIENT.ice}. Facture FAC-EXEMPLE-0001 du 01/12/2026. Virement, échéance 31/12/2026.`,
     left + 10, y + 22, { width: width - 20 },
   );
-  doc.fillColor("#52627A").font("Helvetica").fontSize(8).text("FelexiaERP · modèle d'exemple · à compléter par vos soins", left, 800, { width, align: "center" });
+  doc.fillColor("#52627A").font("Helvetica").fontSize(8).text("Felexia · modèle d'exemple · à compléter par vos soins", left, 800, { width, align: "center" });
   doc.end();
   return done;
 }
