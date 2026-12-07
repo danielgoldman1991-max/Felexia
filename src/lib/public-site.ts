@@ -62,6 +62,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/mouvements-stock-pme",
   "/blog/nettoyer-base-clients-facture-electronique",
   "/blog/modele-devis-maroc",
+  "/blog/balance-agee-creances-clients-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",

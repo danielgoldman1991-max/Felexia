@@ -70,6 +70,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/mouvements-stock-pme": "Mouvements de stock d’une PME — Felexia",
   "/blog/nettoyer-base-clients-facture-electronique": "Nettoyer sa base clients avant la facture électronique — Felexia",
   "/blog/modele-devis-maroc": "Modèle de devis au Maroc — Felexia",
+  "/blog/balance-agee-creances-clients-maroc": "Balance âgée et créances clients — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
