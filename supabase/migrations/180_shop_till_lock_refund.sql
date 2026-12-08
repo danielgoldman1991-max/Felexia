@@ -30,22 +30,85 @@ begin
   if v_org is null or auth.uid() is null then
     raise exception 'SHOP_MEMBERSHIP_REQUIRED' using errcode = '42501';
   end if;
-  if coalesce(p_locked, false) then
-    insert into app_private.shop_till_locks (organization_id, user_id, locked, updated_at)
-    values (v_org, auth.uid(), true, now())
-    on conflict (organization_id, user_id) do update
-      set locked = true,
-          updated_at = excluded.updated_at;
+  if not coalesce(p_locked, false) then
     return;
   end if;
-  delete from app_private.shop_till_locks as till_lock
-  where till_lock.organization_id = v_org
-    and till_lock.user_id = auth.uid();
+  insert into app_private.shop_till_locks (organization_id, user_id, locked, updated_at)
+  values (v_org, auth.uid(), true, now())
+  on conflict (organization_id, user_id) do update
+    set locked = true,
+        updated_at = excluded.updated_at;
 end;
 $$;
 
 revoke all on function public.shop_set_till_lock(boolean) from public, anon;
 grant execute on function public.shop_set_till_lock(boolean) to authenticated;
+
+-- Same PIN check and lockout as shop_verify_pin. A valid code clears the lock
+-- and records the staff member who opened the till. Locking stays free.
+
+create table if not exists app_private.shop_staff_sessions (
+  organization_id uuid not null,
+  user_id uuid not null,
+  staff_name text not null,
+  staff_role text not null,
+  updated_at timestamptz not null default now(),
+  primary key (organization_id, user_id),
+  constraint shop_staff_sessions_role_check check (staff_role in ('cashier', 'server', 'manager'))
+);
+
+revoke all on table app_private.shop_staff_sessions from public, anon, authenticated;
+
+create or replace function public.shop_unlock_till(p_pin text)
+returns table (staff_id uuid, name text, role text)
+language plpgsql
+volatile
+security definer
+set search_path = public, app_private, extensions
+as $$
+declare
+  v_org uuid := app_private.shop_org();
+  v_status text;
+  v_staff_id uuid;
+  v_name text;
+  v_role text;
+  v_minutes integer;
+begin
+  if v_org is null or auth.uid() is null then
+    raise exception 'SHOP_MEMBERSHIP_REQUIRED' using errcode = '42501';
+  end if;
+  perform app_private.shop_actor(v_org);
+  select checked.status, checked.staff_id, checked.name, checked.role
+  into v_status, v_staff_id, v_name, v_role
+  from app_private.shop_check_pin(v_org, p_pin, null) as checked;
+  if v_status = 'locked' then
+    select greatest(1, ceil(extract(epoch from (locks.locked_until - now())) / 60.0))::integer
+    into v_minutes
+    from public.shop_pin_locks as locks
+    where locks.organization_id = v_org and locks.user_id = auth.uid();
+    raise exception 'SHOP_PIN_LOCKED:%', coalesce(v_minutes, 15) using errcode = '42501';
+  end if;
+  if v_status is distinct from 'ok' or v_role not in ('cashier', 'server', 'manager') then
+    return;
+  end if;
+  delete from app_private.shop_till_locks as till_lock
+  where till_lock.organization_id = v_org
+    and till_lock.user_id = auth.uid();
+  insert into app_private.shop_staff_sessions (organization_id, user_id, staff_name, staff_role, updated_at)
+  values (v_org, auth.uid(), v_name, v_role, now())
+  on conflict (organization_id, user_id) do update
+    set staff_name = excluded.staff_name,
+        staff_role = excluded.staff_role,
+        updated_at = excluded.updated_at;
+  staff_id := v_staff_id;
+  name := v_name;
+  role := v_role;
+  return next;
+end;
+$$;
+
+revoke all on function public.shop_unlock_till(text) from public, anon;
+grant execute on function public.shop_unlock_till(text) to authenticated;
 
 create or replace function app_private.shop_require_manager_pin(p_org uuid, p_pin text)
 returns text

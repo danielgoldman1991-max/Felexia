@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { t } from "@shop/core";
-import { verifyShopPin } from "@/lib/shop/actions";
+import { unlockShopTill } from "@/lib/shop/actions";
 import { useShopLocale } from "@/components/shop/shop-chrome";
 import { useShopStaffSession } from "@/components/shop/staff-session";
 
@@ -15,7 +15,7 @@ export function ShopTillLock() {
   return (
     <form className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3" onSubmit={async (event) => {
       event.preventDefault();
-      const result = await verifyShopPin(pin);
+      const result = await unlockShopTill(pin);
       if (!result.ok || !result.name || !result.role) {
         const key = result.error ?? "";
         const lockedMinutes = key.startsWith("lock.locked") ? key.split(":")[1] ?? "15" : "";

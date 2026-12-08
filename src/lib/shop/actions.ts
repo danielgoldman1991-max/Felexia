@@ -737,16 +737,37 @@ export async function setShopStaffSession(name: string | null, role: string | nu
   }
 }
 
-/** Remembers that this user locked the till. A missing migration leaves the screen lock in place. */
-export async function setShopTillLock(locked: boolean): Promise<void> {
+/** Remembers that this user locked the till. Clearing the lock is shop_unlock_till. */
+export async function setShopTillLock(): Promise<void> {
   try {
     const { error } = await sellerWorkspace();
     if (error) return;
     const supabase = await createClient();
-    await supabase.rpc("shop_set_till_lock", { p_locked: locked });
+    await supabase.rpc("shop_set_till_lock", { p_locked: true });
   } catch {
     // Migration 180 is applied separately. Tickets still stay on the lock screen.
   }
+}
+
+/** Opens the till with a staff PIN. The server checks the code, clears the lock, and stores who opened it. */
+export async function unlockShopTill(pin: string): Promise<{ ok: boolean; error?: string; name?: string; role?: "cashier" | "server" | "manager" }> {
+  const { error } = await sellerWorkspace();
+  if (error) return { ok: false, error };
+  const supabase = await createClient();
+  const { data, error: rpcError } = await supabase.rpc("shop_unlock_till", { p_pin: pin });
+  if (rpcError) {
+    const locked = /SHOP_PIN_LOCKED:?(\d+)?/.exec(rpcError.message ?? "");
+    if (locked) return { ok: false, error: `lock.locked:${locked[1] ?? "15"}` };
+    if (/schema cache|could not find the function|shop_unlock_till/i.test(rpcError.message ?? "")) {
+      return verifyShopPin(pin);
+    }
+    return failure(rpcError, "lock.invalid");
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.name || (row.role !== "cashier" && row.role !== "server" && row.role !== "manager")) {
+    return { ok: false, error: "lock.invalid" };
+  }
+  return { ok: true, name: row.name, role: row.role };
 }
 
 export async function createShopTable(zone: string, name: string): Promise<{ ok: boolean; error?: string }> {

@@ -71,7 +71,7 @@ export function ShopStaffSessionProvider({ children }: { children: ReactNode }) 
     emit();
     const stored = readState();
     if (stored.session) void setShopStaffSession(stored.session.name, stored.session.role);
-    if (stored.locked) void setShopTillLock(true);
+    if (stored.locked) void setShopTillLock();
   }, []);
   return children;
 }
@@ -81,12 +81,11 @@ export function useShopStaffSession() {
   const setSession = useCallback((next: ShopStaffSession | null) => {
     persist({ session: next, locked: false });
     void setShopStaffSession(next?.name ?? null, next?.role ?? null);
-    void setShopTillLock(false);
   }, []);
   const lockTill = useCallback(() => {
     const current = readState();
     persist({ session: current.session, locked: true });
-    void setShopTillLock(true);
+    void setShopTillLock();
   }, []);
   return { session: state.session, locked: state.locked, setSession, lockTill };
 }
