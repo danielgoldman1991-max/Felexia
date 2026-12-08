@@ -8,7 +8,6 @@ import {
   barcodeLookupFilter,
   buildShopRefund,
   canSubmitSale,
-  cashierRefundGate,
   createSaleClientKey,
   formatCentimes,
   isRtl,
@@ -27,6 +26,7 @@ import {
   shopErrorCode,
   shopRpcNotice,
   shopRuntimeMode,
+  staffSessionNeedsManagerPin,
   SHOP_CATALOG_TARGET,
   t,
   type ReportTicket,
@@ -34,7 +34,7 @@ import {
   type ShopLocale,
   type ShopTicketPayload,
 } from "../../packages/shop-core/src/index";
-import { dayClose, loadRecentTickets, loadShopDesk, localShopDay, type ShopDesk } from "./src/activity";
+import { dayClose, loadRecentTickets, loadShopDesk, localShopDay, openTillStaffSession, setTillStaffSession, type ShopDesk, type TillStaff } from "./src/activity";
 import { fetchSellablePage, findSellableByCode, updateSellableProduct, type Product } from "./src/catalog";
 import { ClosePlace, ProductsPlace, SettingsPlace, ShopTabs, TicketsPlace, type ShopPlace } from "./src/places";
 import { printerStatus, ticketBytes } from "./src/printer";
@@ -98,7 +98,10 @@ function Register() {
   const [place, setPlace] = useState<ShopPlace>("till");
   const [demoTickets, setDemoTickets] = useState<ReportTicket[]>([]);
   const [remoteTickets, setRemoteTickets] = useState<ReportTicket[]>([]);
-  const [desk, setDesk] = useState<ShopDesk>({ name: null, address: null, city: null, ice: null, email: null, role: null, session: null });
+  const [desk, setDesk] = useState<ShopDesk>({ name: null, address: null, city: null, ice: null, email: null, session: null });
+  const [staff, setStaff] = useState<TillStaff | null>(null);
+  const [staffLocked, setStaffLocked] = useState(false);
+  const [staffPin, setStaffPin] = useState("");
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
@@ -258,6 +261,10 @@ function Register() {
   }
 
   async function logout() {
+    await setTillStaffSession(null);
+    setStaff(null);
+    setStaffLocked(false);
+    setStaffPin("");
     await shopSupabase?.auth.signOut();
     setSession(false);
     setDemoEntered(false);
@@ -268,7 +275,7 @@ function Register() {
     setPlace("till");
     setDemoTickets([]);
     setRemoteTickets([]);
-    setDesk({ name: null, address: null, city: null, ice: null, email: null, role: null, session: null });
+    setDesk({ name: null, address: null, city: null, ice: null, email: null, session: null });
     const reset = saleStateAfterAttempt({ lines, clientKey }, { ok: true }, createSaleClientKey());
     setLines(reset.lines);
     setClientKey(reset.clientKey);
@@ -463,9 +470,40 @@ function Register() {
       quantitiesMilli: quantities,
     });
     if (!planned.ok) return t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : planned.error === "tender" ? "receipt.tender" : "sale.empty");
-    const gate = cashierRefundGate({ role: desk.role, managerPin: pin });
-    if (gate !== "ok") return shopRpcNotice(locale, gate);
-    if (mode !== "live" || !shopSupabase) return shopRpcNotice(locale, "SHOP_PIN_INVALID");
+    if (staffSessionNeedsManagerPin(staff?.role) && !pin.trim()) return shopRpcNotice(locale, "SHOP_MANAGER_REQUIRED");
+    if (mode !== "live" || !shopSupabase) {
+      if (staffSessionNeedsManagerPin(staff?.role)) return shopRpcNotice(locale, "SHOP_PIN_INVALID");
+      setDemoTickets((current) => [{
+        id: createSaleClientKey(),
+        number: null,
+        at: `${localShopDay()}T12:00:00`,
+        status: "paid",
+        kind: "return",
+        totalCentimes: planned.totalCentimes,
+        taxCentimes: 0,
+        sessionId: null,
+        parentTicketId: ticket.id,
+        pricesIncludeTax: true,
+        lines: planned.lines.map((line) => ({
+          description: line.description,
+          quantityMilli: line.quantityMilli,
+          totalCentimes: line.unitPriceCentimes * line.quantityMilli / 1000,
+          costCentimes: 0,
+          direction: line.direction,
+          productId: line.productId,
+          variantId: line.variantId,
+          taxRate: line.taxRate,
+          discountRate: line.discountRate,
+          unit: line.unit,
+          trackStock: line.trackStock,
+          unitPriceCentimes: line.unitPriceCentimes,
+          sku: line.sku,
+          barcode: line.barcode,
+        })),
+        payments: planned.payments.map((payment) => ({ method: payment.method, amountCentimes: payment.amountCentimes })),
+      }, ...current]);
+      return t(locale, "sale.refunded");
+    }
     setBusy(true);
     const payload: ShopTicketPayload = {
       clientKey: createSaleClientKey(),
@@ -476,7 +514,7 @@ function Register() {
       ticketDiscountRate: planned.ticketDiscountRate,
       ticketDiscountCentimes: planned.ticketDiscountCentimes,
       note: null,
-      cashierName: null,
+      cashierName: staff?.name ?? null,
       managerPin: pin.trim() || null,
       parentTicketId: ticket.id,
       quoteTicketId: null,
@@ -494,6 +532,26 @@ function Register() {
     const refreshed = await loadRecentTickets(organizationId);
     if (!refreshed.error) setRemoteTickets(refreshed.tickets);
     return t(locale, "sale.refunded");
+  }
+
+  async function closeStaff() {
+    setStaff(null);
+    setStaffLocked(true);
+    setStaffPin("");
+    const error = await setTillStaffSession(null);
+    if (error) notify("error", shopRpcNotice(locale, error));
+  }
+
+  async function openStaff() {
+    const result = await openTillStaffSession(staffPin);
+    if (!result.staff) {
+      notify("error", result.error === "SHOP_CONFIG" ? t(locale, "auth.config") : shopRpcNotice(locale, result.error));
+      return;
+    }
+    setStaff(result.staff);
+    setStaffLocked(false);
+    setStaffPin("");
+    setNotice(null);
   }
 
   async function saveProduct(product: Product, name: string, price: string, barcode: string): Promise<string | null> {
@@ -562,8 +620,23 @@ function Register() {
           </View>
         </ScrollView>
       ) : null}
-      {showTill && place === "till" ? (
+      {showTill && place === "till" && staffLocked ? (
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.productName}>{t(locale, "lock.title")}</Text>
+          <TextInput keyboardType="number-pad" onChangeText={setStaffPin} placeholder={t(locale, "lock.pin")} secureTextEntry style={styles.input} testID="staff-pin" value={staffPin} />
+          <Pressable accessibilityRole="button" onPress={() => void openStaff()} style={styles.button} testID="staff-open">
+            <Text style={styles.buttonText}>{t(locale, "lock.open")}</Text>
+          </Pressable>
+        </ScrollView>
+      ) : null}
+      {showTill && place === "till" && !staffLocked ? (
         <View style={styles.till}>
+          <View style={styles.line}>
+            <Text style={styles.note}>{staff ? `${t(locale, "doc.cashier")} ${staff.name}` : ""}</Text>
+            <Pressable accessibilityRole="button" onPress={() => void closeStaff()} testID="staff-lock">
+              <Text style={styles.link}>{t(locale, "lock.button")}</Text>
+            </Pressable>
+          </View>
           <TextInput autoCapitalize="none" autoCorrect={false} onChangeText={setSearch} placeholder={t(locale, "sale.search")} style={styles.input} testID="search" value={search} />
           {scanning && permission?.granted ? (
             <CameraView
@@ -628,7 +701,7 @@ function Register() {
       ) : null}
       {showTill && place === "settings" ? (
         <View style={styles.list}>
-          <SettingsPlace desk={desk} locale={locale} onLocale={() => setLocale(locale === "fr" ? "ar" : "fr")} onLogout={() => void logout()} />
+          <SettingsPlace desk={desk} locale={locale} onLocale={() => setLocale(locale === "fr" ? "ar" : "fr")} onLock={() => { setPlace("till"); void closeStaff(); }} onLogout={() => void logout()} staff={staff} />
         </View>
       ) : null}
       {showTill ? <View style={{ paddingBottom: insets.bottom }}><ShopTabs locale={locale} onPlace={setPlace} place={place} /></View> : null}

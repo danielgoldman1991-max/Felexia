@@ -15,9 +15,10 @@ export type ShopDesk = {
   city: string | null;
   ice: string | null;
   email: string | null;
-  role: string | null;
   session: { id: string; openingCentimes: number } | null;
 };
+
+export type TillStaff = { name: string; role: "cashier" | "server" | "manager" };
 
 export function localShopDay(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -74,16 +75,11 @@ function text(value: unknown): string | null {
 }
 
 export async function loadShopDesk(organizationId: string | null, email: string | null): Promise<ShopDesk> {
-  const empty: ShopDesk = { name: null, address: null, city: null, ice: null, email, role: null, session: null };
+  const empty: ShopDesk = { name: null, address: null, city: null, ice: null, email, session: null };
   if (!shopSupabase || !organizationId) return empty;
-  const [company, org, member, session] = await Promise.all([
+  const [company, org, session] = await Promise.all([
     shopSupabase.from("company_settings").select("legal_name, address, city, ice").eq("organization_id", organizationId).maybeSingle(),
     shopSupabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
-    shopSupabase.auth.getUser().then(async ({ data }) => {
-      const userId = data.user?.id;
-      if (!userId) return { data: null };
-      return shopSupabase!.from("organization_members").select("role").eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").maybeSingle();
-    }),
     shopSupabase.from("shop_sessions").select("id, opening_float").eq("organization_id", organizationId).eq("status", "open").order("opened_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const legal = text(company.data?.legal_name);
@@ -93,9 +89,31 @@ export async function loadShopDesk(organizationId: string | null, email: string 
     city: text(company.data?.city),
     ice: text(company.data?.ice),
     email,
-    role: text(member.data?.role),
     session: session.data?.id ? { id: session.data.id, openingCentimes: madToCentimes(session.data.opening_float) } : null,
   };
+}
+
+/** An empty name clears the till staff session. The server then treats the account as the owner. */
+export async function setTillStaffSession(staff: TillStaff | null): Promise<string | null> {
+  if (!shopSupabase) return null;
+  const { error } = await shopSupabase.rpc("shop_set_staff_session", {
+    p_name: staff?.name ?? "",
+    p_role: staff?.role ?? "",
+  });
+  return error?.message ?? null;
+}
+
+export async function openTillStaffSession(pin: string): Promise<{ staff: TillStaff | null; error: string | null }> {
+  if (!shopSupabase) return { staff: null, error: "SHOP_CONFIG" };
+  const { data, error } = await shopSupabase.rpc("shop_verify_pin", { p_pin: pin });
+  if (error) return { staff: null, error: error.message };
+  const row = (Array.isArray(data) ? data[0] : data) as { name?: unknown; role?: unknown } | null;
+  const name = typeof row?.name === "string" ? row.name.trim() : "";
+  const role = row?.role === "cashier" || row?.role === "server" || row?.role === "manager" ? row.role : null;
+  if (!name || !role) return { staff: null, error: "SHOP_PIN_INVALID" };
+  const saved = await setTillStaffSession({ name, role });
+  if (saved) return { staff: null, error: saved };
+  return { staff: { name, role }, error: null };
 }
 
 export async function loadRecentTickets(organizationId: string | null): Promise<{ tickets: ReportTicket[]; error: string | null }> {

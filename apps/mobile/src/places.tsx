@@ -12,7 +12,7 @@ import {
   type ReportTicket,
   type ShopLocale,
 } from "../../../packages/shop-core/src/index";
-import type { ShopDesk } from "./activity";
+import type { ShopDesk, TillStaff } from "./activity";
 import type { Product } from "./catalog";
 
 export type ShopPlace = "till" | "tickets" | "products" | "close" | "settings";
@@ -245,12 +245,16 @@ export function ClosePlace({
 export function SettingsPlace({
   locale,
   desk,
+  staff,
   onLocale,
+  onLock,
   onLogout,
 }: {
   locale: ShopLocale;
   desk: ShopDesk;
+  staff: TillStaff | null;
   onLocale: () => void;
+  onLock: () => void;
   onLogout: () => void;
 }) {
   return (
@@ -263,6 +267,10 @@ export function SettingsPlace({
       {desk.ice ? <Text style={styles.note}>{t(locale, "customer.ice")} {desk.ice}</Text> : null}
       <Text style={styles.note}>{t(locale, "auth.email")}</Text>
       <Text style={styles.productName}>{desk.email ?? t(locale, "auth.demo")}</Text>
+      {staff ? <Text style={styles.note}>{t(locale, staff.role === "server" ? "staff.server" : staff.role === "manager" ? "staff.manager" : "staff.cashier")} {staff.name}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={onLock} style={styles.secondary} testID="settings-staff">
+        <Text style={styles.link}>{t(locale, "lock.button")}</Text>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={onLocale} style={styles.secondary} testID="settings-locale">
         <Text style={styles.link}>{locale === "fr" ? t(locale, "lang.ar") : t(locale, "lang.fr")}</Text>
       </Pressable>

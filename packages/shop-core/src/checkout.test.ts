@@ -5,7 +5,6 @@ import { isRtl, t } from "./i18n";
 import {
   authSessionStore,
   readProductRpc,
-  cashierRefundGate,
   readRefundRpc,
   readShopAccess,
   readTicketRpc,
@@ -26,6 +25,7 @@ import {
   SHOP_CATALOG_TARGET,
   type SaleCartState,
 } from "./checkout";
+import { staffSessionNeedsManagerPin } from "./access";
 import type { ShopLineDraft } from "./pricing";
 import { shopDayClose } from "./reports";
 import type { ReportTicket } from "./reports";
@@ -109,11 +109,11 @@ same(readRefundRpc({ data: { error: "SHOP_PARENT" } }).ok, false, "A missing par
 same(readRefundRpc({ data: { error: "SHOP_REFUND_LINE" } }).ok, false, "A refund line mismatch is a failure");
 same(readRefundRpc({ data: { error: "SHOP_ALREADY_REFUNDED" } }).ok, false, "An already refunded ticket is a failure");
 same(readRefundRpc({ data: { ticketId, replayed: true } }), { ok: true, ticketId, replayed: true }, "A refund with a ticket id is saved");
-same(cashierRefundGate({ role: "cashier", managerPin: "" }), "SHOP_MANAGER_REQUIRED", "A cashier refund without a manager PIN stays closed");
-same(cashierRefundGate({ role: "operator", managerPin: "  " }), "SHOP_MANAGER_REQUIRED", "Another member also needs a manager PIN");
-same(cashierRefundGate({ role: "cashier", managerPin: "1234" }), "ok", "A cashier refund can be sent once a manager PIN is present");
-same(cashierRefundGate({ role: "owner", managerPin: "" }), "ok", "An owner refunds without a PIN");
-same(cashierRefundGate({ role: "admin", managerPin: null }), "ok", "An admin refunds without a PIN");
+same(staffSessionNeedsManagerPin("cashier"), true, "A cashier session needs a manager PIN");
+same(staffSessionNeedsManagerPin("server"), true, "A server session needs a manager PIN");
+same(staffSessionNeedsManagerPin("manager"), false, "A manager session does not need another PIN");
+same(staffSessionNeedsManagerPin(null), false, "No staff session is the signed-in owner and needs no PIN");
+same(staffSessionNeedsManagerPin(""), false, "A cleared staff session needs no PIN");
 const productId = "77777777-7777-4777-8777-777777777777";
 same(readProductRpc({ data: productId }), { ok: true, id: productId }, "A quick create returns the new UUID");
 same(readProductRpc({ data: { id: productId } }), { ok: true, id: productId }, "A quick create can return the UUID in an object");
@@ -183,7 +183,9 @@ same(app.includes("readShopAccess"), true, "The till reads shop_get_access befor
 same(app.includes("access-retry"), true, "A failed access check offers a retry");
 same(app.includes("readTicketRpc"), true, "The till reads the ticket body before clearing the cart");
 same(app.includes("readRefundRpc"), true, "A refund reads the ticket body");
-same(app.includes("cashierRefundGate"), true, "A cashier refund asks for the manager PIN before it is sent");
+same(app.includes("staffSessionNeedsManagerPin"), true, "A cashier or server session asks for the manager PIN");
+same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("shop_set_staff_session"), true, "Opening or closing the till staff session is recorded");
+same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("organization_members"), false, "The till does not read organization_members.role");
 const menu = readFileSync("apps/mobile/src/places.tsx", "utf8");
 same(menu.includes('id: "tickets"') && menu.includes("testID={`tab-${item.id}`}"), true, "Tickets is in the menu");
 same(menu.includes('id: "products"'), true, "Produits is in the menu");
