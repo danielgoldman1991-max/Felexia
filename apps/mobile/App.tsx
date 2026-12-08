@@ -6,6 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import {
   barcodesMatch,
   barcodeLookupFilter,
+  buildShopRefund,
   canSubmitSale,
   createSaleClientKey,
   formatCentimes,
@@ -17,6 +18,7 @@ import {
   productInitials,
   productTileHue,
   readProductRpc,
+  readRefundRpc,
   readShopAccess,
   readTicketRpc,
   saleStateAfterAttempt,
@@ -24,13 +26,17 @@ import {
   shopErrorCode,
   shopRpcNotice,
   shopRuntimeMode,
+  staffSessionNeedsManagerPin,
   SHOP_CATALOG_TARGET,
   t,
+  type ReportTicket,
   type ShopLineDraft,
   type ShopLocale,
   type ShopTicketPayload,
 } from "../../packages/shop-core/src/index";
-import { fetchSellablePage, findSellableByCode, type Product } from "./src/catalog";
+import { dayClose, loadRecentTickets, loadShopDesk, localShopDay, openTillStaffSession, setTillStaffSession, type ShopDesk, type TillStaff } from "./src/activity";
+import { fetchSellablePage, findSellableByCode, updateSellableProduct, type Product } from "./src/catalog";
+import { ClosePlace, ProductsPlace, SettingsPlace, ShopTabs, TicketsPlace, type ShopPlace } from "./src/places";
 import { printerStatus, ticketBytes } from "./src/printer";
 import { shopApiBaseUrl, shopSupabase, shopSupabaseConfigured } from "./src/supabase";
 
@@ -89,6 +95,13 @@ function Register() {
   const [scanning, setScanning] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [place, setPlace] = useState<ShopPlace>("till");
+  const [demoTickets, setDemoTickets] = useState<ReportTicket[]>([]);
+  const [remoteTickets, setRemoteTickets] = useState<ReportTicket[]>([]);
+  const [desk, setDesk] = useState<ShopDesk>({ name: null, address: null, city: null, ice: null, email: null, session: null });
+  const [staff, setStaff] = useState<TillStaff | null>(null);
+  const [staffLocked, setStaffLocked] = useState(false);
+  const [staffPin, setStaffPin] = useState("");
   const [unknownCode, setUnknownCode] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
@@ -156,6 +169,8 @@ function Register() {
     setOrganizationId(decision.organizationId);
     setAccessBlocked(false);
     setShopEnabled(true);
+    const user = await shopSupabase.auth.getUser();
+    setDesk(await loadShopDesk(decision.organizationId, user.data.user?.email ?? null));
   }, [locale, notify]);
 
   useEffect(() => {
@@ -246,6 +261,10 @@ function Register() {
   }
 
   async function logout() {
+    await setTillStaffSession(null);
+    setStaff(null);
+    setStaffLocked(false);
+    setStaffPin("");
     await shopSupabase?.auth.signOut();
     setSession(false);
     setDemoEntered(false);
@@ -253,6 +272,10 @@ function Register() {
     setAccessBlocked(false);
     setOrganizationId(null);
     setProducts([]);
+    setPlace("till");
+    setDemoTickets([]);
+    setRemoteTickets([]);
+    setDesk({ name: null, address: null, city: null, ice: null, email: null, session: null });
     const reset = saleStateAfterAttempt({ lines, clientKey }, { ok: true }, createSaleClientKey());
     setLines(reset.lines);
     setClientKey(reset.clientKey);
@@ -264,6 +287,7 @@ function Register() {
   function openDemo() {
     if (!__DEV__ || mode !== "demo") return;
     setDemoEntered(true);
+    setPlace("till");
     setProducts(demoProducts());
     setNotice({ tone: "info", text: t(locale, "auth.demo") });
   }
@@ -365,11 +389,186 @@ function Register() {
       notify("error", outcome.code === "SHOP_CONFIG" ? t(locale, "auth.config") : shopRpcNotice(locale, outcome.code));
       return;
     }
+    if (mode === "demo" && outcome.ok) {
+      const saved: ReportTicket = {
+        id: outcome.ticketId,
+        number: null,
+        at: `${localShopDay()}T12:00:00`,
+        status: "paid",
+        kind: "sale",
+        totalCentimes: priced.totalCentimes,
+        taxCentimes: priced.taxCentimes,
+        sessionId: null,
+        pricesIncludeTax: true,
+        lines: priced.lines.map((line) => ({
+          description: line.description,
+          quantityMilli: line.quantityMilli,
+          totalCentimes: line.totalCentimes,
+          costCentimes: 0,
+          direction: line.direction,
+          productId: line.productId,
+          variantId: line.variantId,
+          taxRate: line.taxRate,
+          discountRate: line.discountRate,
+          unit: line.unit,
+          trackStock: line.trackStock,
+          unitPriceCentimes: line.unitPriceCentimes,
+          sku: line.sku,
+          barcode: line.barcode,
+        })),
+        payments: settlement.payments.map((payment) => ({ method: payment.method, amountCentimes: payment.amountCentimes })),
+      };
+      setDemoTickets((current) => [saved, ...current]);
+    }
     ticketBytes(t(locale, "doc.ticket"), priced.lines.map((row) => row.description), 80);
     const printed = printerStatus() === "native-build" ? ` ${t(locale, "printer.native")}` : "";
     notify("info", `${t(locale, "sale.paid")}${printed}`);
     setPaying(false);
     setTicketOpen(false);
+  }
+
+  const sales = mode === "demo" ? demoTickets : remoteTickets;
+  const report = dayClose(sales, mode === "live" ? desk.session : null);
+
+  useEffect(() => {
+    if (mode !== "live" || !session || shopEnabled !== true) return;
+    if (place !== "tickets" && place !== "close") return;
+    let active = true;
+    void loadRecentTickets(organizationId).then((result) => {
+      if (!active) return;
+      if (result.error) notify("error", noticeFor(locale, result.error, "sale"));
+      else setRemoteTickets(result.tickets);
+    });
+    return () => { active = false; };
+  }, [locale, mode, notify, organizationId, place, session, shopEnabled]);
+
+  async function refundSale(ticket: ReportTicket, quantities: number[], pin: string): Promise<string> {
+    const planned = buildShopRefund({
+      ticket,
+      returns: sales.map((item) => ({
+        id: item.id,
+        parentTicketId: item.parentTicketId,
+        kind: item.kind,
+        status: item.status,
+        lines: item.lines.map((line) => ({
+          description: line.description,
+          quantityMilli: line.quantityMilli,
+          unitPriceCentimes: line.unitPriceCentimes ?? 0,
+          taxRate: line.taxRate ?? 0,
+          discountRate: line.discountRate ?? 0,
+          direction: line.direction,
+          productId: line.productId ?? null,
+          variantId: line.variantId ?? null,
+          unit: line.unit ?? null,
+          trackStock: line.trackStock ?? false,
+          sku: line.sku ?? null,
+          barcode: line.barcode ?? null,
+          paidCentimes: line.totalCentimes,
+        })),
+        payments: item.payments,
+      })),
+      quantitiesMilli: quantities,
+    });
+    if (!planned.ok) return t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : planned.error === "tender" ? "receipt.tender" : "sale.empty");
+    if (staffSessionNeedsManagerPin(staff?.role) && !pin.trim()) return shopRpcNotice(locale, "SHOP_MANAGER_REQUIRED");
+    if (mode !== "live" || !shopSupabase) {
+      if (staffSessionNeedsManagerPin(staff?.role)) return shopRpcNotice(locale, "SHOP_PIN_INVALID");
+      setDemoTickets((current) => [{
+        id: createSaleClientKey(),
+        number: null,
+        at: `${localShopDay()}T12:00:00`,
+        status: "paid",
+        kind: "return",
+        totalCentimes: planned.totalCentimes,
+        taxCentimes: 0,
+        sessionId: null,
+        parentTicketId: ticket.id,
+        pricesIncludeTax: true,
+        lines: planned.lines.map((line) => ({
+          description: line.description,
+          quantityMilli: line.quantityMilli,
+          totalCentimes: line.unitPriceCentimes * line.quantityMilli / 1000,
+          costCentimes: 0,
+          direction: line.direction,
+          productId: line.productId,
+          variantId: line.variantId,
+          taxRate: line.taxRate,
+          discountRate: line.discountRate,
+          unit: line.unit,
+          trackStock: line.trackStock,
+          unitPriceCentimes: line.unitPriceCentimes,
+          sku: line.sku,
+          barcode: line.barcode,
+        })),
+        payments: planned.payments.map((payment) => ({ method: payment.method, amountCentimes: payment.amountCentimes })),
+      }, ...current]);
+      return t(locale, "sale.refunded");
+    }
+    setBusy(true);
+    const payload: ShopTicketPayload = {
+      clientKey: createSaleClientKey(),
+      kind: "return",
+      status: "paid",
+      customerId: planned.customerId,
+      pricesIncludeTax: ticket.pricesIncludeTax ?? true,
+      ticketDiscountRate: planned.ticketDiscountRate,
+      ticketDiscountCentimes: planned.ticketDiscountCentimes,
+      note: null,
+      cashierName: staff?.name ?? null,
+      managerPin: pin.trim() || null,
+      parentTicketId: ticket.id,
+      quoteTicketId: null,
+      issueInvoice: false,
+      lines: planned.lines,
+      payments: planned.payments,
+    };
+    const { data, error } = await shopSupabase.rpc("shop_save_ticket", { p_payload: payload });
+    const outcome = readRefundRpc({ transportError: error?.message ?? null, data });
+    setBusy(false);
+    if (!outcome.ok) {
+      if (shopErrorCode(outcome.code) === "disabled") setShopEnabled(false);
+      return shopRpcNotice(locale, outcome.code);
+    }
+    const refreshed = await loadRecentTickets(organizationId);
+    if (!refreshed.error) setRemoteTickets(refreshed.tickets);
+    return t(locale, "sale.refunded");
+  }
+
+  async function closeStaff() {
+    setStaff(null);
+    setStaffLocked(true);
+    setStaffPin("");
+    const error = await setTillStaffSession(null);
+    if (error) notify("error", shopRpcNotice(locale, error));
+  }
+
+  async function openStaff() {
+    const result = await openTillStaffSession(staffPin);
+    if (!result.staff) {
+      notify("error", result.error === "SHOP_CONFIG" ? t(locale, "auth.config") : shopRpcNotice(locale, result.error));
+      return;
+    }
+    setStaff(result.staff);
+    setStaffLocked(false);
+    setStaffPin("");
+    setNotice(null);
+  }
+
+  async function saveProduct(product: Product, name: string, price: string, barcode: string): Promise<string | null> {
+    const cents = parseMad(price);
+    const trimmed = name.trim();
+    if (!trimmed || cents == null) return t(locale, "sale.failed");
+    const next = { ...product, name: trimmed, barcode: barcode.trim() || null, priceCentimes: cents };
+    if (mode === "demo") {
+      setProducts((current) => current.map((item) => item.id === product.id ? next : item));
+      return t(locale, "product.saved");
+    }
+    setBusy(true);
+    const error = await updateSellableProduct(product, organizationId, trimmed, cents, next.barcode);
+    setBusy(false);
+    if (error) return noticeFor(locale, error, "sale");
+    setProducts((current) => current.map((item) => item.id === product.id ? next : item));
+    return t(locale, "product.saved");
   }
 
   const showTill = (mode === "live" && session && shopEnabled === true) || (mode === "demo" && demoEntered);
@@ -384,11 +583,6 @@ function Register() {
           <Pressable accessibilityRole="button" onPress={() => setLocale(locale === "fr" ? "ar" : "fr")} style={styles.locale} testID="locale">
             <Text style={styles.localeText}>{locale === "fr" ? "ع" : "FR"}</Text>
           </Pressable>
-          {session || demoEntered ? (
-            <Pressable accessibilityRole="button" onPress={() => void logout()} testID="logout">
-              <Text style={styles.link}>{t(locale, "auth.logout")}</Text>
-            </Pressable>
-          ) : null}
         </View>
       </View>
       <Banner notice={notice} onClose={() => setNotice(null)} />
@@ -426,8 +620,23 @@ function Register() {
           </View>
         </ScrollView>
       ) : null}
-      {showTill ? (
+      {showTill && place === "till" && staffLocked ? (
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.productName}>{t(locale, "lock.title")}</Text>
+          <TextInput keyboardType="number-pad" onChangeText={setStaffPin} placeholder={t(locale, "lock.pin")} secureTextEntry style={styles.input} testID="staff-pin" value={staffPin} />
+          <Pressable accessibilityRole="button" onPress={() => void openStaff()} style={styles.button} testID="staff-open">
+            <Text style={styles.buttonText}>{t(locale, "lock.open")}</Text>
+          </Pressable>
+        </ScrollView>
+      ) : null}
+      {showTill && place === "till" && !staffLocked ? (
         <View style={styles.till}>
+          <View style={styles.line}>
+            <Text style={styles.note}>{staff ? `${t(locale, "doc.cashier")} ${staff.name}` : ""}</Text>
+            <Pressable accessibilityRole="button" onPress={() => void closeStaff()} testID="staff-lock">
+              <Text style={styles.link}>{t(locale, "lock.button")}</Text>
+            </Pressable>
+          </View>
           <TextInput autoCapitalize="none" autoCorrect={false} onChangeText={setSearch} placeholder={t(locale, "sale.search")} style={styles.input} testID="search" value={search} />
           {scanning && permission?.granted ? (
             <CameraView
@@ -469,11 +678,33 @@ function Register() {
             )}
             style={styles.list}
           />
-          <Pressable accessibilityRole="button" onPress={() => setTicketOpen(true)} style={[styles.charge, { marginBottom: Math.max(insets.bottom, 8) }]} testID="open-cart">
+          <Pressable accessibilityRole="button" onPress={() => setTicketOpen(true)} style={styles.charge} testID="open-cart">
             <Text style={styles.buttonText}>{priced.lines.length} · {formatCentimes(priced.totalCentimes, locale)}</Text>
           </Pressable>
         </View>
       ) : null}
+      {showTill && place === "tickets" ? <View style={styles.list}><TicketsPlace busy={busy} locale={locale} onRefund={refundSale} tickets={sales} /></View> : null}
+      {showTill && place === "products" ? <View style={styles.list}><ProductsPlace busy={busy} locale={locale} onSave={saveProduct} onSearch={setSearch} products={visibleProducts} search={search} /></View> : null}
+      {showTill && place === "close" ? (
+        <View style={styles.list}>
+          <ClosePlace
+            byMethod={report.byMethod}
+            expectedCentimes={report.expectedCentimes}
+            locale={locale}
+            netCentimes={report.netCentimes}
+            openingCentimes={report.openingCentimes}
+            returnsCentimes={report.returnsCentimes}
+            salesCentimes={report.salesCentimes}
+            taxCentimes={report.taxCentimes}
+          />
+        </View>
+      ) : null}
+      {showTill && place === "settings" ? (
+        <View style={styles.list}>
+          <SettingsPlace desk={desk} locale={locale} onLocale={() => setLocale(locale === "fr" ? "ar" : "fr")} onLock={() => { setPlace("till"); void closeStaff(); }} onLogout={() => void logout()} staff={staff} />
+        </View>
+      ) : null}
+      {showTill ? <View style={{ paddingBottom: insets.bottom }}><ShopTabs locale={locale} onPlace={setPlace} place={place} /></View> : null}
       <Modal animationType="slide" visible={ticketOpen}>
         <SafeAreaView edges={["top", "bottom"]} style={[styles.page, { direction }]}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

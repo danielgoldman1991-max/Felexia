@@ -25,7 +25,10 @@ import {
   SHOP_CATALOG_TARGET,
   type SaleCartState,
 } from "./checkout";
+import { staffSessionNeedsManagerPin } from "./access";
 import type { ShopLineDraft } from "./pricing";
+import { shopDayClose } from "./reports";
+import type { ReportTicket } from "./reports";
 
 const line: ShopLineDraft = {
   key: "line-1",
@@ -106,6 +109,11 @@ same(readRefundRpc({ data: { error: "SHOP_PARENT" } }).ok, false, "A missing par
 same(readRefundRpc({ data: { error: "SHOP_REFUND_LINE" } }).ok, false, "A refund line mismatch is a failure");
 same(readRefundRpc({ data: { error: "SHOP_ALREADY_REFUNDED" } }).ok, false, "An already refunded ticket is a failure");
 same(readRefundRpc({ data: { ticketId, replayed: true } }), { ok: true, ticketId, replayed: true }, "A refund with a ticket id is saved");
+same(staffSessionNeedsManagerPin("cashier"), true, "A cashier session needs a manager PIN");
+same(staffSessionNeedsManagerPin("server"), true, "A server session needs a manager PIN");
+same(staffSessionNeedsManagerPin("manager"), false, "A manager session does not need another PIN");
+same(staffSessionNeedsManagerPin(null), false, "No staff session is the signed-in owner and needs no PIN");
+same(staffSessionNeedsManagerPin(""), false, "A cleared staff session needs no PIN");
 const productId = "77777777-7777-4777-8777-777777777777";
 same(readProductRpc({ data: productId }), { ok: true, id: productId }, "A quick create returns the new UUID");
 same(readProductRpc({ data: { id: productId } }), { ok: true, id: productId }, "A quick create can return the UUID in an object");
@@ -174,6 +182,34 @@ const app = readFileSync("apps/mobile/App.tsx", "utf8");
 same(app.includes("readShopAccess"), true, "The till reads shop_get_access before opening");
 same(app.includes("access-retry"), true, "A failed access check offers a retry");
 same(app.includes("readTicketRpc"), true, "The till reads the ticket body before clearing the cart");
+same(app.includes("readRefundRpc"), true, "A refund reads the ticket body");
+same(app.includes("staffSessionNeedsManagerPin"), true, "A cashier or server session asks for the manager PIN");
+same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("shop_set_staff_session"), true, "Opening or closing the till staff session is recorded");
+same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("organization_members"), false, "The till does not read organization_members.role");
+const menu = readFileSync("apps/mobile/src/places.tsx", "utf8");
+same(menu.includes('id: "tickets"') && menu.includes("testID={`tab-${item.id}`}"), true, "Tickets is in the menu");
+same(menu.includes('id: "products"'), true, "Produits is in the menu");
+same(menu.includes('id: "close"'), true, "Clôture is in the menu");
+same(menu.includes('id: "settings"'), true, "Paramètres is in the menu");
+same(menu.includes("nav.tickets") && menu.includes("nav.products") && menu.includes("nav.close") && menu.includes("nav.settings"), true, "The four screens use the shared labels");
+const closed = shopDayClose([], "2026-12-08", null);
+same(closed.salesCentimes, 0, "An empty day has no sales");
+same(closed.openingCentimes, null, "A day without a session has no opening float");
+const sold: ReportTicket = {
+  id: "33333333-3333-4333-8333-333333333333",
+  number: null,
+  at: "2026-12-08T12:00:00",
+  status: "paid",
+  kind: "sale",
+  totalCentimes: 1000,
+  taxCentimes: 167,
+  sessionId: "44444444-4444-4444-8444-444444444444",
+  lines: [],
+  payments: [{ method: "cash", amountCentimes: 1000 }],
+};
+const withSession = shopDayClose([sold], "2026-12-08", { id: sold.sessionId!, openingCentimes: 500 });
+same(withSession.salesCentimes, 1000, "The Z summary counts today's sale");
+same(withSession.expectedCentimes, 1500, "Expected cash is the opening float plus cash sales");
 same(app.includes("readProductRpc"), true, "Quick create reads an error field in the body");
 const supabase = readFileSync("apps/mobile/src/supabase.ts", "utf8");
 for (const needle of ["FlatList", "ScrollView", "saleStateAfterAttempt", "__DEV__", "shop.disabled", "auth.logout"]) {

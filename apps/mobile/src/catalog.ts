@@ -3,6 +3,7 @@ import {
   catalogRange,
   catalogSearchFilter,
   inferProductTaxRate,
+  roundDiv,
   shopProductImageUrl,
   SHOP_CATALOG_PAGE_SIZE,
 } from "../../../packages/shop-core/src/index";
@@ -90,4 +91,23 @@ export async function findSellableByCode(code: string, organizationId: string | 
   if (selected.error) return { product: null, error: selected.error.message };
   const row = ((selected.data ?? []) as unknown as ProductRow[])[0];
   return { product: row ? mapRow(row) : null, error: null };
+}
+
+/** Keep the stored tax rate. The price entered is TTC, matching the till. */
+export async function updateSellableProduct(product: Product, organizationId: string | null, name: string, priceCentimes: number, barcode: string | null): Promise<string | null> {
+  if (!shopSupabase) return "config";
+  const rateBp = Math.round(product.taxRate * 100);
+  const ht = roundDiv(priceCentimes * 10000, 10000 + rateBp) / 100;
+  const ttc = priceCentimes / 100;
+  let query = shopSupabase.from("products").update({
+    name,
+    barcode,
+    sale_price: ht,
+    sale_price_ht: ht,
+    sale_price_ttc: ttc,
+    updated_at: new Date().toISOString(),
+  }).eq("id", product.id);
+  if (organizationId) query = query.eq("organization_id", organizationId);
+  const { error } = await query;
+  return error?.message ?? null;
 }

@@ -56,6 +56,19 @@ export function dailySales(tickets: ReportTicket[], day: string) {
   };
 }
 
+/** Today's paid tickets, plus the open session's expected cash when one exists. A zero count is not a counted drawer. */
+export function shopDayClose(tickets: ReportTicket[], day: string, session: { id: string; openingCentimes: number } | null) {
+  const dayTotals = dailySales(tickets, day);
+  const drawer = session
+    ? closeDrawer({ openingCentimes: session.openingCentimes, tickets, sessionId: session.id, countedCentimes: 0 })
+    : null;
+  return {
+    ...dayTotals,
+    openingCentimes: session?.openingCentimes ?? null,
+    expectedCentimes: drawer?.expectedCentimes ?? null,
+  };
+}
+
 export function closeDrawer(input: {
   openingCentimes: number;
   tickets: ReportTicket[];
