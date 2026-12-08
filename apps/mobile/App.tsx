@@ -470,9 +470,9 @@ function Register() {
       quantitiesMilli: quantities,
     });
     if (!planned.ok) return t(locale, planned.error === "refunded" ? "receipt.done" : planned.error === "over" ? "receipt.over" : planned.error === "tender" ? "receipt.tender" : "sale.empty");
-    if (staffSessionNeedsManagerPin(staff?.role) && !pin.trim()) return shopRpcNotice(locale, "SHOP_MANAGER_REQUIRED");
+    if ((staffLocked || staffSessionNeedsManagerPin(staff?.role)) && !pin.trim()) return shopRpcNotice(locale, "SHOP_MANAGER_REQUIRED");
     if (mode !== "live" || !shopSupabase) {
-      if (staffSessionNeedsManagerPin(staff?.role)) return shopRpcNotice(locale, "SHOP_PIN_INVALID");
+      if (staffLocked || staffSessionNeedsManagerPin(staff?.role)) return shopRpcNotice(locale, "SHOP_PIN_INVALID");
       setDemoTickets((current) => [{
         id: createSaleClientKey(),
         number: null,
@@ -535,6 +535,7 @@ function Register() {
   }
 
   async function closeStaff() {
+    setPlace("till");
     setStaff(null);
     setStaffLocked(true);
     setStaffPin("");
@@ -683,9 +684,9 @@ function Register() {
           </Pressable>
         </View>
       ) : null}
-      {showTill && place === "tickets" ? <View style={styles.list}><TicketsPlace busy={busy} locale={locale} onRefund={refundSale} tickets={sales} /></View> : null}
-      {showTill && place === "products" ? <View style={styles.list}><ProductsPlace busy={busy} locale={locale} onSave={saveProduct} onSearch={setSearch} products={visibleProducts} search={search} /></View> : null}
-      {showTill && place === "close" ? (
+      {showTill && !staffLocked && place === "tickets" ? <View style={styles.list}><TicketsPlace busy={busy} locale={locale} onRefund={refundSale} tickets={sales} /></View> : null}
+      {showTill && !staffLocked && place === "products" ? <View style={styles.list}><ProductsPlace busy={busy} locale={locale} onSave={saveProduct} onSearch={setSearch} products={visibleProducts} search={search} /></View> : null}
+      {showTill && !staffLocked && place === "close" ? (
         <View style={styles.list}>
           <ClosePlace
             byMethod={report.byMethod}
@@ -699,12 +700,12 @@ function Register() {
           />
         </View>
       ) : null}
-      {showTill && place === "settings" ? (
+      {showTill && !staffLocked && place === "settings" ? (
         <View style={styles.list}>
           <SettingsPlace desk={desk} locale={locale} onLocale={() => setLocale(locale === "fr" ? "ar" : "fr")} onLock={() => { setPlace("till"); void closeStaff(); }} onLogout={() => void logout()} staff={staff} />
         </View>
       ) : null}
-      {showTill ? <View style={{ paddingBottom: insets.bottom }}><ShopTabs locale={locale} onPlace={setPlace} place={place} /></View> : null}
+      {showTill && !staffLocked ? <View style={{ paddingBottom: insets.bottom }}><ShopTabs locale={locale} onPlace={setPlace} place={place} /></View> : null}
       <Modal animationType="slide" visible={ticketOpen}>
         <SafeAreaView edges={["top", "bottom"]} style={[styles.page, { direction }]}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

@@ -184,6 +184,8 @@ same(app.includes("access-retry"), true, "A failed access check offers a retry")
 same(app.includes("readTicketRpc"), true, "The till reads the ticket body before clearing the cart");
 same(app.includes("readRefundRpc"), true, "A refund reads the ticket body");
 same(app.includes("staffSessionNeedsManagerPin"), true, "A cashier or server session asks for the manager PIN");
+same(app.includes("showTill && !staffLocked ?"), true, "A locked till hides Tickets, Produits, Clôture and Paramètres");
+same(app.includes("(staffLocked || staffSessionNeedsManagerPin(staff?.role))"), true, "A refund while the till is locked still asks for a manager PIN");
 same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("shop_set_staff_session"), true, "Opening or closing the till staff session is recorded");
 same(readFileSync("apps/mobile/src/activity.ts", "utf8").includes("organization_members"), false, "The till does not read organization_members.role");
 const menu = readFileSync("apps/mobile/src/places.tsx", "utf8");
