@@ -18,6 +18,7 @@ import {
   isRtl,
   isShopCashierRole,
   isShopOwnerRole,
+  staffSessionNeedsManagerPin,
   mergeOfflineQueue,
   inferProductTaxRate,
   isShopProductImagePath,
@@ -263,6 +264,21 @@ assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes("Ty
 assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes('"sale.refunded": "Remboursement enregistré"'), true);
 assert.equal(readFileSync("packages/shop-core/src/i18n.ts", "utf8").includes('"sale.refunded": "تم تسجيل الاسترجاع"'), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "sale.refunded")'), true);
+assert.equal(staffSessionNeedsManagerPin(null), false);
+assert.equal(staffSessionNeedsManagerPin("manager"), false);
+assert.equal(staffSessionNeedsManagerPin("cashier"), true);
+assert.equal(staffSessionNeedsManagerPin("server"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("cashierName: staffSession?.name ?? null"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("staffSessionNeedsManagerPin(staffSession?.role)"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "lock.managerTitle")'), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("const formElement = event.currentTarget;"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("formElement.reset();"), true);
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("setSession({ name: result.name, role: result.role })"), true);
+const sessionSql = readFileSync("supabase/migrations/179_shop_staff_session_refund.sql", "utf8");
+assert.equal(sessionSql.includes("v_role in ('cashier', 'server')"), true);
+assert.equal(sessionSql.includes("app_private.is_org_admin(p_org) and v_pin is null"), true);
+assert.equal(sessionSql.includes("status = 'archived'"), false);
+assert.equal(sessionSql.includes("begin;"), false);
 assert.equal(readFileSync("src/components/shop/preset-picker.tsx", "utf8").includes('t(locale, replacing ? "setup.replace" : "setup.samples")'), true);
 assert.equal(readFileSync("src/components/shop/preset-picker.tsx", "utf8").includes("useState(true)"), true);
 const sampleSql = readFileSync("supabase/migrations/178_shop_gate_refund_samples.sql", "utf8");

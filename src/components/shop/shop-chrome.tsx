@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ArrowLeft, BarChart3, Boxes, ChefHat, FileText, Landmark, LayoutGrid, Menu, Package, Receipt, Settings, Store, Users, X } from "lucide-react";
 import { isRtl, isShopOwnerRole, shopShouldReloadTill, shopTillFeatures, shopVersionIsStale, t, type ShopLocale, type ShopPresetProfile, type ShopTillFeatures } from "@shop/core";
 import { useShopTillCart } from "@/components/shop/shop-deployment";
+import { ShopStaffSessionProvider } from "@/components/shop/staff-session";
 import { setShopLocaleAction } from "@/lib/shop/locale-action";
 import { clearLegacyShopLocaleCookie, parseShopLocale, shopLocaleCookie, SHOP_LOCALE_COOKIE, SHOP_LOCALE_STORAGE } from "@/lib/shop/locale";
 
@@ -235,7 +236,7 @@ export function ShopChrome({
             <button type="button" className="h-full flex-1 bg-black/40" aria-label={t(locale, "common.back")} onClick={() => setMenuOpen(false)} />
           </div>
         ) : null}
-        {children}
+        <ShopStaffSessionProvider>{children}</ShopStaffSessionProvider>
       </div>
     </ShopPathContext.Provider>
     </ShopLocaleContext.Provider>
