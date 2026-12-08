@@ -394,7 +394,8 @@ export function shopProductImageUrl(input: {
   return objectPath ? `${prefix}${objectPath}` : null;
 }
 
-export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.manager" | "lock.invalid" | "receipt.done" | "receipt.parent" | "receipt.line" | "receipt.amount" | "receipt.tender" | null {
+export function shopErrorKey(message: string): "close.noSession" | "sale.limit" | "sale.stock" | "sale.needCustomer" | "sale.short" | "sale.over" | "common.migration" | "lock.locked" | "lock.title" | "lock.manager" | "lock.invalid" | "receipt.done" | "receipt.parent" | "receipt.line" | "receipt.amount" | "receipt.tender" | null {
+  if (message.includes("SHOP_TILL_LOCKED")) return "lock.title";
   if (message.includes("SHOP_PIN_LOCKED")) return "lock.locked";
   if (message.includes("SHOP_MANAGER_REQUIRED") || message.includes("SHOP_MANAGER_PIN")) return "lock.manager";
   if (message.includes("SHOP_PIN_INVALID")) return "lock.invalid";

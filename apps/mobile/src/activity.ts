@@ -93,6 +93,32 @@ export async function loadShopDesk(organizationId: string | null, email: string 
   };
 }
 
+/** Locking keeps the staff session. Only shop_unlock_till clears the lock. */
+export async function lockTill(): Promise<string | null> {
+  if (!shopSupabase) return null;
+  const { error } = await shopSupabase.rpc("shop_set_till_lock", { p_locked: true });
+  return error?.message ?? null;
+}
+
+export async function readTillLock(): Promise<boolean> {
+  if (!shopSupabase) return false;
+  const { data, error } = await shopSupabase.rpc("shop_get_till_lock");
+  if (error) return false;
+  return data === true;
+}
+
+/** The server checks the staff PIN, clears the lock, and returns who opened the till. */
+export async function unlockTill(pin: string): Promise<{ staff: TillStaff | null; error: string | null }> {
+  if (!shopSupabase) return { staff: null, error: "SHOP_CONFIG" };
+  const { data, error } = await shopSupabase.rpc("shop_unlock_till", { p_pin: pin });
+  if (error) return { staff: null, error: error.message };
+  const row = (Array.isArray(data) ? data[0] : data) as { name?: unknown; role?: unknown } | null;
+  const name = typeof row?.name === "string" ? row.name.trim() : "";
+  const role = row?.role === "cashier" || row?.role === "server" || row?.role === "manager" ? row.role : null;
+  if (!name || !role) return { staff: null, error: "SHOP_PIN_INVALID" };
+  return { staff: { name, role }, error: null };
+}
+
 /** An empty name clears the till staff session. The server then treats the account as the owner. */
 export async function setTillStaffSession(staff: TillStaff | null): Promise<string | null> {
   if (!shopSupabase) return null;
@@ -101,19 +127,6 @@ export async function setTillStaffSession(staff: TillStaff | null): Promise<stri
     p_role: staff?.role ?? "",
   });
   return error?.message ?? null;
-}
-
-export async function openTillStaffSession(pin: string): Promise<{ staff: TillStaff | null; error: string | null }> {
-  if (!shopSupabase) return { staff: null, error: "SHOP_CONFIG" };
-  const { data, error } = await shopSupabase.rpc("shop_verify_pin", { p_pin: pin });
-  if (error) return { staff: null, error: error.message };
-  const row = (Array.isArray(data) ? data[0] : data) as { name?: unknown; role?: unknown } | null;
-  const name = typeof row?.name === "string" ? row.name.trim() : "";
-  const role = row?.role === "cashier" || row?.role === "server" || row?.role === "manager" ? row.role : null;
-  if (!name || !role) return { staff: null, error: "SHOP_PIN_INVALID" };
-  const saved = await setTillStaffSession({ name, role });
-  if (saved) return { staff: null, error: saved };
-  return { staff: { name, role }, error: null };
 }
 
 export async function loadRecentTickets(organizationId: string | null): Promise<{ tickets: ReportTicket[]; error: string | null }> {

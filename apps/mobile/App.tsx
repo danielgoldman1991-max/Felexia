@@ -34,7 +34,7 @@ import {
   type ShopLocale,
   type ShopTicketPayload,
 } from "../../packages/shop-core/src/index";
-import { dayClose, loadRecentTickets, loadShopDesk, localShopDay, openTillStaffSession, setTillStaffSession, type ShopDesk, type TillStaff } from "./src/activity";
+import { dayClose, loadRecentTickets, loadShopDesk, localShopDay, lockTill, readTillLock, setTillStaffSession, unlockTill, type ShopDesk, type TillStaff } from "./src/activity";
 import { fetchSellablePage, findSellableByCode, updateSellableProduct, type Product } from "./src/catalog";
 import { ClosePlace, ProductsPlace, SettingsPlace, ShopTabs, TicketsPlace, type ShopPlace } from "./src/places";
 import { printerStatus, ticketBytes } from "./src/printer";
@@ -169,6 +169,10 @@ function Register() {
     setOrganizationId(decision.organizationId);
     setAccessBlocked(false);
     setShopEnabled(true);
+    if (await readTillLock()) {
+      setPlace("till");
+      setStaffLocked(true);
+    }
     const user = await shopSupabase.auth.getUser();
     setDesk(await loadShopDesk(decision.organizationId, user.data.user?.email ?? null));
   }, [locale, notify]);
@@ -536,15 +540,14 @@ function Register() {
 
   async function closeStaff() {
     setPlace("till");
-    setStaff(null);
     setStaffLocked(true);
     setStaffPin("");
-    const error = await setTillStaffSession(null);
+    const error = await lockTill();
     if (error) notify("error", shopRpcNotice(locale, error));
   }
 
   async function openStaff() {
-    const result = await openTillStaffSession(staffPin);
+    const result = await unlockTill(staffPin);
     if (!result.staff) {
       notify("error", result.error === "SHOP_CONFIG" ? t(locale, "auth.config") : shopRpcNotice(locale, result.error));
       return;
