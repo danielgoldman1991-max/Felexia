@@ -1,3 +1,4 @@
+import { isShopOwnerRole } from "./access";
 import { shopErrorKey } from "./catalog";
 import { t, type ShopLocale } from "./i18n";
 import type { ShopLineDraft } from "./pricing";
@@ -163,6 +164,16 @@ export function readTicketRpc(call: ShopRpcCall): ShopTicketSuccess | ShopRpcFai
 /** Refunds use the same shop_save_ticket body as a sale. */
 export function readRefundRpc(call: ShopRpcCall): ShopTicketSuccess | ShopRpcFailure {
   return readTicketRpc(call);
+}
+
+/**
+ * An owner or admin may refund without a code. A cashier, and any other member,
+ * must send a manager PIN. The server still checks that code.
+ */
+export function cashierRefundGate(input: { role: string | null | undefined; managerPin: string | null | undefined }): "ok" | "SHOP_MANAGER_REQUIRED" {
+  if (isShopOwnerRole(input.role)) return "ok";
+  if ((input.managerPin ?? "").trim()) return "ok";
+  return "SHOP_MANAGER_REQUIRED";
 }
 
 /** A quick-created product is a UUID string, or `{id}`. `{error}` is a failure. */
