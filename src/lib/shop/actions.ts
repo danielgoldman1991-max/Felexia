@@ -737,6 +737,18 @@ export async function setShopStaffSession(name: string | null, role: string | nu
   }
 }
 
+/** Remembers that this user locked the till. A missing migration leaves the screen lock in place. */
+export async function setShopTillLock(locked: boolean): Promise<void> {
+  try {
+    const { error } = await sellerWorkspace();
+    if (error) return;
+    const supabase = await createClient();
+    await supabase.rpc("shop_set_till_lock", { p_locked: locked });
+  } catch {
+    // Migration 180 is applied separately. Tickets still stay on the lock screen.
+  }
+}
+
 export async function createShopTable(zone: string, name: string): Promise<{ ok: boolean; error?: string }> {
   const { workspace, error } = await sellerWorkspace();
   if (error) return { ok: false, error };

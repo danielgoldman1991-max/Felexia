@@ -11,6 +11,7 @@ import { DEFAULT_DISCOUNTS, DEFAULT_MODIFIERS, readDiscounts, readModifiers, use
 import { useShopLocale, useShopPaths } from "@/components/shop/shop-chrome";
 import { formatShopDateTime, isShopOwnerRole, productInitials, productTileHue, staffSessionNeedsManagerPin, type ShopKey } from "@shop/core";
 import { useShopStaffSession } from "@/components/shop/staff-session";
+import { ShopTillLock } from "@/components/shop/shop-lock";
 import { createClient } from "@/lib/supabase/client";
 import { compressProductPhoto } from "@/components/shop/compress-product-photo";
 
@@ -758,7 +759,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
   const [askPin, setAskPin] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const { session: staffSession } = useShopStaffSession();
+  const { session: staffSession, locked, lockTill } = useShopStaffSession();
   const needle = query.trim().toLocaleLowerCase("fr");
   const rows = tickets.filter((ticket) => quotes ? ticket.kind === "quote" : ticket.kind !== "quote").filter((ticket) => !needle || `${ticket.number ?? ""} ${ticket.status}`.toLocaleLowerCase("fr").includes(needle));
   const paths = useShopPaths();
@@ -773,6 +774,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
   }));
   const sources = refund ? refund.lines.map(refundLineSource).filter((line) => line.direction !== "in") : [];
   const refunded = refund ? ticketFullyRefunded({ id: refund.id, lines: refund.lines.map(refundLineSource) }, history) : false;
+  if (locked) return <ShopTillLock />;
   return (
     <div className="space-y-3">
       <MigrationBanner missing={missing} />
@@ -804,6 +806,11 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
             setMessage(t(locale, pin.trim() ? "lock.managerInvalid" : "lock.manager"));
             return;
           }
+          if (locked) {
+            lockTill();
+            setMessage(t(locale, "lock.title"));
+            return;
+          }
           if (staffSessionNeedsManagerPin(staffSession?.role) && !pin.trim()) {
             setAskPin(true);
             setMessage(t(locale, "lock.manager"));
@@ -831,6 +838,7 @@ export function TicketList({ tickets, missing, quotes = false, preview = false }
             if (!result.ok) {
               const text = refundMessage(locale, result.error ?? "", Boolean(pin.trim()));
               setMessage(text);
+              if (text === t(locale, "lock.title")) lockTill();
               if (text === t(locale, "lock.manager")) setAskPin(true);
               return;
             }

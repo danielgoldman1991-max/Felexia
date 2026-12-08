@@ -273,7 +273,17 @@ assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includ
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes('t(locale, "lock.managerTitle")'), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("const formElement = event.currentTarget;"), true);
 assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("formElement.reset();"), true);
-assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("setSession({ name: result.name, role: result.role })"), true);
+assert.equal(readFileSync("src/components/shop/shop-lock.tsx", "utf8").includes("setSession({ name: result.name, role: result.role })"), true);
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("setSession(null)"), false);
+assert.equal(readFileSync("src/components/shop/sale-desk.tsx", "utf8").includes("lockTill()"), true);
+assert.equal(readFileSync("src/components/shop/shop-screens.tsx", "utf8").includes("if (locked) return <ShopTillLock />"), true);
+assert.equal(readFileSync("src/components/shop/staff-session.tsx", "utf8").includes("persist({ session: current.session, locked: true })"), true);
+assert.equal(shopErrorKey("SHOP_TILL_LOCKED"), "lock.title");
+const lockSql = readFileSync("supabase/migrations/180_shop_till_lock_refund.sql", "utf8");
+assert.equal(lockSql.includes("return 'SHOP_TILL_LOCKED'"), true);
+assert.equal(lockSql.includes("app_private.is_org_admin(p_org) and v_pin is null"), true);
+assert.equal(lockSql.includes("status = 'archived'"), false);
+assert.equal(lockSql.includes("begin;"), false);
 const sessionSql = readFileSync("supabase/migrations/179_shop_staff_session_refund.sql", "utf8");
 assert.equal(sessionSql.includes("v_role in ('cashier', 'server')"), true);
 assert.equal(sessionSql.includes("app_private.is_org_admin(p_org) and v_pin is null"), true);

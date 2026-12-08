@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { setShopStaffSession } from "@/lib/shop/actions";
+import { setShopStaffSession, setShopTillLock } from "@/lib/shop/actions";
 
 export type ShopStaffSession = { name: string; role: "cashier" | "server" | "manager" };
 
+type ShopTillState = { session: ShopStaffSession | null; locked: boolean };
+
 const STORAGE_KEY = "felexia-shop-staff-session";
+const SERVER_STATE: ShopTillState = { session: null, locked: false };
 const listeners = new Set<() => void>();
 let ready = false;
 let cachedRaw: string | null = null;
-let cached: ShopStaffSession | null = null;
+let cached: ShopTillState = SERVER_STATE;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -20,21 +23,21 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
-function parseSession(raw: string | null): ShopStaffSession | null {
-  if (!raw) return null;
+function parseState(raw: string | null): ShopTillState {
+  if (!raw) return SERVER_STATE;
   try {
-    const parsed = JSON.parse(raw) as { name?: unknown; role?: unknown };
+    const parsed = JSON.parse(raw) as { name?: unknown; role?: unknown; locked?: unknown };
     const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
-    const role = parsed.role === "cashier" || parsed.role === "server" || parsed.role === "manager" ? parsed.role : null;
-    if (!name || !role) return null;
-    return { name, role };
+    const role: ShopStaffSession["role"] | null = parsed.role === "cashier" || parsed.role === "server" || parsed.role === "manager" ? parsed.role : null;
+    const session: ShopStaffSession | null = name && role ? { name, role } : null;
+    return { session, locked: parsed.locked === true };
   } catch {
-    return null;
+    return SERVER_STATE;
   }
 }
 
-function readSession(): ShopStaffSession | null {
-  if (!ready || typeof window === "undefined") return null;
+function readState(): ShopTillState {
+  if (!ready || typeof window === "undefined") return SERVER_STATE;
   let raw: string | null = null;
   try {
     raw = window.sessionStorage.getItem(STORAGE_KEY);
@@ -43,12 +46,12 @@ function readSession(): ShopStaffSession | null {
   }
   if (raw === cachedRaw) return cached;
   cachedRaw = raw;
-  cached = parseSession(raw);
+  cached = parseState(raw);
   return cached;
 }
 
-function writeSession(next: ShopStaffSession | null) {
-  const raw = next ? JSON.stringify(next) : null;
+function persist(next: ShopTillState) {
+  const raw = next.session || next.locked ? JSON.stringify({ ...next.session, locked: next.locked }) : null;
   try {
     if (raw) window.sessionStorage.setItem(STORAGE_KEY, raw);
     else window.sessionStorage.removeItem(STORAGE_KEY);
@@ -59,7 +62,6 @@ function writeSession(next: ShopStaffSession | null) {
   cachedRaw = raw;
   cached = next;
   emit();
-  void setShopStaffSession(next?.name ?? null, next?.role ?? null);
 }
 
 export function ShopStaffSessionProvider({ children }: { children: ReactNode }) {
@@ -67,16 +69,24 @@ export function ShopStaffSessionProvider({ children }: { children: ReactNode }) 
     ready = true;
     cachedRaw = null;
     emit();
-    const stored = readSession();
-    if (stored) void setShopStaffSession(stored.name, stored.role);
+    const stored = readState();
+    if (stored.session) void setShopStaffSession(stored.session.name, stored.session.role);
+    if (stored.locked) void setShopTillLock(true);
   }, []);
   return children;
 }
 
 export function useShopStaffSession() {
-  const session = useSyncExternalStore(subscribe, readSession, () => null);
+  const state = useSyncExternalStore(subscribe, readState, () => SERVER_STATE);
   const setSession = useCallback((next: ShopStaffSession | null) => {
-    writeSession(next);
+    persist({ session: next, locked: false });
+    void setShopStaffSession(next?.name ?? null, next?.role ?? null);
+    void setShopTillLock(false);
   }, []);
-  return { session, setSession };
+  const lockTill = useCallback(() => {
+    const current = readState();
+    persist({ session: current.session, locked: true });
+    void setShopTillLock(true);
+  }, []);
+  return { session: state.session, locked: state.locked, setSession, lockTill };
 }
