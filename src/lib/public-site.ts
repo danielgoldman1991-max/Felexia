@@ -63,6 +63,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/nettoyer-base-clients-facture-electronique",
   "/blog/modele-devis-maroc",
   "/blog/balance-agee-creances-clients-maroc",
+  "/blog/journal-de-caisse-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
