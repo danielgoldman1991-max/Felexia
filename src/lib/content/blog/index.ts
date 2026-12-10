@@ -1,3 +1,4 @@
+import rapprochementBancaire from "@/lib/content/blog/articles/rapprochement-bancaire-pme-maroc";
 import journalDeCaisse from "@/lib/content/blog/articles/journal-de-caisse-pme-maroc";
 import balanceAgee from "@/lib/content/blog/articles/balance-agee-creances-clients-maroc";
 import modeleDevis from "@/lib/content/blog/articles/modele-devis-maroc";
@@ -32,7 +33,7 @@ import retenueSource from "@/lib/content/blog/articles/retenue-source-auto-entre
 import { PR3_BLOG_ARTICLES } from "@/lib/content/blog/articles/pr3";
 import { BLOG_PILLARS, type BlogArticle, type BlogPillarSlug } from "@/lib/content/blog/types";
 
-export const BLOG_ARTICLES: readonly BlogArticle[] = [journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
+export const BLOG_ARTICLES: readonly BlogArticle[] = [rapprochementBancaire, journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((article) => article.slug === slug);

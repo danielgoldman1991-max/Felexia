@@ -64,6 +64,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/modele-devis-maroc",
   "/blog/balance-agee-creances-clients-maroc",
   "/blog/journal-de-caisse-pme-maroc",
+  "/blog/rapprochement-bancaire-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
