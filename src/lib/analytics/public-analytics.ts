@@ -72,6 +72,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/modele-devis-maroc": "Modèle de devis au Maroc — Felexia",
   "/blog/balance-agee-creances-clients-maroc": "Balance âgée et créances clients — Felexia",
   "/blog/journal-de-caisse-pme-maroc": "Journal de caisse d’une petite entreprise — Felexia",
+  "/blog/rapprochement-bancaire-pme-maroc": "Rapprochement bancaire d’une PME — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
