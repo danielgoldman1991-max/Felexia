@@ -65,6 +65,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/balance-agee-creances-clients-maroc",
   "/blog/journal-de-caisse-pme-maroc",
   "/blog/rapprochement-bancaire-pme-maroc",
+  "/blog/commande-fournisseur-circuit-achats-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
