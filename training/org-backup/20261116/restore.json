@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "date": "2026-12-11T06:57:14.490Z",
+  "date": "2026-11-17T12:37:21.078Z",
   "checks": 168,
   "results": [
     "anonymous role cannot execute the restore or write the private marker",
@@ -82,7 +82,7 @@
     "batch at 4400 writes its lines",
     "batch at 4600 writes its lines",
     "batch at 4800 writes its lines",
-    "each batch of 200 lines stays under 4s (max 63 ms)",
+    "each batch of 200 lines stays under 4s (max 48 ms)",
     "five thousand lines are restored",
     "replaying a restored line does not write it again",
     "a posted entry without its lines is refused",
@@ -173,7 +173,7 @@
     "a new cash disbursement is still refused below zero"
   ],
   "migration": "151_restore_fk_order.sql",
-  "maxBatchMs": 63,
+  "maxBatchMs": 48,
   "bulkTotal": 5000,
   "engine": "PostgreSQL via PGlite",
   "productionRead": false,

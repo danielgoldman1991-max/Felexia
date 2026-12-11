@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "date": "2026-12-11T06:57:22.745Z",
+  "date": "2026-11-01T09:11:18.160Z",
   "checks": 44,
   "results": [
     "104 installs on real HR, stock, sales, purchase, VAT and treasury tables and reinstalls",

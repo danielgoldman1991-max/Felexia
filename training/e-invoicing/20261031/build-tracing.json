@@ -1,50 +1,39 @@
 {
   "passed": true,
-  "node": "v24.22.3",
-  "checks": 145,
-  "manifestChecks": 2,
+  "node": "v22.23.4",
+  "checks": 96,
   "results": [
     {
       "route": ".next/server/app/facturation/electronique/[kind]/[sourceId]/page.js.nft.json",
       "xsd": 15,
       "unicodeFonts": 2,
-      "additionalNextFonts": 1,
       "schemaManifest": true,
       "embeddedWasm": true,
-      "checks": 35
+      "checks": 24
     },
     {
       "route": ".next/server/app/facturation/electronique/configuration/page.js.nft.json",
       "xsd": 15,
       "unicodeFonts": 2,
-      "additionalNextFonts": 1,
       "schemaManifest": true,
       "embeddedWasm": true,
-      "checks": 35
+      "checks": 24
     },
     {
       "route": ".next/server/app/facturation/electronique/supervision/page.js.nft.json",
       "xsd": 15,
       "unicodeFonts": 2,
-      "additionalNextFonts": 1,
       "schemaManifest": true,
       "embeddedWasm": true,
-      "checks": 35
+      "checks": 24
     },
     {
       "route": ".next/server/app/api/cron/e-invoicing/route.js.nft.json",
       "xsd": 15,
       "unicodeFonts": 2,
-      "additionalNextFonts": 0,
       "schemaManifest": true,
       "embeddedWasm": true,
-      "checks": 31
-    },
-    {
-      "route": ".next/server/app/opengraph-image/route.js.nft.json",
-      "nextFonts": 1,
-      "brandLogo": true,
-      "checks": 7
+      "checks": 24
     }
   ],
   "hostedVercelDeployment": false
