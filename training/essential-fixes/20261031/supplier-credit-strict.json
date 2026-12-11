@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "date": "2026-10-31T20:55:06.996Z",
+  "date": "2026-12-11T06:58:00.441Z",
   "engine": "PostgreSQL via PGlite",
   "migrations": [
     98,

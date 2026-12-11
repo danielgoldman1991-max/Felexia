@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-31T23:05:10.996Z",
+  "date": "2026-12-11T06:57:06.684Z",
   "success": true,
   "scope": "Four actual PDFKit PDFs and real UBL/XSD from synthetic snapshots; no database, DGI or network",
   "networkAttempts": 0,
@@ -11,8 +11,8 @@
       "file": "output/pdf/einvoice-fr.pdf",
       "language": "fr",
       "rows": 3,
-      "bytes": 17349,
-      "pdfSha256": "2d3affad7209d6f8f070ccce1b00a3f7f056a8a64b946162f1d1acc90da42940",
+      "bytes": 17341,
+      "pdfSha256": "54433e8dca121676e3b57a19c4e0ddef198d5bdc1f077b333cf51ff66e9b10d5",
       "snapshotSha256": "dda2ba2f92679c12fb04595dea00823e2eddf6bd9fa05f0b939835d9ff9aea9b",
       "xmlSha256": "16c3bb2d9cf656a7b11402751e0c3368682baaeb93b388e9f944752ecc7ec8fa",
       "totals": {
@@ -59,8 +59,8 @@
       "file": "output/pdf/einvoice-ar.pdf",
       "language": "ar",
       "rows": 3,
-      "bytes": 21266,
-      "pdfSha256": "7e2514e79ece7b7b7608a8e916b0c63d06e404e3dacbeb6bff66ef9029016c15",
+      "bytes": 21258,
+      "pdfSha256": "4f248cceb60c7c5448b1b8670923ba7c09fa87c9034fa778fc34aa7c5162a5d3",
       "snapshotSha256": "dda2ba2f92679c12fb04595dea00823e2eddf6bd9fa05f0b939835d9ff9aea9b",
       "xmlSha256": "16c3bb2d9cf656a7b11402751e0c3368682baaeb93b388e9f944752ecc7ec8fa",
       "totals": {
@@ -107,8 +107,8 @@
       "file": "output/pdf/credit-note-fr.pdf",
       "language": "fr",
       "rows": 3,
-      "bytes": 17536,
-      "pdfSha256": "52182daa2f7fe31fc85aeb71104fd87ade29f46fe31d4a0c378ea05977b33dfe",
+      "bytes": 17528,
+      "pdfSha256": "3343ad947725ea3ca1d160b1d7a274346fe814ef3f1f84f6b1572a6ddd50e8b4",
       "snapshotSha256": "d11ac17d6b946048f5c944846e854a32c313655ce59bc2f4a9c9051832086e07",
       "xmlSha256": "fdf2e365312be0e66462be85718933c5268b7a2d498eaea7d7b8052189f01cbe",
       "totals": {
@@ -155,8 +155,8 @@
       "file": "output/pdf/einvoice-multipage.pdf",
       "language": "fr",
       "rows": 68,
-      "bytes": 49555,
-      "pdfSha256": "89214f29908dd3f61219a2556392cac2412eb50e2cf9475f56a714ddc0a08803",
+      "bytes": 49547,
+      "pdfSha256": "063d0fca691a3b36c579ead9ee38a8c8d8038c5140909df95385ef630c91737f",
       "snapshotSha256": "89c57f509cddbc38b580268d43b3c4d631e27a36b1f0d669b1ac97b793161c2e",
       "xmlSha256": "88a221e059b00e948468e233d97868a1b87eab7247be28d976d2c31c043e7aec",
       "totals": {
@@ -192,5 +192,5 @@
       "officialConformityClaim": false
     }
   ],
-  "visualReview": "Byte-identical to all four PDFs already inspected in visual-review.json; prior visual inspection remains applicable."
+  "visualReview": "Pending Poppler rendering and inspection; generation/extraction alone is not visual validation"
 }

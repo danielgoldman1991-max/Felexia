@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-11T06:58:54.824Z",
+  "passed": true,
+  "source": "src/components/support/SupportAssistant.tsx",
+  "assertions": 65,
+  "method": "Actual widget TSX transpiled with TypeScript and executed in node:vm with React state/effect, fetch, and timer boundaries controlled.",
+  "limits": "No browser is emulated. Native dialog focus, visual layout, keyboard integration, and actual network/model behavior require separate verification.",
+  "checks": [
+    {
+      "name": "Named AI launcher is available",
+      "passed": true
+    },
+    {
+      "name": "Team launcher points only to the requested WhatsApp number, with the prefilled trial message",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp opens a protected separate tab without any automatic transmission",
+      "passed": true
+    },
+    {
+      "name": "Conversation starts completely empty",
+      "passed": true
+    },
+    {
+      "name": "Chat panel contains no secondary information links",
+      "passed": true
+    },
+    {
+      "name": "Initial question submitted",
+      "passed": true
+    },
+    {
+      "name": "429 response exposes retry countdown",
+      "passed": true
+    },
+    {
+      "name": "New conversation clears previous error",
+      "passed": true
+    },
+    {
+      "name": "New conversation has no retry for empty history",
+      "passed": true
+    },
+    {
+      "name": "Cooldown remains visible after reset",
+      "passed": true
+    },
+    {
+      "name": "Sending remains disabled during cooldown",
+      "passed": true
+    },
+    {
+      "name": "Reset cannot bypass request cooldown",
+      "passed": true
+    },
+    {
+      "name": "Cooldown timer exists at step 1",
+      "passed": true
+    },
+    {
+      "name": "Cooldown timer exists at step 2",
+      "passed": true
+    },
+    {
+      "name": "Cooldown completion does not recreate empty-history retry",
+      "passed": true
+    },
+    {
+      "name": "Reset and cooldown never submit a request",
+      "passed": true
+    },
+    {
+      "name": "Sending is re-enabled after cooldown",
+      "passed": true
+    },
+    {
+      "name": "A fresh question is submitted after cooldown",
+      "passed": true
+    },
+    {
+      "name": "Fresh conversation contains one user question",
+      "passed": true
+    },
+    {
+      "name": "Successful answer appears in conversation",
+      "passed": true
+    },
+    {
+      "name": "Only chat messages are shown, without source cards, suggested prompts or mode badges",
+      "passed": true
+    },
+    {
+      "name": "Empty context is rejected",
+      "passed": true
+    },
+    {
+      "name": "Context ending with assistant is rejected",
+      "passed": true
+    },
+    {
+      "name": "Large history retains a complete recent turn within budget",
+      "passed": true
+    },
+    {
+      "name": "Current question is preserved",
+      "passed": true
+    },
+    {
+      "name": "Context stays within 16000 characters",
+      "passed": true
+    },
+    {
+      "name": "Previous conversation turn keeps user/assistant ordering",
+      "passed": true
+    },
+    {
+      "name": "Context stays within eleven messages",
+      "passed": true
+    },
+    {
+      "name": "Reset during pending request returns to an empty conversation",
+      "passed": true
+    },
+    {
+      "name": "Response from previous conversation is discarded",
+      "passed": true
+    },
+    {
+      "name": "No empty context is ever sent",
+      "passed": true
+    },
+    {
+      "name": "Root layout still hosts the public dock",
+      "passed": true
+    },
+    {
+      "name": "Public pages do not mount the AI launcher",
+      "passed": true
+    },
+    {
+      "name": "Public dock renders WhatsApp only",
+      "passed": true
+    },
+    {
+      "name": "Public WhatsApp link, label and new-tab attributes stay unchanged",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /essentiel",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /pro",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /pricing",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /blog",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /blog/modele-devis-maroc",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /mentions-legales",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /conditions",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /confidentialite",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /login",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /signup",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /mot-de-passe-oublie",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /reinitialiser-mot-de-passe",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /ar/essentiel",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /ar/blog/modele-devis-maroc",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /en/pricing",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp is offered on public page /fr/login",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /dashboard",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /onboarding/entreprise",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /shop",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /shop/app",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /boutique",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /api/support/chat",
+      "passed": true
+    },
+    {
+      "name": "WhatsApp stays off the connected or private route /pro/private",
+      "passed": true
+    },
+    {
+      "name": "Login stays out of the indexable public allowlist",
+      "passed": true
+    },
+    {
+      "name": "Stop aborts the pending HTTP request",
+      "passed": true
+    },
+    {
+      "name": "Stop gives a concise recoverable status",
+      "passed": true
+    },
+    {
+      "name": "Stopped question remains retryable",
+      "passed": true
+    },
+    {
+      "name": "Retry preserves the original question without a duplicate turn",
+      "passed": true
+    },
+    {
+      "name": "Retried answer is rendered",
+      "passed": true
+    }
+  ]
+}

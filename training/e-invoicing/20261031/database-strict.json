@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "date": "2026-10-31T22:58:40.515Z",
+  "date": "2026-12-11T06:58:19.885Z",
   "engine": "PostgreSQL via PGlite",
   "migrationSha256": "b652c64a8e1a4e349dcaa61bb9b886bf2cf155ab4c034a42e3074b12df9cb354",
   "checks": 135,
