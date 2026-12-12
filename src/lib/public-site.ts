@@ -66,6 +66,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/journal-de-caisse-pme-maroc",
   "/blog/rapprochement-bancaire-pme-maroc",
   "/blog/commande-fournisseur-circuit-achats-pme-maroc",
+  "/blog/rupture-surstock-indicateurs-stock-pme",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
