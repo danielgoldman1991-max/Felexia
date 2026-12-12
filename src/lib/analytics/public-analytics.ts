@@ -74,6 +74,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/journal-de-caisse-pme-maroc": "Journal de caisse d’une petite entreprise — Felexia",
   "/blog/rapprochement-bancaire-pme-maroc": "Rapprochement bancaire d’une PME — Felexia",
   "/blog/commande-fournisseur-circuit-achats-pme-maroc": "Commande fournisseur et circuit d’achat — Felexia",
+  "/blog/rupture-surstock-indicateurs-stock-pme": "Rupture et surstock, indicateurs de stock — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
