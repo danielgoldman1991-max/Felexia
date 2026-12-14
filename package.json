@@ -59,7 +59,7 @@
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/pdfkit": "0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
