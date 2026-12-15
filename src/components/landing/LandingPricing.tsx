@@ -32,12 +32,26 @@ const proFeatures = [
   "Fiches salariés, contrats et préparation de paie CNSS",
   "Gestion documentaire et tableaux de bord",
 ];
+const homeEssentialFeatures = [
+  "Factures et avoirs PDF, avec votre logo et votre ICE",
+  "Règlements clients et fournisseurs",
+  "Journaux de vente, d’achat, de banque et de caisse",
+  "Déclaration de TVA et export XML SIMPL-TVA",
+  "PDF, XML et archivage des factures",
+];
+const homeProFeatures = [
+  "Stock par emplacement et mouvements",
+  "Inventaire physique",
+  "Commandes, livraisons et réceptions",
+  "Plan comptable, grand livre et balance",
+  "Préparation de paie CNSS",
+];
 
 /**
  * Offer cards, shared by the homepage (#pricing) and /pricing (`standalone`, where the title is the H1).
  * PRO never shows an amount: it is quote-only. The ESSENTIEL toggle only changes the displayed cadence.
  */
-export function LandingPricing({ standalone = false }: { standalone?: boolean }) {
+export function LandingPricing({ standalone = false, trialLabel }: { standalone?: boolean; trialLabel?: string }) {
   const [yearly, setYearly] = useState(false);
   const plans = [...filterPubliclyAvailablePlans(SUBSCRIPTION_PLANS)].sort((a, b) => a.sortOrder - b.sortOrder);
   const Heading = standalone ? "h1" : "h2";
@@ -49,12 +63,12 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
       <div className="marketing-container">
         <div className="fx-offers__head">
           <Heading id="conversion-pricing-title" className="fx-offers__title">{standalone ? "Tarifs du logiciel de facturation au Maroc" : `ESSENTIEL à ${formatPrice(essentialPlan.monthlyPrice)}\u00a0MAD\u00a0HT/mois, PRO sur devis`}</Heading>
-          <p className="fx-offers__lead">ESSENTIEL pour facturer, encaisser et déclarer la TVA. PRO ajoute le stock multi-emplacements, l’inventaire physique, la préparation de paie et les tableaux de bord.</p>
+          <p className="fx-offers__lead">{standalone ? "ESSENTIEL pour facturer, encaisser et déclarer la TVA. PRO ajoute le stock multi-emplacements, l’inventaire physique, la préparation de paie et les tableaux de bord." : "ESSENTIEL pour facturer et déclarer la TVA. PRO ajoute le stock et la paie, sur devis."}</p>
         </div>
         <div className="fx-offers__grid">
           {plans.map((plan) => {
             const isPro = isPlanQuoteOnly(plan.code);
-            const features = isPro ? proFeatures : essentialFeatures;
+            const features = standalone ? (isPro ? proFeatures : essentialFeatures) : (isPro ? homeProFeatures : homeEssentialFeatures);
             const headingId = `conversion-plan-${plan.code}`;
             return (
               <article key={plan.code} className={"fx-plan" + (isPro ? " fx-plan--pro" : " fx-plan--main")} aria-labelledby={headingId}>
@@ -80,7 +94,7 @@ export function LandingPricing({ standalone = false }: { standalone?: boolean })
                   href={isPro ? PRO_QUOTE_FORM_PATH : "/login?mode=register"}
                   className={"marketing-button fx-plan__cta " + (isPro ? "fx-pro-quote" : "marketing-button-primary")}
                 >
-                  {isPro ? "Demander un devis PRO" : `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`} <ArrowRight size={17} aria-hidden="true" />
+                  {isPro ? "Demander un devis PRO" : (trialLabel ?? `Essai gratuit ${DEFAULT_TRIAL_DURATION_LABEL}`)}{trialLabel ? null : <ArrowRight size={17} aria-hidden="true" />}
                 </Link>
                 {isPro
                   ? <a className="fx-plan__secondary" href={getProWhatsAppHref()}><MessageCircle size={16} aria-hidden="true" />Demander sur WhatsApp</a>

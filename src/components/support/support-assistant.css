@@ -76,7 +76,7 @@ body:has(.felexia-support__dock):not(:has(footer)) main { padding-bottom: calc(8
 @media (max-width: 599px) {
   .felexia-support__dock { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
   body:has(.landing) .felexia-support__dock { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .felexia-support__launcher { width: 48px; height: 48px; min-height: 48px; }
+  .felexia-support__launcher { width: 44px; height: 44px; min-height: 44px; box-shadow: none; }
   .felexia-support__panel { inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); width: auto; max-width: none; height: min(480px, calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom)))); max-height: none; border-radius: 18px; }
   .felexia-support__composer textarea { font-size: 16px; }
 }

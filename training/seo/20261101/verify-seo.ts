@@ -137,8 +137,11 @@ async function main() {
   check(privateHeader.headers.some(header => header.value.includes("noindex") && header.value.includes("nosnippet")), "Private HTTP responses opt out of indexing and snippets");
 
   const hero = readFileSync(resolve("src/components/landing/LandingHero.tsx"), "utf8");
-  check(hero.includes("Logiciel de gestion & ERP · PME au Maroc") && hero.includes("Vos factures avec l’ICE.") && hero.includes("Votre TVA prête pour SIMPL."), "Homepage names the product and audience alongside its concise outcome heading");
-  check(hero.includes("felexia-horizon-v1.avif") && hero.includes("felexia-horizon-v1.webp") && !hero.includes("felexia-horizon-v1.png"), "Hero references the modern images, not the multi-megabyte PNG");
+  const home = readFileSync(resolve("src/app/page.tsx"), "utf8");
+  check(hero.includes("<h1") && hero.includes("La facturation simple des PME marocaines"), "Homepage H1 stays short and names invoicing for Moroccan SMEs");
+  check(SEO_DEFAULT_TITLE === "Logiciel de facturation et de gestion pour PME au Maroc", "The former H1 remains the document title");
+  check(readFileSync(resolve("src/components/landing/LandingMoments.tsx"), "utf8").includes("SIMPL") && hero.includes("ICE"), "ICE and SIMPL stay on the homepage, outside the headline");
+  check(!hero.includes("felexia-horizon-v1") && !home.includes("LandingEffects") && !home.includes("marketing-horizon-site"), "The homepage no longer loads the landscape zoom");
   check(readFileSync(resolve("src/components/landing/LandingStory.tsx"), "utf8").includes("HOME_FAQS"), "Homepage FAQ is rendered from the structured-data source");
   for (const file of ["src/lib/app-url.ts", "src/app/auth/google/route.ts", "src/app/auth/callback/route.ts"]) {
     const before = execFileSync("git", ["show", "HEAD:" + file]);

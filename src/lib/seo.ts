@@ -11,14 +11,15 @@ export const SEO_SITE_URL = PUBLIC_SITE_ORIGIN;
 export const SEO_CONTENT_UPDATED_AT = "2026-11-19";
 /** Public pages whose copy was substantively revised after the shared November content date. */
 export const PAGE_CONTENT_UPDATED_AT: Readonly<Record<string, string>> = {
-  "/": "2026-12-06",
+  "/": "2026-12-15",
   "/logiciel-facturation-maroc": "2026-12-06",
   "/logiciel-devis-facture-maroc": "2026-12-06",
   "/declaration-tva-maroc": "2026-12-06",
   "/alternative-facture-excel-maroc": "2026-12-06",
   "/verifier-ice": "2026-11-30",
 };
-export const SEO_DEFAULT_TITLE = "Logiciel de facturation et gestion Maroc | Felexia";
+/** Former homepage H1, kept as the title so the search result still names the product. */
+export const SEO_DEFAULT_TITLE = "Logiciel de facturation et de gestion pour PME au Maroc";
 export const SEO_DEFAULT_DESCRIPTION =
   "Logiciel de facturation et gestion PME au Maroc : factures, journaux et déclaration TVA (export XML SIMPL-TVA). ESSENTIEL à 99 MAD HT/mois, essai 15 jours.";
 export const SEO_SHARE_IMAGE = "/opengraph-image";

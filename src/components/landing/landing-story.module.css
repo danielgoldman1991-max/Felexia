@@ -1,4 +1,4 @@
-.local { padding: 112px 0; background: #f5f7fb; color: #0a0f1e; }
+.local { padding: 96px 0; background: #f6f8fb; color: #14213d; }
 .localGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 110px; align-items: center; }
 .localIntro { max-width: 490px; }
 .description { max-width: 430px; margin: 24px 0 0; color: #556479; font-size: 16px; line-height: 1.8; }
@@ -9,9 +9,9 @@
 .localRow { display: flex; align-items: center; gap: 30px; padding: 22px 0; border-top: 1px solid #e2e8f0; }
 .localMark { flex: 0 0 55px; font-size: 20px; font-weight: 450; letter-spacing: -.05em; color: #14213d; }
 .localRow h3 { margin: 0 0 5px; color: #0a0f1e; font-size: 18px; font-weight: 500; letter-spacing: -.035em; }
-.localRow p { margin: 0; color: #556479; font-size: 14px; line-height: 1.7; }
+.localRow p { margin: 0; color: #314056; font-size: 16px; line-height: 1.6; }
 .preparatory { margin: 18px 0 0; max-width: 420px; font-size: 12px; line-height: 1.7; color: #556479; }
-.faq { padding: 112px 0; background: #fff; }
+.faq { padding: 96px 0; background: #fff; }
 .faqGrid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 100px; }
 .faqIntro { max-width: 360px; }
 .faqList { border-top: 1px solid #e2e8f0; }
@@ -22,16 +22,16 @@
 .faqItem summary:hover { color: #2454d8; }
 .faqPlus { flex: 0 0 18px; color: #556479; transition: transform .2s; }
 .faqItem[open] .faqPlus { transform: rotate(45deg); }
-.faqItem > p { max-width: 560px; margin: -1px 40px 26px 0; color: #556479; font-size: 14px; line-height: 1.85; }
+.faqItem > p { max-width: 62ch; margin: -1px 40px 24px 0; color: #314056; font-size: 16px; line-height: 1.6; }
 @media (max-width: 1000px) { .localGrid, .faqGrid { gap: 52px; } }
 @media (max-width: 700px) {
-  .local, .faq { padding: 72px 0; }
+  .local, .faq { padding: 64px 0; }
   .localGrid, .faqGrid { grid-template-columns: minmax(0, 1fr); gap: 38px; }
   .description { margin-top: 20px; font-size: 15px; }
   .localRow { gap: 20px; }
   .localTopline { font-size: 12px; line-height: 1.5; }
   .localRow h3 { font-size: 17px; }
   .faqItem summary { padding: 22px 0; font-size: 15px; }
-  .faqItem > p { font-size: 13px; margin-right: 24px; }
+  .faqItem > p { font-size: 16px; margin-right: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .faqPlus { transition: none; } }
