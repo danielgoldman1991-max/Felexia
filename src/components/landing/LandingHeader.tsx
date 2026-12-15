@@ -9,7 +9,7 @@ import "./landing-header-overlay.css";
 const navLinks = [
   { href: "/#essentiel", label: "ESSENTIEL" },
   { href: "/logiciel-facturation-maroc", label: "Facturation" },
-  { href: "/#pro", label: "ERP PRO" },
+  { href: "/pro", label: "ERP PRO" },
   { href: "/pricing", label: "Tarifs" },
   { href: "/guides", label: "Guides" },
   { href: "/#resources", label: "FAQ" },
@@ -18,13 +18,13 @@ const navLinks = [
 const homepageLinks = [
   { href: "/#essentiel", label: "ESSENTIEL" },
   { href: "/logiciel-facturation-maroc", label: "Facturation" },
-  { href: "/#pro", label: "ERP PRO" },
+  { href: "/pro", label: "ERP PRO" },
   { href: "/#pricing", label: "Tarifs" },
   { href: "/guides", label: "Guides" },
   { href: "/#resources", label: "FAQ" },
 ];
 
-export function LandingHeader({ overlay = false }: { overlay?: boolean }) {
+export function LandingHeader({ overlay = false, registerLabel }: { overlay?: boolean; registerLabel?: string }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -58,14 +58,14 @@ export function LandingHeader({ overlay = false }: { overlay?: boolean }) {
         <nav className="marketing-desktop-nav" aria-label="Navigation principale">{links.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</nav>
         <div className="marketing-header-actions">
           <Link href="/login" className="marketing-login">Connexion</Link>
-          <Link href="/login?mode=register" className="marketing-button marketing-button-primary marketing-header-cta">Essai gratuit<ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link href="/login?mode=register" className="marketing-button marketing-button-primary marketing-header-cta">{registerLabel ?? "Essai gratuit"}{registerLabel ? null : <ArrowUpRight size={16} aria-hidden="true" />}</Link>
         </div>
         <button ref={triggerRef} type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="landing-mobile-menu" className="marketing-menu-toggle">{open ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}</button>
       </div>
       {open ? <nav id="landing-mobile-menu" className="marketing-mobile-nav" aria-label="Navigation mobile">
         {links.map((link) => <a key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</a>)}
         <Link href="/login" onClick={() => setOpen(false)}>Connexion</Link>
-        <Link href="/login?mode=register" className="marketing-button marketing-button-primary" onClick={() => setOpen(false)}>Essai gratuit 15 jours<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link href="/login?mode=register" className="marketing-button marketing-button-primary" onClick={() => setOpen(false)}>{registerLabel ?? "Essai gratuit 15 jours"}{registerLabel ? null : <ArrowUpRight size={16} aria-hidden="true" />}</Link>
       </nav> : null}
     </header>
   );

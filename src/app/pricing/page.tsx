@@ -9,7 +9,7 @@ import { MobileTrialBar } from "@/components/landing/MobileTrialBar";
 import { OfferComparison } from "@/components/landing/OfferComparison";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LEGAL_CONFIG } from "@/lib/legal/legal-config";
-import { PRICING_FAQS } from "@/lib/content/public-faq";
+import { FURTHER_FAQS, PRICING_FAQS } from "@/lib/content/public-faq";
 import { createPublicMetadata, getFaqPageStructuredData, getSoftwareApplicationStructuredData } from "@/lib/seo";
 import "@/components/landing/landing-story.css";
 import { getPlanDefinition } from "@/lib/subscriptions/plans";
@@ -18,6 +18,7 @@ import { DEFAULT_TRIAL_DURATION_LABEL } from "@/lib/subscriptions/trial-config";
 import "@/styles/landing.css";
 import "@/styles/landing-motion.css";
 
+const pricingFaqs = [...PRICING_FAQS, ...FURTHER_FAQS];
 const essential = getPlanDefinition("essentiel");
 const yearlyLabel = essential.yearlyPrice.toLocaleString("fr-FR").replace(/\s/g, "\u00a0") + " MAD HT/an";
 const whatsappDisplay = "+" + FELEXIA_WHATSAPP_NUMBER.replace(/^(\d{3})(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5 $6");
@@ -31,7 +32,7 @@ export default function PricingPage() {
   return (
     <div id="top" className="landing marketing-site">
       <JsonLd id="felexia-pricing-software" data={getSoftwareApplicationStructuredData()} />
-      <JsonLd id="felexia-pricing-faq" data={getFaqPageStructuredData(PRICING_FAQS, "/pricing")} />
+      <JsonLd id="felexia-pricing-faq" data={getFaqPageStructuredData(pricingFaqs, "/pricing")} />
       <a className="marketing-skip-link" href="#main-content">Aller au contenu</a>
       <LandingHeader />
       <main id="main-content" tabIndex={-1}>
@@ -59,7 +60,7 @@ export default function PricingPage() {
               <p className="marketing-copy story-faq-intro">Engagement, fin d’essai, paiement, changement d’offre. Le détail des fonctions est sur la page <Link href="/logiciel-facturation-maroc">logiciel de facturation pour PME au Maroc</Link>.</p>
             </div>
             <div className="story-faq-list">
-              {PRICING_FAQS.map((item) => (
+              {pricingFaqs.map((item) => (
                 <details key={item.question} className="story-faq-item">
                   <summary>{item.question}<Plus className="story-faq-plus" size={19} aria-hidden="true" /></summary>
                   <p>{item.answer}</p>
