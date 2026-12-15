@@ -2,6 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@/lib/supabase/service";
+import { passwordPolicyError } from "@/lib/security/password-policy";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
 
 export type CompleteInvitationState = { error: string | null };
 
@@ -28,9 +31,11 @@ export async function completeInvitationAction(
   if (!invitationId) {
     return { error: "Invitation introuvable. Recliquez le lien reçu par email." };
   }
-  if (password.length < 6) {
-    return { error: "Le mot de passe doit faire au moins 6 caractères." };
-  }
+  const policyError = passwordPolicyError(password);
+  if (policyError) return { error: policyError };
+  const { ip } = await clientAddress();
+  const limit = await consumeRateLimit(`invitation-accept:ip:${rateLimitIdentity(ip)}`, 10, 60 * 60);
+  if (!limit.allowed) return { error: rateLimitMessage() };
 
   const supabase = await createClient();
   const {

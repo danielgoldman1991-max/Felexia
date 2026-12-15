@@ -8,14 +8,14 @@ export type SignupErrorView = {
 const COPY = {
   fr: {
     exists: "Un compte existe déjà avec cet email.",
-    weak: "Le mot de passe est trop court ou trop simple. Utilisez au moins 8 caractères.",
+    weak: "Le mot de passe est trop court ou trop simple. Utilisez 12 à 128 caractères, avec une lettre et un chiffre.",
     email: "Cette adresse email n'est pas valide.",
     rate: "Trop de tentatives. Réessayez dans quelques minutes.",
     generic: "La création du compte n'a pas abouti. Réessayez.",
   },
   ar: {
     exists: "يوجد حساب بهذا البريد مسبقا.",
-    weak: "كلمة السر قصيرة أو بسيطة جدا. استعمل 8 أحرف على الأقل.",
+    weak: "كلمة السر قصيرة أو بسيطة جدا. استعمل 12 حرفا على الأقل مع حرف ورقم.",
     email: "عنوان البريد غير صالح.",
     rate: "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
     generic: "تعذر إنشاء الحساب. أعد المحاولة.",

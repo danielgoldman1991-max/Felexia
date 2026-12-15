@@ -383,6 +383,7 @@ async function main() {
     } },
     '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: currentUser } }) } }) },
     '@/lib/rate-limit': rate,
+    '@/lib/security/http-rate-limit': { rateLimitResponse: async () => null },
   }, { Date: ClockDate });
   const request = value => new Request('http://localhost/api/company/search', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value),

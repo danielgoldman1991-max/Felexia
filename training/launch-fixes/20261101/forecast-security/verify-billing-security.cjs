@@ -23,6 +23,7 @@ function fixture() {
       rpc: async name => { state.calls.db++; return { data: name === 'claim_billing_checkout' ? null : null, error: null }; },
       from: () => { state.calls.db++; const q = { select() { return q; }, eq() { return q; }, single: async () => ({ data: { stripe_customer_id: 'cus_fixture' }, error: null }) }; return q; },
     }) },
+    '@/lib/security/http-rate-limit': { rateLimitResponse: async () => null },
     '@/lib/stripe': {
       getStripePriceIdForPlan: () => 'price_essentiel_monthly',
       assertStripePriceMatchesPlan: async () => { state.calls.stripe++; },

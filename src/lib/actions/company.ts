@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireActiveWorkspace } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { uploadOrganizationLogoForOrganization } from "@/lib/organization-actions";
+import { isOrganizationOwnedObjectPath } from "@/lib/storage/organization-object-path";
 
 export type CompanyState = {
   error: string | null;
@@ -69,10 +70,9 @@ export async function updateCompanyAction(
 
     if (logoPath && logoUrl) {
       const orgId = workspace.organization.id;
-      const expectedPrefix = `organizations/${orgId}/`;
       const ext = logoPath.split(".").pop()?.toLowerCase();
 
-      if (!logoPath.startsWith(expectedPrefix)) {
+      if (!isOrganizationOwnedObjectPath(logoPath, orgId)) {
         return { error: "Chemin de logo invalide.", success: false };
       }
       if (!ext || !["png", "jpg", "webp"].includes(ext)) {
@@ -102,7 +102,7 @@ export async function updateCompanyAction(
       if (
         previousLogoPath &&
         previousLogoPath !== logoPath &&
-        previousLogoPath.startsWith(expectedPrefix)
+        isOrganizationOwnedObjectPath(previousLogoPath, orgId)
       ) {
         const { error: removeError } = await supabase.storage
           .from("organization-logos")

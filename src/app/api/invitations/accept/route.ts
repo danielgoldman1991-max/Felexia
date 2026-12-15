@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { completeInvitationAction } from "@/lib/actions/complete-invitation";
 import type { InvitationPreview } from "@/lib/auth/invitation-callback";
@@ -6,6 +7,8 @@ import type { InvitationPreview } from "@/lib/auth/invitation-callback";
 /** Legacy links require an already verified session. They never sign up or
  * attach somebody else's account merely because the caller knows a token. */
 export async function POST(req: NextRequest) {
+  const limited = await rateLimitResponse(req, "invitation-accept", 10, 60 * 60);
+  if (limited) return limited;
   try {
     const body: unknown = await req.json();
     const { token, password } = (typeof body === "object" && body !== null ? body : {}) as {

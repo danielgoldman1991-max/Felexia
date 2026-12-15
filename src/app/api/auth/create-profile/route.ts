@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfileFromAuthUser } from "@/lib/auth/ensure-profile-from-auth-user";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const limited = await rateLimitResponse(request, "create-profile", 10, 60 * 60);
+  if (limited) return limited;
   try {
     const supabase = await createClient();
 

@@ -91,6 +91,7 @@ async function main(){
     if(name==='server-only')return {};
     if(name==='node:crypto')return crypto;
     if(name==='next/headers')return {cookies:async()=>({get:k=>store.has(k)?{value:store.get(k)}:undefined,set:(k,v)=>store.set(k,v),delete:k=>store.delete(k)})};
+    if(name==='@/lib/security/hmac-secret')return load(compile('src/lib/security/hmac-secret.ts'),()=>{throw Error('Unexpected hmac dependency');});
     throw Error('Unexpected recovery dependency');
   },{Date:{now:()=>now}});
   ok(!await recovery.canCompletePasswordRecovery('user_fixture'),'No reset without recovery proof');

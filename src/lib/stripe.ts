@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { getEnv, hasStripeEnv } from "@/lib/env";
+import { assertPreviewStripeSecret } from "@/lib/security/preview-environment";
 import { getPlanDefinition, type PlanCode } from "@/lib/subscriptions/plans";
 import { getPlanCodeFromPriceId, getStripePriceId } from "@/lib/subscriptions/stripe-prices";
 import { isPlanQuoteOnly, PLAN_NOT_AVAILABLE_MESSAGE, PRO_QUOTE_REQUIRED, resolveSelfServicePlanCode } from "@/lib/subscriptions/commercial-offers";
@@ -12,6 +13,7 @@ export function getStripe(): Stripe {
   if (!hasStripeEnv()) {
     throw new Error("Stripe environment variables are not configured");
   }
+  assertPreviewStripeSecret(env.stripeSecretKey);
   stripeInstance = new Stripe(env.stripeSecretKey);
   return stripeInstance;
 }

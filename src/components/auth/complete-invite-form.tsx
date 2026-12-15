@@ -59,7 +59,7 @@ export function CompleteInviteForm({
         placeholder="Choisissez un mot de passe"
         autoComplete="new-password"
         required
-        minLength={6}
+        minLength={12}
       />
       {error ? (
         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">

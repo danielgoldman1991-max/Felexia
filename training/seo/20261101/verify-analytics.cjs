@@ -343,8 +343,11 @@ check("Consent UI remains absent in the ERP", () => { assert.equal(tree, null); 
 for (const slot of slots) slot?.cleanup?.();
 
 (async () => {
-  const endpoint = load("src/app/api/analytics/runtime/route.ts", { "@/lib/analytics/public-analytics": analytics }, { Response });
-  const response = endpoint.GET();
+  const endpoint = load("src/app/api/analytics/runtime/route.ts", {
+    "@/lib/analytics/public-analytics": analytics,
+    "@/lib/security/http-rate-limit": { rateLimitResponse: async () => null },
+  }, { Response });
+  const response = await endpoint.GET(new Request("https://www.felexia.pro/api/analytics/runtime"));
   const body = await response.text();
   check("Actual GET endpoint is inert HTML with noindex/no-store/no-referrer, no cookies and no external script element", () => {
     assert.equal(response.status, 200); assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");

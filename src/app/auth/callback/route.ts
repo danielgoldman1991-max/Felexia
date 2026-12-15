@@ -5,6 +5,7 @@ import { ensureProfileFromAuthUser } from "@/lib/auth/ensure-profile-from-auth-u
 import { resolveAuthenticatedUserRedirect } from "@/lib/auth/resolve-authenticated-user-redirect";
 import { allowPasswordRecovery } from "@/lib/auth/recovery-session";
 import { freshTrialSignup, GOOGLE_ADS_SIGNUP_COOKIE, trialTransactionId } from "@/lib/analytics/google-ads";
+import { recordLoginEvent } from "@/lib/auth/login-journal";
 
 function redirectResponse(url: URL) {
   return NextResponse.redirect(url, {
@@ -39,7 +40,10 @@ export async function GET(request: NextRequest) {
     const result = tokenHash
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" })
       : code ? await supabase.auth.exchangeCodeForSession(code) : null;
-    if (result && !result.error && result.data.user) await allowPasswordRecovery(result.data.user.id);
+    if (result && !result.error && result.data.user) {
+      await allowPasswordRecovery(result.data.user.id);
+      await recordLoginEvent({ event: "password_reset", userId: result.data.user.id });
+    }
     return redirectResponse(new URL("/reinitialiser-mot-de-passe", requestUrl.origin));
   }
 
@@ -60,6 +64,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.user) {
+    await recordLoginEvent({ event: "sign_in_failed" });
     // Logs structurés, sans données sensibles (jamais de token/code/cookies).
     console.error("[AUTH CALLBACK]", {
       step: "exchange",
@@ -104,6 +109,7 @@ export async function GET(request: NextRequest) {
       userId: user.id,
       destination,
     });
+    await recordLoginEvent({ event: "sign_in", userId: user.id });
 
     const response = redirectResponse(new URL(destination, requestUrl.origin));
     const mode = requestUrl.searchParams.get("mode");

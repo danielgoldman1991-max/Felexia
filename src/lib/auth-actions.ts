@@ -6,6 +6,9 @@ import { getActiveWorkspace, hasSupabaseConfig } from "@/lib/auth";
 import { getUserOnboardingStatus } from "@/lib/saas";
 import { getCompanyOnboardingPath, getPostOnboardingPath } from "@/lib/auth/onboarding-continuation";
 import { isShopOnlyProduct } from "@/lib/feature-flags/shop";
+import { recordLoginEvent } from "@/lib/auth/login-journal";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
 
 export type LoginState = {
   error: string | null;
@@ -30,6 +33,11 @@ export async function loginAction(
     return { error: "Veuillez saisir votre email et votre mot de passe." };
   }
 
+  const { ip } = await clientAddress();
+  const ipLimit = await consumeRateLimit(`auth-login:ip:${rateLimitIdentity(ip)}`, 10, 15 * 60);
+  const emailLimit = await consumeRateLimit(`auth-login:email:${rateLimitIdentity(email)}`, 10, 15 * 60);
+  if (!ipLimit.allowed || !emailLimit.allowed) return { error: rateLimitMessage() };
+
   let supabase;
   try {
     supabase = await createClient();
@@ -38,12 +46,14 @@ export async function loginAction(
   }
 
   let signInError;
+  let signedInUserId: string | null = null;
   try {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     signInError = error;
+    signedInUserId = data.user?.id ?? null;
   } catch {
     return {
       error:
@@ -57,12 +67,14 @@ export async function loginAction(
       status: signInError.status,
       message: signInError.message,
     });
+    await recordLoginEvent({ event: "sign_in_failed", userId: signedInUserId });
     return { error: "Email ou mot de passe incorrect." };
   }
 
   try {
     await getActiveWorkspace();
   } catch {
+    await recordLoginEvent({ event: "sign_in", userId: signedInUserId });
     await supabase.auth.signOut();
     return {
       error:
@@ -71,6 +83,7 @@ export async function loginAction(
   }
 
   const status = await getUserOnboardingStatus();
+  await recordLoginEvent({ event: "sign_in", userId: signedInUserId, organizationId: status.organizationId });
   if (!status.hasOrganization) {
     redirect(getCompanyOnboardingPath(safeNext));
   }
@@ -86,6 +99,8 @@ export async function loginAction(
 
 export async function logoutAction() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  await recordLoginEvent({ event: "sign_out", userId: user?.id });
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) throw new Error("La déconnexion n'a pas pu être confirmée. Réessayez dans quelques instants.");
   redirect("/login");

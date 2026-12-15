@@ -191,7 +191,7 @@ assert.match(ads, /consumeSignupConversion/);
 assert.match(ads, /CompleteRegistration/);
 assert.match(ads, /trackWhatsAppAdsConversion/);
 assert.doesNotMatch(ads, /Max-Age=0; Path=\/; SameSite=Lax`;/);
-assert.match(readFileSync("src/components/auth/register-admin-form.tsx", "utf8"), /rememberTrialConversion\(signUpData\.user\.id, window\)/);
+assert.match(readFileSync("src/components/auth/register-admin-form.tsx", "utf8"), /rememberTrialConversion\(result\.userId, window\)/);
 assert.match(readFileSync("src/components/analytics/PublicAnalytics.tsx", "utf8"), /configureGoogleTags/);
 assert.match(readFileSync("src/app/auth/callback/route.ts", "utf8"), /maxAge: 300/);
 assert.match(readFileSync("src/app/auth/callback/route.ts", "utf8"), /GOOGLE_ADS_SIGNUP_COOKIE/);

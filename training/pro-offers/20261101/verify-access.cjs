@@ -160,6 +160,7 @@ function load(relative) {
         '@/lib/feature-flags/shop',
         // Pure helper (HMAC); without the server secret it issues nothing.
         '@/lib/workspace-context',
+        '@/lib/security/hmac-secret',
       ]);
       if (name === '@shop/core') return load('packages/shop-core/src/index.ts');
       if (name === '@/app/comptabilite/tva/access') return load('src/app/comptabilite/tva/access.ts');

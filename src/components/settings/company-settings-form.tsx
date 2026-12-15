@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { Upload } from "lucide-react";
 import { updateCompanyAction, type CompanyState } from "@/lib/actions/company";
 import { createClient } from "@/lib/supabase/client";
+import { organizationLogoObjectPath } from "@/lib/storage/organization-object-path";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -23,7 +24,7 @@ function createUniqueLogoPath(organizationId: string, ext: string) {
     globalThis.crypto?.randomUUID?.() ??
     Math.random().toString(36).slice(2);
 
-  return `organizations/${organizationId}/logo-${timestamp}-${uniqueId}.${ext}`;
+  return organizationLogoObjectPath(organizationId, `logo-${timestamp}-${uniqueId}.${ext}`);
 }
 
 export type CompanySettingsFormValues = {

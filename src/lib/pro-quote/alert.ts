@@ -1,4 +1,5 @@
 import type { ProQuoteLead } from "@/lib/pro-quote/validate";
+import { planPreviewEmail } from "@/lib/security/preview-environment";
 
 /**
  * E-mail alert for a new PRO quote request, sent through the Resend HTTP API.
@@ -42,11 +43,16 @@ export function alertText(lead: ProQuoteLead, receivedAt = new Date()): { subjec
 export async function sendProQuoteAlert(lead: ProQuoteLead, deps: { env?: Record<string, string | undefined>; fetcher?: typeof fetch } = {}): Promise<"sent" | "not_configured"> {
   const config = readAlertConfig(deps.env);
   if (!config) return "not_configured";
+  const delivery = planPreviewEmail(config.to, deps.env);
+  if (!delivery.deliver) {
+    console.warn("[PRO-QUOTE] preview email suppressed");
+    return "not_configured";
+  }
   const { subject, text } = alertText(lead);
   const response = await (deps.fetcher ?? fetch)("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}` },
-    body: JSON.stringify({ from: config.from, to: config.to, subject, text, ...(lead.email ? { reply_to: lead.email } : {}) }),
+    body: JSON.stringify({ from: config.from, to: delivery.to, subject, text, ...(lead.email && delivery.reason !== "preview-allowlist" ? { reply_to: lead.email } : {}) }),
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) throw new Error(`alert_http_${response.status}`);

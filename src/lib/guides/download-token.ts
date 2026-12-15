@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { hmacSecretCandidates } from "@/lib/security/hmac-secret";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -41,7 +42,10 @@ export function verifyDownloadToken(token: string, secret: string, now = Date.no
   }
 }
 
+export function downloadSecrets(): string[] {
+  return hmacSecretCandidates([process.env.GUIDE_DOWNLOAD_SECRET]);
+}
+
 export function downloadSecret(): string | null {
-  const secret = process.env.GUIDE_DOWNLOAD_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  return secret.length >= 16 ? secret : null;
+  return downloadSecrets()[0] ?? null;
 }

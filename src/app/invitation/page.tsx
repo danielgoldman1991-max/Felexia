@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { VerifyInviteLink } from "@/components/auth/verify-invite-link";
 import type { InvitationPreview } from "@/lib/auth/invitation-callback";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
 
 export default async function InvitationPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -17,16 +19,22 @@ export default async function InvitationPage({ searchParams }: {
   let legacyMessage: string | null = null;
 
   if (token) {
+    const { ip } = await clientAddress();
+    const limit = await consumeRateLimit(`invitation-lookup:ip:${rateLimitIdentity(ip)}`, 30, 60 * 60);
     const supabase = await createClient();
-    const { data: invitation } = await supabase.rpc("get_invitation_by_token", { p_token: token }).maybeSingle<InvitationPreview>();
-    if (!invitation || invitation.status !== "pending" || new Date(invitation.expires_at) <= new Date()) {
-      legacyMessage = "Cette invitation est invalide, expirée ou déjà utilisée. Demandez à votre administrateur de renvoyer l'email d'invitation.";
+    if (!limit.allowed) {
+      legacyMessage = rateLimitMessage();
     } else {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user?.email_confirmed_at && user.email?.toLowerCase() === invitation.email.toLowerCase()) {
-        redirect(`/invitation/complete?invitation=${encodeURIComponent(invitation.id)}`);
+      const { data: invitation } = await supabase.rpc("get_invitation_by_token", { p_token: token }).maybeSingle<InvitationPreview>();
+      if (!invitation || invitation.status !== "pending" || new Date(invitation.expires_at) <= new Date()) {
+        legacyMessage = "Cette invitation est invalide, expirée ou déjà utilisée. Demandez à votre administrateur de renvoyer l'email d'invitation.";
+      } else {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.email_confirmed_at && user.email?.toLowerCase() === invitation.email.toLowerCase()) {
+          redirect(`/invitation/complete?invitation=${encodeURIComponent(invitation.id)}`);
+        }
+        legacyMessage = "Ce lien manuel doit être remplacé par une invitation email. Demandez à votre administrateur d'utiliser « Renvoyer le mail » dans la liste des utilisateurs.";
       }
-      legacyMessage = "Ce lien manuel doit être remplacé par une invitation email. Demandez à votre administrateur d'utiliser « Renvoyer le mail » dans la liste des utilisateurs.";
     }
   }
 

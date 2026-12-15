@@ -5,7 +5,7 @@ import { Key, LogOut, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { createClient } from "@/lib/supabase/client";
+import { changePasswordAction } from "@/lib/actions/change-password";
 import { auditActionLabel, formatAuditTimestamp } from "@/lib/audit-labels";
 
 export function SecuritySettings({
@@ -27,26 +27,14 @@ export function SecuritySettings({
     const newPwd = String(formData.get("new_password") ?? "");
     const confirmPwd = String(formData.get("confirm_password") ?? "");
 
-    if (newPwd.length < 8) {
-      setPasswordError("Le mot de passe doit faire au moins 8 caractères.");
+    const result = await changePasswordAction(newPwd, confirmPwd);
+    if (result.error) {
+      setPasswordError(result.error);
       return;
     }
-
-    if (newPwd !== confirmPwd) {
-      setPasswordError("La confirmation du mot de passe ne correspond pas.");
-      return;
-    }
-
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.updateUser({ password: newPwd });
-      if (error) throw error;
-      setPasswordSuccess(true);
-      const form = document.getElementById("change-password-form") as HTMLFormElement | null;
-      form?.reset();
-    } catch (err) {
-      setPasswordError((err as Error).message);
-    }
+    setPasswordSuccess(true);
+    const form = document.getElementById("change-password-form") as HTMLFormElement | null;
+    form?.reset();
   }
 
   return (
@@ -60,7 +48,7 @@ export function SecuritySettings({
         </CardHeader>
         <CardContent>
           <form id="change-password-form" action={handlePasswordChange} className="space-y-4 max-w-md">
-            <Input name="new_password" type="password" placeholder="Nouveau mot de passe (min. 8 caractères)" autoComplete="new-password" required />
+            <Input name="new_password" type="password" placeholder="12 caractères, une lettre et un chiffre" autoComplete="new-password" minLength={12} required />
             <Input name="confirm_password" type="password" placeholder="Confirmer le nouveau mot de passe" autoComplete="new-password" required />
             {passwordError && (
               <p className="text-sm text-red-600">{passwordError}</p>

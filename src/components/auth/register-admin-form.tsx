@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { getAppUrl } from "@/lib/app-url";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { registerAccountAction } from "@/lib/auth-actions/register-account";
 import { getCompanyOnboardingPath } from "@/lib/auth/onboarding-continuation";
 import { rememberTrialConversion } from "@/lib/analytics/google-ads";
-import { mapSignupAuthError } from "@/lib/auth/signup-errors";
 
 function Field({ icon: Icon, children, error, id, label }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; error?: string; id: string; label: string }) {
   return (
@@ -50,7 +48,9 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
 
     const errors: Record<string, string> = {};
     if (!email || !email.includes("@")) errors.email = "Email valide requis";
-    if (!password || password.length < 8) errors.password = "Minimum 8 caractères";
+    if (!password || password.length < 12 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      errors.password = "Choisissez un mot de passe de 12 à 128 caractères, avec au moins une lettre et un chiffre.";
+    }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -59,34 +59,22 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
     }
 
     try {
-      const supabase = createClient();
       const destination = onboardingPath ?? getCompanyOnboardingPath(nextPath);
-      const callback = new URL("/auth/callback", getAppUrl(window.location.origin));
-      callback.searchParams.set("next", destination);
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: callback.toString(),
-        },
-      });
-
-      if (signUpError) {
-        const locale = document.documentElement.lang === "ar" ? "ar" : "fr";
-        const mapped = mapSignupAuthError(signUpError, locale);
+      const locale = document.documentElement.lang === "ar" ? "ar" : "fr";
+      const result = await registerAccountAction({ email, password, nextPath: destination, locale });
+      if (result.fieldErrors) setFieldErrors(result.fieldErrors);
+      if (result.error) {
         setErrorLocale(locale);
-        setAccountExists(mapped.alreadyExists);
-        setError(mapped.message);
+        setAccountExists(Boolean(result.alreadyExists));
+        setError(result.error);
         return;
       }
-      if (!signUpData.user) {
+      if (!result.userId) {
         setError("Impossible de créer le compte utilisateur.");
         return;
       }
-      if (!signUpData.session) {
-        // Confirmation-required signups have no session yet. Keep the notice in
-        // the destination URL instead of losing a local message on navigation.
-        rememberTrialConversion(signUpData.user.id, window);
+      if (result.needsConfirmation) {
+        rememberTrialConversion(result.userId, window);
         router.replace(`${loginPath}?notice=confirm_email&next=${encodeURIComponent(destination)}`);
         return;
       }
@@ -101,7 +89,7 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
         setError("Votre compte est créé. Connectez-vous pour reprendre la configuration de votre entreprise.");
         return;
       }
-      rememberTrialConversion(signUpData.user.id, window);
+      rememberTrialConversion(result.userId, window);
       router.replace(destination);
     } catch {
       setError("La connexion a été interrompue. Réessayez ou connectez-vous si votre compte a déjà été créé.");
@@ -137,11 +125,11 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
               autoComplete="new-password"
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={fieldErrors.password ? "register-password-hint register-password-error" : "register-password-hint"}
-              placeholder="8 caractères minimum"
+              placeholder="12 caractères, une lettre et un chiffre"
               defaultValue=""
               className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2454D8] focus:ring-2 focus:ring-[#2454D8]/20"
               required
-              minLength={8}
+              minLength={12}
             />
             <button
               type="button"
@@ -155,7 +143,7 @@ export function RegisterAdminForm({ nextPath, onboardingPath, loginPath = "/logi
             </button>
           </div>
         </Field>
-        <p id="register-password-hint" className="-mt-2 text-xs text-slate-600">Minimum 8 caractères. Le bouton en forme d’œil affiche ce que vous tapez.</p>
+        <p id="register-password-hint" className="-mt-2 text-xs text-slate-600">12 à 128 caractères, avec au moins une lettre et un chiffre. Le bouton en forme d’œil affiche ce que vous tapez.</p>
       </div>
 
       {error && (

@@ -2,9 +2,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireSupabasePublicEnv } from "@/lib/env";
 import { sanitizeInternalPath } from "@/lib/auth/sanitize-internal-path";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
 /** Persist PKCE on the response that leaves Felexia, after hosting redirects. */
 export async function GET(request: NextRequest) {
+  const limited = await rateLimitResponse(request, "auth-google", 20, 15 * 60);
+  if (limited) return limited;
   const requestUrl = new URL(request.url);
   const next = sanitizeInternalPath(requestUrl.searchParams.get("next"));
   const mode = requestUrl.searchParams.get("mode");

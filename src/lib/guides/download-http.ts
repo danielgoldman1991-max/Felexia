@@ -13,7 +13,7 @@ export type GuideFile = { bytes: Uint8Array; filename: string };
 
 type Deps = {
   now?: number;
-  secret: string | null;
+  secret: string | string[] | null;
   grantActive: (gid: string, slug: string) => Promise<boolean>;
   readFile: (slug: string) => Promise<GuideFile | null>;
   ip?: (request: Request) => string;
@@ -28,9 +28,11 @@ export async function handleGuideDownload(request: Request, deps: Deps): Promise
   const ip = (deps.ip ?? getClientIp)(request);
   const limit = (deps.limit ?? isRateLimited)(`guide-file:${ip}`, 30, 15 * 60 * 1000);
   if (!limit.allowed) return json(429, "Trop de tentatives. Réessayez dans quelques minutes.");
-  if (!deps.secret) return json(503, "Le téléchargement est momentanément indisponible.");
+  const secrets = (Array.isArray(deps.secret) ? deps.secret : deps.secret ? [deps.secret] : []).filter((secret) => secret.length >= 16);
+  if (secrets.length === 0) return json(503, "Le téléchargement est momentanément indisponible.");
   const token = new URL(request.url).searchParams.get("token") ?? "";
-  const claims = verifyDownloadToken(token, deps.secret, deps.now ?? Date.now());
+  const now = deps.now ?? Date.now();
+  const claims = secrets.map((secret) => verifyDownloadToken(token, secret, now)).find((value) => value !== null) ?? null;
   if (!claims || !getProductGuide(claims.slug)) return json(401, "Ce lien de téléchargement n’est plus valable.");
   if (claims.exp - (deps.now ?? Date.now()) > DOWNLOAD_TOKEN_MAX_MS) return json(401, "Ce lien de téléchargement n’est plus valable.");
   const active = await deps.grantActive(claims.gid, claims.slug);

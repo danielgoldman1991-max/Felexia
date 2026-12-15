@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseConfig } from "@/lib/auth";
 import { getCompanyOnboardingPath } from "@/lib/auth/onboarding-continuation";
 import { getAppUrl } from "@/lib/app-url";
+import { passwordPolicyError } from "@/lib/security/password-policy";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
 
 export type SignUpState = {
   error: string | null;
@@ -26,9 +29,12 @@ export async function signUpAction(
     return { error: "Tous les champs sont obligatoires." };
   }
 
-  if (password.length < 6) {
-    return { error: "Le mot de passe doit faire au moins 6 caracteres." };
-  }
+  const { ip } = await clientAddress();
+  const limit = await consumeRateLimit(`auth-signup:ip:${rateLimitIdentity(ip)}`, 5, 60 * 60);
+  if (!limit.allowed) return { error: rateLimitMessage() };
+
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) return { error: passwordError };
 
   let supabase;
   try {

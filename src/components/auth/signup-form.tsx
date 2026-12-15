@@ -30,7 +30,7 @@ export function SignUpForm({ nextPath }: { nextPath?: string }) {
       <Input
         name="password"
         type="password"
-        placeholder="Mot de passe (min. 6 caracteres)"
+        placeholder="12 caractères, une lettre et un chiffre"
         autoComplete="new-password"
         required
       />

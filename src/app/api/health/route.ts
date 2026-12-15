@@ -1,9 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabasePublicEnv } from "@/lib/env";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimitResponse(request, "health", 120, 60);
+  if (limited) return limited;
   let databaseReady = false;
   try {
     const { supabaseUrl, supabaseAnonKey } = requireSupabasePublicEnv();

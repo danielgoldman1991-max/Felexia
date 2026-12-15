@@ -1,3 +1,4 @@
+import { planPreviewEmail } from "@/lib/security/preview-environment";
 import { buildWelcomeEmail } from "@/lib/welcome-email/template";
 
 /**
@@ -66,6 +67,11 @@ export async function sendWelcomeEmail(
   const email = user.email?.trim();
   if (!email) return "no_email";
   if (!isNewAccount(user.created_at, now)) return "not_new_account";
+  const delivery = planPreviewEmail([email], deps.env);
+  if (!delivery.deliver) {
+    console.warn("[WELCOME] preview email suppressed");
+    return "not_configured";
+  }
 
   // Claim first: only the request that inserts the row may send.
   const claim = await deps.client.from("welcome_emails").insert({ user_id: user.id, organization_id: input.organizationId, status: "claimed" });
@@ -89,7 +95,7 @@ export async function sendWelcomeEmail(
     const response = await (deps.fetcher ?? fetch)("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}`, "Idempotency-Key": `welcome-${user.id}` },
-      body: JSON.stringify({ from: config.from, to: [email], subject: message.subject, html: message.html, text: message.text, ...(config.replyTo ? { reply_to: config.replyTo } : {}) }),
+      body: JSON.stringify({ from: config.from, to: delivery.to, subject: message.subject, html: message.html, text: message.text, ...(config.replyTo ? { reply_to: config.replyTo } : {}) }),
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) throw new Error(`welcome_http_${response.status}`);
