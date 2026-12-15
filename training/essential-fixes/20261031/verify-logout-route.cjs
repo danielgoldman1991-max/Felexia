@@ -24,7 +24,10 @@ function load(file, dependencies) {
 const route = load('src/app/auth/logout/route.ts', {
   'next/server': require('next/server'),
   '@/lib/env': { requireSupabasePublicEnv() { if (scenario.configFailure) throw new Error('Private configuration sentinel'); return { supabaseUrl: 'https://fixture.example', supabaseAnonKey: 'fixture-public' }; } },
-  '@supabase/ssr': { createServerClient(_url, _key, options) { return { auth: { async signOut(input) {
+  '@/lib/auth/login-journal': { recordLoginEvent: async () => {} },
+  '@supabase/ssr': { createServerClient(_url, _key, options) { return { auth: {
+    async getUser() { return { data: { user: { id: 'fixture-user' } }, error: null }; },
+    async signOut(input) {
     authCalls++;
     assert.equal(input.scope, 'local', 'Signing out never revokes other device sessions');
     if (scenario.throwFailure) throw new Error('Private provider sentinel');
@@ -88,8 +91,18 @@ async function main() {
   let legacyScope;
   const legacy = load('src/lib/auth-actions.ts', {
     'next/navigation': { redirect(destination) { throw new Error('REDIRECT:' + destination); } },
-    '@/lib/supabase/server': { createClient: async () => ({ auth: { signOut: async input => { legacyScope = input.scope; return { error: null }; } } }) },
+    '@/lib/supabase/server': { createClient: async () => ({ auth: {
+      getUser: async () => ({ data: { user: { id: 'fixture-user' } }, error: null }),
+      signOut: async input => { legacyScope = input.scope; return { error: null }; },
+    } }) },
     '@/lib/auth': {}, '@/lib/saas': {},
+    '@/lib/auth/login-journal': { recordLoginEvent: async () => {} },
+    '@/lib/security/client-address': { clientAddress: async () => ({ ip: '203.0.113.10', userAgent: 'fixture' }) },
+    '@/lib/security/rate-limit-store': {
+      consumeRateLimit: async () => ({ allowed: true, retryAfter: 0 }),
+      rateLimitIdentity: value => value,
+      rateLimitMessage: () => 'Trop de tentatives. Réessayez dans quelques instants.',
+    },
     '@/lib/feature-flags/shop': load('src/lib/feature-flags/shop.ts', {}),
     '@/lib/auth/onboarding-continuation': load('src/lib/auth/onboarding-continuation.ts', {
       '@/lib/auth/sanitize-internal-path': load('src/lib/auth/sanitize-internal-path.ts', {}),

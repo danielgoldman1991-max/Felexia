@@ -94,6 +94,7 @@ function fixture(options = {}) {
         if (name === "ai") return sdk;
         if (name === "next/server") return { NextResponse: { json: (body, init) => new Response(JSON.stringify(body), { ...init, headers: { "Content-Type": "application/json", ...init?.headers } }) } };
         if (name === "zod" || name === "node:crypto") return require(name);
+        if (name === "@/lib/security/http-rate-limit") return { rateLimitResponse: async () => null };
         if (name.startsWith("@/")) return load("src/" + name.slice(2));
         if (name.startsWith(".")) return load(path.relative(root, path.resolve(path.dirname(file), name)));
         throw new Error("Unmodeled dependency: " + name);
@@ -276,7 +277,7 @@ async function main() {
   }
 
   f = fixture({ ai: false });
-  let response = f.route().GET(); let body = await response.json();
+  let response = await f.route().GET(new Request("https://www.felexia.pro/api/support/chat")); let body = await response.json();
   check("Public GET exposes availability without private configuration", response.status === 200 && body.available === true && body.aiAvailable === false && !JSON.stringify(body).includes("credential"));
   check("Availability is not cached or MIME-sniffable", noCache(response));
   response = await f.route().POST(request(conversation("Que comprend ESSENTIEL ?")));

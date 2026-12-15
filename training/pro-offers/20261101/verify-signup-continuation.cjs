@@ -52,6 +52,23 @@ const fixtures = {
   "@/lib/org-defaults": { initializeOrganizationDefaults: async () => {} },
   "@/lib/supabase/service": { createClient: () => ({}) },
   "@/lib/welcome-email/send": { sendWelcomeEmail: async () => "not_configured" },
+  "@/lib/auth/login-journal": { recordLoginEvent: async () => {} },
+  "@/lib/security/http-rate-limit": { rateLimitResponse: async () => null },
+  "@/lib/security/client-address": { clientAddress: async () => ({ ip: "203.0.113.10", userAgent: "fixture" }) },
+  "@/lib/security/rate-limit-store": {
+    consumeRateLimit: async () => ({ allowed: true, retryAfter: 0 }),
+    rateLimitIdentity: value => value,
+    rateLimitMessage: () => "Trop de tentatives. Réessayez dans quelques instants.",
+  },
+  "@/lib/security/password-policy": {
+    PASSWORD_POLICY_MESSAGE: "Choisissez un mot de passe de 12 à 128 caractères, avec au moins une lettre et un chiffre.",
+    passwordPolicyError(value) {
+      if (typeof value !== "string" || value.length < 12 || value.length > 128 || !/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
+        return "Choisissez un mot de passe de 12 à 128 caractères, avec au moins une lettre et un chiffre.";
+      }
+      return null;
+    },
+  },
   "@/lib/accounting": { ensureAccountingBaseSetup: async () => ({ settings: {} }) },
   "@/lib/morocco-format": { isValidMoroccanPhone: () => true },
   "@/lib/organization-actions": { uploadOrganizationLogoForOrganization: async () => { throw Error("Unexpected upload"); } },
@@ -107,7 +124,7 @@ function find(node, predicate) {
 async function submitRegistration(withSession, next = target) {
   state.signupSession = withSession;
   const tree = register.RegisterAdminForm({ nextPath: next });
-  await tree.props.onSubmit({ preventDefault() {}, currentTarget: { email: "qa@example.test", password: "fixture-password" } });
+  await tree.props.onSubmit({ preventDefault() {}, currentTarget: { email: "qa@example.test", password: "fixture-password-1" } });
 }
 async function main() {
   reset(); const setup = continuation.getCompanyOnboardingPath(target);
@@ -147,7 +164,7 @@ async function main() {
   ok((await callback.GET({ url: `https://www.felexia.pro/auth/callback?code=synthetic&next=${encodeURIComponent(setup)}` })).location === `https://www.felexia.pro${setup}`, "Email confirmation callback retains nested continuation without double wrapping");
   const failure = await callback.GET({ url: `https://www.felexia.pro/auth/callback?error=access_denied&next=${encodeURIComponent(target)}` });
   ok(new URL(failure.location).searchParams.get("next") === target, "Cancelled OAuth retains offer on retry login");
-  reset(); const signupFields = new FixtureFormData({ fullName: "QA Synthétique", email: "qa@example.test", password: "fixture-password", next: target });
+  reset(); const signupFields = new FixtureFormData({ fullName: "QA Synthétique", email: "qa@example.test", password: "fixture-password-1", next: target });
   ok(await destination(() => signup.signUpAction({ error: null }, signupFields)) === setup, "Server signup preserves next with immediate session");
   state.signupSession = false;
   ok(new URL(await destination(() => signup.signUpAction({ error: null }, signupFields)), "https://www.felexia.pro").searchParams.get("next") === setup, "Server signup confirmation-required flow keeps next");

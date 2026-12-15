@@ -75,6 +75,7 @@ const fixtures = {
   "@/lib/auth/operator-access": { OPERATOR_ACCESS_ERROR: "operator denied" },
   // Origin/rate policy has its own real-handler integration suite in launch-fixes.
   "@/lib/billing-request-policy": { getBillingRequestRejection: () => null },
+  "@/lib/security/http-rate-limit": { rateLimitResponse: async () => null },
   stripe: { __esModule: true, default: class { constructor() { return stripe; } } },
 };
 const cache = new Map();

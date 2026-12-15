@@ -58,6 +58,8 @@ const modules = {
   '@/lib/auth/ensure-profile-from-auth-user':{ensureProfileFromAuthUser:async()=>{profileCalls++;return {ok:true};}},
   '@/lib/auth/resolve-authenticated-user-redirect':{resolveAuthenticatedUserRedirect:async()=>'/dashboard'},
   '@/lib/auth/recovery-session':{allowPasswordRecovery:async()=>{throw Error('Unplanned recovery');}},
+  '@/lib/security/http-rate-limit':{rateLimitResponse:async()=>null},
+  '@/lib/auth/login-journal':{recordLoginEvent:async()=>{}},
 };
 let clientOrigin='https://www.felexia.pro', assigned;
 function load(relative) {
