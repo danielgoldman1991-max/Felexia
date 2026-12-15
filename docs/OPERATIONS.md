@@ -10,7 +10,7 @@ Le runtime du projet est Node.js 22 à jour, aligné avec la CI. Vérifier les d
 
 ## Notifications d'essai
 
-`vercel.json` programme le traitement quotidien à 06:00 UTC. Le 31 octobre 2026, `CRON_SECRET` a été ajouté depuis la session propriétaire Vercel comme variable de type Secret, pour l'environnement Production uniquement. Sa valeur n'est ni copiée dans la documentation ni conservée dans le dépôt. Le tableau de bord confirme que le cron est activé à 06:00 UTC ; la fenêtre d'exécution constatée sur le plan Hobby est d'une heure. [Configuration du secret](../training/essential-fixes/20261031/cron-secret-production.jpg), [planification constatée](../training/essential-fixes/20261031/cron-schedule-production.jpg)
+`vercel.json` programme le traitement quotidien à 06:00 UTC. Le 31 octobre 2026, `CRON_SECRET` a été ajouté depuis la session propriétaire Vercel comme variable de type Secret, pour l'environnement Production uniquement. Les captures de cet écran ont été retirées du dépôt. Le tableau de bord confirme que le cron est activé à 06:00 UTC ; la fenêtre d'exécution constatée sur le plan Hobby est d'une heure.
 
 Le contrôle public antérieur à cet ajout répondait 200 pour la santé et 503 pour le cron sans secret. Le complément a0c1084 a été publié Ready ; les 42 contrôles de production confirment santé 200, refus 401 du cron sans autorisation ou avec un Bearer invalide, et réponses non mises en cache. Les trois profils QA voient le même rappel courant, créé une seule fois. [Preuve de production](../training/essential-fixes/20261031/operations-production.json) Vercel transmet le secret dans l'en-tête Bearer du cron ; un secret absent produit 503 et une authentification incorrecte produit 401. Ne pas rendre le cron anonyme.
 

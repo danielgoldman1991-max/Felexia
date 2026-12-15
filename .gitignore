@@ -53,3 +53,16 @@ next-env.d.ts
 /blob-report/
 
 .vercel
+
+# Supabase CLI temp (project ref, pooler URL). Never commit.
+/supabase/.temp/
+
+# Generated e-invoice PDF proofs. verify-pdf.ts recreates this directory.
+/output/pdf/
+
+# QA screenshots. training/ scripts stay tracked; images may show production secrets.
+/training/**/*.png
+/training/**/*.jpg
+/training/**/*.jpeg
+/training/**/*.webp
+/training/**/*.gif
