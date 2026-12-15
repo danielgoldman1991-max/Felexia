@@ -138,10 +138,11 @@ async function main() {
 
   const hero = readFileSync(resolve("src/components/landing/LandingHero.tsx"), "utf8");
   const home = readFileSync(resolve("src/app/page.tsx"), "utf8");
-  check(hero.includes("<h1") && hero.includes("La facturation simple des PME marocaines"), "Homepage H1 stays short and names invoicing for Moroccan SMEs");
+  check(hero.includes("<h1") && hero.includes("La facturation simple des PME marocaines") && !hero.includes("<h1", hero.indexOf("<h1") + 3), "Homepage keeps one short H1");
+  check(!hero.includes("horizon-eyebrow") && !hero.includes("horizon-hook") && !hero.includes("MAD HT") && !hero.includes("Satisfait ou remboursé"), "The animated opening does not stack a second headline, a price or the guarantee");
   check(SEO_DEFAULT_TITLE === "Logiciel de facturation et de gestion pour PME au Maroc", "The former H1 remains the document title");
   check(readFileSync(resolve("src/components/landing/LandingMoments.tsx"), "utf8").includes("SIMPL") && hero.includes("ICE"), "ICE and SIMPL stay on the homepage, outside the headline");
-  check(!hero.includes("felexia-horizon-v1") && !home.includes("LandingEffects") && !home.includes("marketing-horizon-site"), "The homepage no longer loads the landscape zoom");
+  check(hero.includes("felexia-horizon-v1.avif") && hero.includes("felexia-horizon-v1.webp") && !hero.includes("felexia-horizon-v1.png") && home.includes("LandingEffects") && home.includes("marketing-horizon-site"), "The opening restores the modern landscape and the scroll zoom");
   check(readFileSync(resolve("src/components/landing/LandingStory.tsx"), "utf8").includes("HOME_FAQS"), "Homepage FAQ is rendered from the structured-data source");
   for (const file of ["src/lib/app-url.ts", "src/app/auth/google/route.ts", "src/app/auth/callback/route.ts"]) {
     const before = execFileSync("git", ["show", "HEAD:" + file]);
