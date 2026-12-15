@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { ensureProfileFromAuthUser } from "@/lib/auth/ensure-profile-from-auth-user";
 import { getCompanyOnboardingPath } from "@/lib/auth/onboarding-continuation";
 import { getAppUrl } from "@/lib/app-url";
+import { passwordPolicyError } from "@/lib/security/password-policy";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
 
 export type RegisterAdminState = {
   error: string | null;
@@ -27,7 +30,8 @@ export async function registerAdminAction(
   if (!firstName) fieldErrors.firstName = "Prénom requis";
   if (!lastName) fieldErrors.lastName = "Nom requis";
   if (!email || !email.includes("@")) fieldErrors.email = "Email valide requis";
-  if (!password || password.length < 8) fieldErrors.password = "Minimum 8 caractères";
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) fieldErrors.password = passwordError;
   if (!confirmPassword) fieldErrors.confirmPassword = "Veuillez confirmer le mot de passe.";
   if (password && confirmPassword && password !== confirmPassword) {
     fieldErrors.confirmPassword = "Les mots de passe ne correspondent pas.";
@@ -36,6 +40,10 @@ export async function registerAdminAction(
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Veuillez corriger les champs en erreur.", fieldErrors };
   }
+
+  const { ip } = await clientAddress();
+  const limit = await consumeRateLimit(`auth-signup:ip:${rateLimitIdentity(ip)}`, 5, 60 * 60);
+  if (!limit.allowed) return { error: rateLimitMessage() };
 
   const supabase = await createClient();
   const onboardingPath = getCompanyOnboardingPath(String(formData.get("next") ?? ""));

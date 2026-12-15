@@ -178,6 +178,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxxxxxxxxxxx
 
 Utilisez une publishable key Supabase moderne. Une cle anon legacy reste acceptee en fallback, mais la publishable key est recommandee.
 
+`FELEXIA_HMAC_SECRET` est la clé serveur qui signe le contexte d'espace, les liens de téléchargement et le cookie de récupération. Tant qu'elle n'est pas définie, `SUPABASE_SERVICE_ROLE_KEY` (ou `GUIDE_DOWNLOAD_SECRET` / `RECOVERY_SIGNING_SECRET`) reste acceptée. Les aperçus Vercel doivent utiliser une clé Stripe de test et un projet Supabase distinct : voir [docs/security/environments.md](docs/security/environments.md).
+
 ## Migration Supabase
 
 Avec le CLI Supabase:

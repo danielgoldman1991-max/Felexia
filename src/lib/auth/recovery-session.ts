@@ -1,14 +1,25 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { hmacSecretCandidates } from "@/lib/security/hmac-secret";
 
 const COOKIE = "felexia_recovery";
 const TTL_SECONDS = 600;
 
+function signingSecrets() {
+  return hmacSecretCandidates([process.env.RECOVERY_SIGNING_SECRET]);
+}
+
 function signature(payload: string) {
-  const key = process.env.RECOVERY_SIGNING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = signingSecrets()[0];
   if (!key) throw new Error("Recovery signing configuration is unavailable");
   return createHmac("sha256", key).update(payload).digest("hex");
+}
+
+function signatures(payload: string) {
+  const keys = signingSecrets();
+  if (keys.length === 0) throw new Error("Recovery signing configuration is unavailable");
+  return keys.map((key) => createHmac("sha256", key).update(payload).digest("hex"));
 }
 
 export async function allowPasswordRecovery(userId: string) {
@@ -26,7 +37,8 @@ export async function canCompletePasswordRecovery(userId: string): Promise<boole
   const issuedAt = Number(timestamp);
   if (extra || id !== userId || !Number.isFinite(issuedAt) || issuedAt > Date.now() || Date.now() - issuedAt > TTL_SECONDS * 1000 || !/^[a-f0-9]{64}$/.test(signed ?? "")) return false;
   try {
-    return timingSafeEqual(Buffer.from(signed, "hex"), Buffer.from(signature(`${id}.${timestamp}`), "hex"));
+    const expected = signatures(`${id}.${timestamp}`);
+    return expected.some((value) => timingSafeEqual(Buffer.from(signed, "hex"), Buffer.from(value, "hex")));
   } catch { return false; }
 }
 

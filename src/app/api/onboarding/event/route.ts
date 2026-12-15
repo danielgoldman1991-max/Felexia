@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 import { isOnboardingEventStep, onboardingStepNeedsCompany } from "@/lib/onboarding-events";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,8 @@ function done() {
  * Silent by design: a missing table (migration not applied yet), a duplicate or any error is ignored.
  */
 export async function POST(request: Request) {
+  const limited = await rateLimitResponse(request, "onboarding-event", 30, 60);
+  if (limited) return limited;
   try {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin) return done();

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimitResponse(req, "stripe-webhook", 120, 60);
+  if (limited) return limited;
   try {
     const signature = req.headers.get("stripe-signature");
     if (!signature) {

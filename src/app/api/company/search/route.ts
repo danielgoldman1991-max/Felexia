@@ -18,6 +18,7 @@ import { z } from "zod";
 import { searchCompany } from "@/lib/company-search";
 import { createClient } from "@/lib/supabase/server";
 import { isRateLimited } from "@/lib/rate-limit";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 import { parseCompanyLookupInput } from "@/lib/ice/ice";
 
 /* ─── Validation ─── */
@@ -39,6 +40,8 @@ function jsonResponse(body: object, status = 200) {
 /* ─── Route ─── */
 
 export async function POST(request: NextRequest) {
+  const limited = await rateLimitResponse(request, "company-search", 30, 60);
+  if (limited) return limited;
   /* 1. Auth */
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

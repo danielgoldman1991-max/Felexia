@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { hmacSecretCandidates } from "@/lib/security/hmac-secret";
 
 /**
  * Identity the proxy already resolved (session claims + active membership), handed
@@ -31,10 +32,8 @@ export type WorkspaceContext = {
   iat: number;
 };
 
-function signingKey(): Buffer | null {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) return null;
-  return createHmac("sha256", secret).update("felexia-workspace-context-v1").digest();
+function signingKeys(): Buffer[] {
+  return hmacSecretCandidates().map((secret) => createHmac("sha256", secret).update("felexia-workspace-context-v1").digest());
 }
 
 function sign(payload: string, key: Buffer): string {
@@ -42,7 +41,7 @@ function sign(payload: string, key: Buffer): string {
 }
 
 export function issueWorkspaceContext(input: Omit<WorkspaceContext, "v" | "iat">, now = Date.now()): { payload: string; sig: string } | null {
-  const key = signingKey();
+  const key = signingKeys()[0];
   if (!key) return null;
   const payload = Buffer.from(JSON.stringify({ ...input, v: 1, iat: now } satisfies WorkspaceContext)).toString("base64url");
   return { payload, sig: sign(payload, key) };
@@ -50,11 +49,14 @@ export function issueWorkspaceContext(input: Omit<WorkspaceContext, "v" | "iat">
 
 export function readWorkspaceContext(payload: string | null | undefined, sig: string | null | undefined, now = Date.now()): WorkspaceContext | null {
   if (!payload || !sig) return null;
-  const key = signingKey();
-  if (!key) return null;
-  const expected = Buffer.from(sign(payload, key));
+  const keys = signingKeys();
+  if (keys.length === 0) return null;
   const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  const matches = keys.some((key) => {
+    const expected = Buffer.from(sign(payload, key));
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  });
+  if (!matches) return null;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as WorkspaceContext;
     if (parsed.v !== 1 || !parsed.uid || !parsed.orgId || typeof parsed.iat !== "number") return null;

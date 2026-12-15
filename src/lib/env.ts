@@ -1,4 +1,5 @@
 import { getAppUrl } from "@/lib/app-url";
+import { warnIfPreviewUsesProductionSupabase } from "@/lib/security/preview-environment";
 
 export function getSupabasePublicKey(): string {
   return process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -24,6 +25,7 @@ export function requireSupabasePublicEnv() {
 }
 
 export function getEnv() {
+  warnIfPreviewUsesProductionSupabase();
   return {
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     supabaseAnonKey: getSupabasePublicKey(),

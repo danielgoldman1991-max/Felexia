@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { isOrganizationOwnedObjectPath, organizationLogoObjectPath } from "@/lib/storage/organization-object-path";
 
 const LOGO_BUCKET = "organization-logos";
 const MAX_LOGO_SIZE = 5 * 1024 * 1024;
@@ -42,7 +43,7 @@ function createUniqueLogoPath(organizationId: string, ext: string) {
     globalThis.crypto?.randomUUID?.() ??
     Math.random().toString(36).slice(2);
 
-  return `organizations/${organizationId}/logo-${timestamp}-${uniqueId}.${ext}`;
+  return organizationLogoObjectPath(organizationId, `logo-${timestamp}-${uniqueId}.${ext}`);
 }
 
 async function assertCanUpdateOrganizationLogo(organizationId: string) {
@@ -169,7 +170,7 @@ export async function uploadOrganizationLogoForOrganization(
   if (
     previousLogoPath &&
     previousLogoPath !== logoPath &&
-    previousLogoPath.startsWith(`organizations/${organizationId}/`)
+    isOrganizationOwnedObjectPath(previousLogoPath, organizationId)
   ) {
     const { error: removeError } = await supabase.storage
       .from(LOGO_BUCKET)

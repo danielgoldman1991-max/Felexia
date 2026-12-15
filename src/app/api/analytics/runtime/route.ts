@@ -1,9 +1,12 @@
 import { analyticsRuntimeDocument } from "@/lib/analytics/public-analytics";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
 export const dynamic = "force-dynamic";
 
 /** Inert, same-origin HTTPS frame; no auth, request data, cookies or external calls. */
-export function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimitResponse(request, "analytics-runtime", 60, 60);
+  if (limited) return limited;
   return new Response(analyticsRuntimeDocument(), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

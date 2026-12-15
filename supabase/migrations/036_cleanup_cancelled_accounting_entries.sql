@@ -1,21 +1,6 @@
-delete from public.accounting_entry_lines
-where entry_id in (
-  select id
-  from public.accounting_entries
-  where status = 'cancelled'
-);
-
-do $$
-begin
-  if to_regclass('public.accounting_document_links') is not null then
-    delete from public.accounting_document_links
-    where accounting_entry_id in (
-      select id
-      from public.accounting_entries
-      where status = 'cancelled'
-    );
-  end if;
-end $$;
-
-delete from public.accounting_entries
-where status = 'cancelled';
+-- superseded, intentionally no-op
+--
+-- This file used to delete cancelled accounting entries and their lines.
+-- That one-off cleanup cannot be confirmed against production and must not
+-- run again. The version is kept so a future migration repair or db push
+-- records 036 without deleting rows.

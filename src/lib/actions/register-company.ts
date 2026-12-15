@@ -7,6 +7,10 @@ import { initializeOrganizationDefaults } from "@/lib/org-defaults";
 import {
   startDefaultTrialAndEnableModules,
 } from "@/lib/subscriptions/plan-access";
+import { passwordPolicyError } from "@/lib/security/password-policy";
+import { clientAddress } from "@/lib/security/client-address";
+import { consumeRateLimit, rateLimitIdentity, rateLimitMessage } from "@/lib/security/rate-limit-store";
+import { organizationLogoObjectPath } from "@/lib/storage/organization-object-path";
 
 export type RegisterCompanyState = {
   error: string | null;
@@ -52,7 +56,8 @@ export async function registerCompanyAction(
   if (!firstName) fieldErrors.firstName = "Prénom requis";
   if (!lastName) fieldErrors.lastName = "Nom requis";
   if (!email || !email.includes("@")) fieldErrors.email = "Email valide requis";
-  if (!password || password.length < 8) fieldErrors.password = "Minimum 8 caractères";
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) fieldErrors.password = passwordError;
   if (!raisonSociale) fieldErrors.raisonSociale = "Raison sociale requise";
 
   if (logoFile && logoFile.size > 0 && logoFile.size > 5 * 1024 * 1024) {
@@ -67,6 +72,10 @@ export async function registerCompanyAction(
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Veuillez corriger les champs en erreur.", fieldErrors };
   }
+
+  const { ip } = await clientAddress();
+  const limit = await consumeRateLimit(`auth-signup:ip:${rateLimitIdentity(ip)}`, 5, 60 * 60);
+  if (!limit.allowed) return { error: rateLimitMessage() };
 
   const slug = generateSlug(raisonSociale);
 
@@ -182,7 +191,7 @@ export async function registerCompanyAction(
 
   if (logoFile && logoFile.size > 0) {
     const ext = logoFile.name.split(".").pop() ?? "png";
-    logoPath = `organization-logos/${orgId}/logo.${ext}`;
+    logoPath = organizationLogoObjectPath(orgId, `logo.${ext}`);
 
     // Ensure bucket exists
     const { data: buckets } = await svc.storage.listBuckets();

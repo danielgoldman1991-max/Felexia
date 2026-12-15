@@ -13,8 +13,8 @@ export function AcceptInviteForm({ token, email }: { token: string; email: strin
   async function acceptAction(_prev: AcceptState, formData: FormData): Promise<AcceptState> {
     const password = String(formData.get("password") ?? "");
 
-    if (password.length < 6) {
-      return { error: "Le mot de passe doit faire au moins 6 caracteres." };
+    if (password.length < 12 || password.length > 128 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      return { error: "Choisissez un mot de passe de 12 à 128 caractères, avec au moins une lettre et un chiffre." };
     }
 
     try {

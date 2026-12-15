@@ -59,3 +59,20 @@ Ne pas lancer `supabase db push` avant les réparations. Ne pas supprimer les 84
 - `migration repair --status reverted` sur les 84 lignes actuelles.
 - Réécrire ou renommer les anciens fichiers pour coller aux horodatages de production : la CLI et les contrôles du dépôt citent les noms actuels.
 - Marquer appliquées les migrations `20261214203000` et `20261214204000` avant de les avoir exécutées.
+
+## 15 décembre 2026
+
+L'historique de production a été aligné sur les fichiers du dépôt, à l'exception des versions encore à enregistrer après ce correctif. Ne pas lancer `supabase db push` pour rattraper le passé.
+
+- `063_ensure_accounting_defaults_per_organization.sql` conserve la version `063`. C'est le fichier appliqué en production.
+- `063_create_product_categories_and_units_tables.sql` partageait cette version. Il a été retiré. Les tables existent déjà (`001`, `003`, `051`, `064`). Les policies, l'index et les contraintes qui manquaient sont dans `20261215015000_reference_catalog_policies.sql`.
+- `036_cleanup_cancelled_accounting_entries.sql` et `088_fix_invitation_anonymous_access.sql` sont des no-op (`-- superseded, intentionally no-op`). Les enregistrer dans `schema_migrations` sans réexécuter l'ancien SQL :
+  - `036`
+  - `088`
+- Les migrations nouvelles, à coller dans l'éditeur SQL puis à marquer appliquées, dans l'ordre :
+  1. `20261215015000` — policies et unicité du catalogue. Verrou court sur `product_categories` et `units` seulement si le contrôle de doublons est vide. Un doublon produit un `NOTICE` et n'ajoute pas la contrainte.
+  2. `20261215020000` — écritures Storage par entreprise. Verrou bref sur `storage.objects` le temps de remplacer les policies. Aucune ligne n'est réécrite.
+  3. `20261215021000` — journal de connexion. Table vide, pas de verrou sur les tables existantes.
+  4. `20261215022000` — compteurs de limitation. Table vide.
+
+Le journal de connexion se conserve 180 jours. Les compteurs de limitation effacent, pour un même seau, les fenêtres de plus de deux jours à la prochaine requête de ce seau.

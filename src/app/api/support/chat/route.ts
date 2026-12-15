@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getClientIp } from "@/lib/rate-limit";
 import { answerSupportQuestion, isSupportAiEnabled, type SupportReply } from "@/lib/support/assistant";
 import { checkSupportOrigin, checkSupportRateLimit, parseSupportRequest, readSupportBody, SupportRequestError } from "@/lib/support/request-policy";
+import { rateLimitResponse } from "@/lib/security/http-rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -11,11 +12,15 @@ type PendingReply = { fingerprint: string; expires: number; value: Promise<Suppo
 const recentRequests = new Map<string, PendingReply>();
 const activeVisitors = new Set<string>();
 
-export function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimitResponse(request, "support-chat", 60, 60);
+  if (limited) return limited;
   return NextResponse.json({ available: true, aiAvailable: isSupportAiEnabled() }, { headers });
 }
 
 export async function POST(request: Request) {
+  const limited = await rateLimitResponse(request, "support-chat", 8, 60);
+  if (limited) return limited;
   try {
     checkSupportOrigin(request);
     const visitor = createHash("sha256").update(getClientIp(request)).digest("hex");

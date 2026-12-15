@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireSupabasePublicEnv } from "@/lib/env";
+import { recordLoginEvent } from "@/lib/auth/login-journal";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest) {
         },
       },
     });
+    const { data: { user } } = await supabase.auth.getUser();
+    await recordLoginEvent({ event: "sign_out", userId: user?.id });
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
       console.error("[auth] local sign-out failed", { code: error.code });
