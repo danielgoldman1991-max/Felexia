@@ -6,7 +6,7 @@
   align-items: center;
   gap: 64px;
 }
-.landing .calm-hero h1 {
+.landing .calm-hero h2 {
   max-width: 12em;
   margin: 0;
   color: #14213d;
@@ -92,13 +92,13 @@
 @media (max-width: 980px) {
   .landing .calm-hero { padding: 48px 0 32px; }
   .landing .calm-hero-grid, .landing .calm-moments article { grid-template-columns: 1fr; gap: 32px; }
-  .landing .calm-hero h1 { font-size: 32px; }
+  .landing .calm-hero h2 { font-size: 32px; }
   .landing .calm-moments, .landing .calm-close { padding: 64px 0; }
   .landing .calm-moments h2, .landing .calm-close h2 { font-size: 30px; }
   .landing .calm-moment-list { gap: 48px; margin-top: 32px; }
 }
 @media (max-width: 599px) {
-  .landing .calm-hero h1 { font-size: 32px; }
+  .landing .calm-hero h2 { font-size: 32px; }
   .landing .calm-hero-lead, .landing .calm-moments article p, .landing .calm-close p { font-size: 17px; }
   .landing .calm-hero-actions .marketing-button, .landing .calm-close .marketing-button { width: 100%; }
   .landing .calm-hero { padding-bottom: 80px; }

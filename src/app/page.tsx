@@ -4,7 +4,8 @@ import { createPublicMetadata, getFaqPageStructuredData, getSoftwareApplicationS
 import { LandingContact } from "@/components/landing/LandingContact";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingHeader } from "@/components/landing/LandingHeader";
-import { LandingHero } from "@/components/landing/LandingHero";
+import { LandingEffects } from "@/components/landing/LandingEffects";
+import { LandingHero, LandingInvoiceBand } from "@/components/landing/LandingHero";
 import { LandingMoments } from "@/components/landing/LandingMoments";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { LandingLocalContext, LandingStory } from "@/components/landing/LandingStory";
@@ -17,13 +18,14 @@ export const metadata = createPublicMetadata({ title: SEO_DEFAULT_TITLE, descrip
 
 export default function LandingPage() {
   return (
-    <div id="top" className="landing marketing-site felexia-home">
+    <div id="top" className="landing marketing-site marketing-horizon-site felexia-home">
       <JsonLd id="felexia-software-schema" data={getSoftwareApplicationStructuredData()} />
       <JsonLd id="felexia-home-faq" data={getFaqPageStructuredData(HOME_FAQS, "/")} />
       <a className="marketing-skip-link" href="#main-content">Aller au contenu</a>
-      <LandingHeader registerLabel="Essayer gratuitement" />
+      <LandingHeader overlay registerLabel="Essayer gratuitement" />
       <main id="main-content" tabIndex={-1}>
         <LandingHero />
+        <LandingInvoiceBand />
         <LandingMoments />
         <LandingLocalContext />
         <LandingPricing trialLabel="Essayer gratuitement" />
@@ -32,6 +34,7 @@ export default function LandingPage() {
         <LandingContact />
       </main>
       <LandingFooter />
+      <LandingEffects />
     </div>
   );
 }
