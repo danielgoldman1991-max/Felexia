@@ -68,5 +68,10 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.12",
     "typescript": "^5"
+  },
+  "overrides": {
+    "sharp": {
+      "semver": "7.8.6"
+    }
   }
 }
