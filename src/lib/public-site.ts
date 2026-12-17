@@ -70,6 +70,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/inventaire-physique-31-decembre",
   "/blog/factures-fin-exercice-pme-maroc",
   "/blog/loi-finances-2027-apres-le-vote",
+  "/blog/option-tva-mensuelle-avant-31-janvier",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
