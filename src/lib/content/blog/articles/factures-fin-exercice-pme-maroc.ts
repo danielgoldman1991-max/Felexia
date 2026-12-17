@@ -1,0 +1,166 @@
+import { publicOfferCopy } from "@/lib/content/blog/offers";
+import { bullets, h2, h3, p, type BlogArticle } from "@/lib/content/blog/types";
+
+const offer = publicOfferCopy();
+const consulted = "16/12/2026";
+
+const article: BlogArticle = {
+  slug: "factures-fin-exercice-pme-maroc",
+  path: "/blog/factures-fin-exercice-pme-maroc",
+  title: "Factures de fin d’année : quel exercice ? | Felexia",
+  description: "Quelle facture appartient à l’exercice qui se termine ? Date de l’opération, série continue, avoirs et créances ouvertes. Exemple fictif en dirhams.",
+  h1: "Factures de fin d’année : ce qui appartient à l’exercice qui se termine",
+  category: "facturation",
+  publishedAt: "2026-12-15",
+  updatedAt: "2026-12-15",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
+  featured: true,
+  cover: {
+    webp: "/images/blog/blog-factures-fin-exercice-pme-maroc.webp",
+    avif: "/images/blog/blog-factures-fin-exercice-pme-maroc.avif",
+    alt: "Une facture et un calendrier de décembre, avec un jour marqué en or, en bleu et encre",
+    width: 1600,
+    height: 900,
+  },
+  essentials: [
+    "L’article 145-III-3° de l’édition 2026 du CGI demande la date de l’opération sur la facture ou le mémoire. Ce n’est pas une date choisie pour « faire entrer » le chiffre dans l’année.",
+    "La série continue ne s’interrompt pas d’elle-même le 31 décembre. Le texte ne dit pas si une nouvelle série par année est admise : le choix se tient ensuite sans trou ni numéro réutilisé.",
+    "Un devis, une facture d’acompte et un avoir ne sont pas la même pièce. Chacun a sa date et, pour l’avoir, son propre numéro.",
+    "Les créances encore ouvertes au 31 décembre se lisent facture par facture. Le délai légal de paiement et l’amende ne se recalculent pas dans cette page.",
+  ],
+  introduction: [
+    "Les derniers jours de décembre mélangent souvent trois questions : quelle pièce dater de cette année, quel numéro donner à la suivante, et quelles factures restent impayées au soir du 31. Les réponses ne tiennent pas dans un tableur à part. Elles tiennent dans les pièces déjà émises.",
+    "Les mentions sont détaillées dans ",
+    { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
+    ". La série continue est dans ",
+    { href: "/blog/numerotation-facture-maroc", label: "Numérotation : série continue et trous" },
+    ". Ici, seulement le passage d’un exercice à l’autre.",
+  ],
+  blocks: [
+    h2("date", "La date inscrite est la date de l’opération"),
+    p("L’article 145-III, édition 2026, oblige à délivrer aux acheteurs ou clients des factures ou mémoires pré-numérotés, tirés d’une série continue, ou édités par un système informatique selon une série continue. Parmi les mentions, le 3° est « la date de l’opération ». Le paragraphe ne dit pas « la date qui arrange la clôture »."),
+    p("Une prestation achevée le 28 décembre et une brochure qui ne sera imprimée qu’en janvier ne sont pas la même opération. La première peut porter une facture datée du 28 décembre. La seconde reste un devis, ou une commande, tant que le travail n’est pas fait. Antidater une facture de janvier au 31 décembre pour grossir le chiffre de l’année contredit la mention demandée. Le code lu ne fixe pas, dans ce 3°, le montant d’une amende pour cette seule substitution. Il fixe la mention."),
+    p("La comptabilisation dans tel ou tel exercice, lorsque la facture et la livraison ne tombent pas le même jour, se décide avec l’expert-comptable. Ce guide ne choisit pas une méthode d’arrêté des comptes."),
+    h2("serie", "Le 31 décembre ne casse pas la série tout seul"),
+    p("Le chapeau de l’article 145-III demande une série continue. Il ne dit pas que la série doit contenir l’année, ni qu’elle doit repartir à 1 le 1er janvier. Il ne l’interdit pas non plus. Le format se choisit, puis se tient. Ouvrir une série nouvelle au changement d’année est une décision à valider avec l’expert-comptable, pas une phrase du III."),
+    p("Deux erreurs, elles, cassent la suite quel que soit le format : sauter un numéro sans explication, ou réutiliser un numéro pour une autre opération. Une facture de décembre annulée ne libère pas son numéro pour janvier. La correction passe par une autre pièce, avec son propre numéro. Le détail est dans le guide de numérotation."),
+    h3("avoirs", "Avoir, acompte et devis restent des pièces distinctes"),
+    p("Un avoir constate une correction. Il a sa date, celle de l’opération de correction, et il ne réécrit pas la facture d’origine. Le guide ",
+      { href: "/blog/avoir-facture-maroc", label: "Avoir sur facture" },
+      " décrit la pièce. Une facture d’acompte n’est pas le solde : le reste se facture quand l’opération avance, comme expliqué dans ",
+      { href: "/blog/facture-acompte-maroc", label: "Facture d’acompte" },
+      ". Un devis accepté en décembre pour un travail de janvier n’est pas une facture de décembre."),
+    h2("ouvertes", "Ce qui reste ouvert le soir du 31 décembre"),
+    p("Les factures émises et non soldées ne disparaissent pas avec l’année. Une liste par client, avec la date de chaque pièce, le montant restant et l’ancienneté, se prépare avant de relancer. La méthode de la liste est dans ",
+      { href: "/blog/balance-agee-creances-clients-maroc", label: "Balance âgée des créances clients" },
+      "."),
+    p("Le délai légal entre entreprises et l’amende au Trésor se lisent dans ",
+      { href: "/blog/delais-paiement-maroc-loi-69-21", label: "Délais de paiement, loi 69-21" },
+      ". L’article 78-3, tel que le guide des délais le résume, prend le taux directeur de Bank Al-Maghrib à la clôture du premier mois de retard, plus 0,85 % par mois ou fraction, sur le montant impayé dans le délai, taxe comprise. Le Conseil de Bank Al-Maghrib, le 22 septembre 2026, a maintenu le taux directeur à 2,25 %. Ce taux n’est celui d’une facture donnée que si le 22 septembre est bien la clôture du premier mois de retard de cette facture. Pour une autre facture, on reprend le taux en vigueur à la clôture de son propre premier mois de retard. Aucun montant d’amende n’est calculé ici."),
+    p("Des articles de presse du 29 septembre 2026 annoncent le sixième rapport de l’Observatoire des délais de paiement. Le fichier n’a pas été ouvert sur finances.gov.ma lors de la consultation du 16 décembre 2026. Aucun délai moyen en jours n’est donc repris."),
+    p("Pour les contribuables au résultat net simplifié, l’article 145-VI-2° demande, à la fin de chaque exercice, la liste des tiers débiteurs et créditeurs, avec la nature, la référence et le montant détaillé des créances et des dettes, ainsi que les inventaires de stocks. Cette liste n’est pas demandée par la même phrase à tous les régimes. Le comptage des quantités, lui, est dans ",
+      { href: "/blog/inventaire-physique-31-decembre", label: "l’inventaire physique de fin d’exercice" },
+      "."),
+    h2("exemple", "Un exemple chiffré"),
+    {
+      type: "example",
+      kicker: "Exemple fictif",
+      title: "L’Imprimerie du Port sépare décembre et janvier",
+      note: "Société, clients et montants fictifs. TVA au taux normal de 20 %, article 99-A de l’édition 2026, qui ne couvre pas toutes les opérations.",
+      rows: [
+        { label: "Entreprise", value: "Imprimerie du Port SARL, Agadir", annotation: "ICE de démonstration 000000000000000." },
+        { label: "Travail livré le 28/12/2026", value: "Facture du 28/12/2026", annotation: "8 400 MAD HT. TVA 20 % : 1 680 MAD. TTC : 10 080 MAD. La date est celle de l’opération." },
+        { label: "Devis du 18/12 pour janvier", value: "Pas de facture en décembre", annotation: "La brochure sera imprimée en janvier. Le devis n’entre pas dans le chiffre facturé de décembre." },
+        { label: "Dernier numéro de 2026", value: "FAC-2612-0188", annotation: "La série continue. Janvier peut enchaîner FAC-2701-0189 si l’on garde la même série. Le code ne l’impose pas." },
+        { label: "Retour client en janvier", value: "Avoir daté de janvier", annotation: "Propre numéro. La facture de décembre reste en place. On ne réutilise pas le 0188." },
+        { label: "Facture de novembre encore ouverte", value: "4 200 MAD TTC", annotation: "Elle figure sur la liste des créances au 31/12. Le taux d’amende, s’il y a retard, se lit à la clôture du premier mois de retard, pas automatiquement à 2,25 %." },
+      ],
+    },
+    p("Le total facturé de décembre, dans cet exemple, est la facture de 10 080 MAD TTC, pas le devis, pas l’avoir de janvier, pas la créance de novembre qui était déjà facturée."),
+    {
+      type: "checklist",
+      title: "Checklist des factures avant la clôture",
+      items: [
+        "Chaque facture de décembre porte la date de l’opération, pas une date choisie pour la clôture.",
+        "Les travaux de janvier restent en devis ou en commande tant qu’ils ne sont pas faits.",
+        "La série n’a ni trou inexpliqué ni numéro réutilisé entre décembre et janvier.",
+        "Les avoirs ont leur date et leur numéro, sans réécriture de la facture d’origine.",
+        "La liste des factures non soldées est établie au 31 décembre, pièce par pièce.",
+        "Le taux directeur utilisé pour une amende est celui de la clôture du premier mois de retard de la facture.",
+        "Les doubles sont rangés pour la durée de l’article 211.",
+      ],
+    },
+    h2("erreurs", "Erreurs fréquentes"),
+    bullets([
+      ["Antidater une facture de janvier au 31 décembre pour augmenter le chiffre de l’année."],
+      ["Facturer en décembre un devis dont le travail commencera en janvier."],
+      ["Remettre le compteur à 1 sans décision, et laisser un trou dans l’ancienne série."],
+      ["Réutiliser le numéro d’une facture annulée pour la première pièce de janvier."],
+      ["Oublier les factures ouvertes de novembre dans la liste du 31 décembre."],
+      ["Appliquer 2,25 % à toutes les amendes parce que c’est le dernier taux publié, sans regarder le mois de retard."],
+    ]),
+    {
+      type: "callout",
+      tone: "accountant",
+      title: "À vérifier avec votre expert-comptable",
+      paragraphs: [[
+        "L’arrêté des produits, le rattachement d’une facture à un exercice et le régime de TVA, débits ou encaissements, se jugent sur votre dossier. Le seuil de la loi 69-21, les régimes hors article 145 et la série par année se confirment de la même façon. Ce guide ne dépose aucune déclaration.",
+      ]],
+    },
+    {
+      type: "callout",
+      tone: "product",
+      title: "Avec Felexia",
+      paragraphs: [[
+        `ESSENTIEL enregistre les factures, les avoirs et les règlements, avec le solde restant dû. Le PDF part par votre messagerie. L’essai de ${offer.trial}, sans carte bancaire, est à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an ensuite. Felexia ne transmet pas la facture à la DGI. Voyez `,
+        { href: "/logiciel-facturation-maroc", label: "le logiciel de facturation" },
+        " et ",
+        { href: "/blog/tva-encaissement-ou-debits-maroc", label: "TVA sur les encaissements ou sur les débits" },
+        ".",
+      ]],
+    },
+  ],
+  questions: [
+    {
+      question: "Peut-on dater au 31 décembre une facture d’un travail de janvier ?",
+      answer: "L’article 145-III-3° demande la date de l’opération. Un travail qui n’est pas encore fait n’est pas une opération de décembre. Le devis peut rester un devis.",
+    },
+    {
+      question: "Faut-il remettre la numérotation à 1 le 1er janvier ?",
+      answer: "L’édition 2026 ne l’impose pas et ne l’interdit pas. Elle demande une série continue. Le format se choisit avec l’expert-comptable, puis se tient, sans trou ni numéro réutilisé.",
+    },
+    {
+      question: "Un avoir de janvier efface-t-il la facture de décembre ?",
+      answer: "Non. L’avoir a sa propre date et son propre numéro. La facture d’origine reste dans la série. Le guide dédié à l’avoir décrit la pièce.",
+    },
+    {
+      question: "Le taux de 2,25 % s’applique-t-il à toutes les factures en retard au 31 décembre ?",
+      answer: "Non. Le Conseil de Bank Al-Maghrib a maintenu le taux directeur à 2,25 % le 22 septembre 2026. L’amende de l’article 78-3 prend le taux à la clôture du premier mois de retard de chaque facture, plus 0,85 % par mois ou fraction ensuite.",
+    },
+    {
+      question: "Felexia envoie-t-il les factures de clôture à l’administration ?",
+      answer: "Non. ESSENTIEL prépare la facture, l’avoir et le règlement. L’envoi au client part de votre messagerie. Aucune connexion de facture électronique vers la DGI n’est ouverte par ces pages.",
+    },
+  ],
+  cta: {
+    label: `Essayer Felexia ${offer.trial}, sans carte bancaire`,
+    href: "/login?mode=register",
+    note: offer.offerPitch,
+  },
+  related: [
+    { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
+    { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
+    { href: "/blog/numerotation-facture-maroc", label: "Numérotation et série continue" },
+    { href: "/blog/avoir-facture-maroc", label: "Émettre un avoir" },
+    { href: "/blog/balance-agee-creances-clients-maroc", label: "Balance âgée des créances" },
+  ],
+  sources: [
+    { label: "Ministère de l’Économie et des Finances — Code général des impôts, édition 2026, fichier « CGI-2026-FR.pdf ». Articles 99-A (taux normal 20 %), 145-III (série continue et date de l’opération), 145-VI-2° (liste des tiers débiteurs et créditeurs au résultat net simplifié) et 211 (conservation dix ans).", href: "https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf", consulted },
+    { label: "Bank Al-Maghrib — communiqué du Conseil du 22 septembre 2026 : le taux directeur est maintenu à 2,25 %.", href: "https://www.bkam.ma/content/download/851045/9186656/CdP_ConseilBAM_T3_2026_fr.pdf", consulted },
+    { label: "Felexia — guide Délais de paiement, loi 69-21, pour l’article 78-3 et l’assiette de l’amende. Aucun délai moyen de l’Observatoire n’est repris ici.", href: "/blog/delais-paiement-maroc-loi-69-21", consulted },
+    { label: "Felexia — page Tarifs : ESSENTIEL à 99 MAD HT par mois ou 990 MAD HT par an, essai de 15 jours sans carte bancaire.", href: "/pricing", consulted },
+  ],
+  disclaimer: "Contenu informatif, non contractuel. Les règles évoluent : vérifiez auprès de l’administration ou de votre expert-comptable. Mis à jour le 15/12/2026.",
+};
+
+export default article;

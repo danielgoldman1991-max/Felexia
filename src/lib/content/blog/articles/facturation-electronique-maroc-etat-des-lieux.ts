@@ -174,6 +174,7 @@ const article: BlogArticle = {
     { href: "/facturation-electronique-maroc", label: "Facture électronique au Maroc" },
     { href: "/logiciel-facturation-maroc", label: "Logiciel de facturation au Maroc" },
     { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
+    { href: "/blog/loi-finances-2027-apres-le-vote", label: "Loi de finances 2027 après le vote du 7 décembre" },
     { href: "/blog/plf-2027-pme-maroc", label: "Projet de loi de finances 2027 et les PME" },
     { href: "/blog/choisir-entre-essentiel-et-pro", label: "Choisir entre ESSENTIEL et PRO" },
     { href: "/blog/facture-electronique-pdf-xml", label: "PDF, XML et facture électronique" },

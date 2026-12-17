@@ -8,11 +8,11 @@ const article: BlogArticle = {
   slug: "plf-2027-pme-maroc",
   path: "/blog/plf-2027-pme-maroc",
   title: "PLF 2027 : ce qui pourrait changer pour les PME | Felexia",
-  description: "Projet de loi de finances 2027 pour les PME : restitution de TVA, dépôt bancaire et avance à l’importation. Ce projet n’est pas encore voté.",
+  description: "Projet de loi de finances 2027 : restitution de TVA, dépôt bancaire et avance à l’importation. Texte du 23 octobre 2026 ; le vote est ailleurs.",
   h1: "Projet de loi de finances 2027 : ce qui pourrait changer pour les PME",
   category: "tva-fiscalite",
   publishedAt: "2026-11-10",
-  updatedAt: "2026-11-10",
+  updatedAt: "2026-12-16",
   author: "My Abdelaziz Hadigui, fondateur de Felexia",
   cover: {
     webp: "/images/blog/blog-plf-2027-pme-maroc.webp",
@@ -22,18 +22,18 @@ const article: BlogArticle = {
     height: 900,
   },
   essentials: [
-    "Le texte est le projet n° 60-26, publié par le ministère le 23 octobre 2026. Ce n’est pas une loi : le Parlement peut l’amender jusqu’au vote.",
+    "Cette page décrit le projet n° 60-26 du 23 octobre 2026. Le vote du 7 décembre est traité dans un autre guide.",
     "Quatre mesures visent une partie des PME : restitution de TVA retenue à la source, dépôt bancaire, avance de 5 % pour certains importateurs, TVA sur la marge pour des marchands de biens.",
     "Le projet date la restitution et le dépôt du 1er janvier 2027, l’avance et la marge du 1er juillet 2027. Ces dates ne valent que si le vote les conserve.",
     "L’article 145, celui des factures, n’est pas dans la liste de l’article 7-I. Vos mentions actuelles ne changent pas.",
   ],
   introduction: [
-    "Le projet de loi de finances 2027 peut toucher la TVA, le paiement de certaines charges et l’impôt de certains importateurs. Il ne s’applique pas. Le ministère de l’Économie et des Finances date le corps du projet et la note de présentation du 23 octobre 2026. Le 29 octobre, la commission des finances de la Chambre des représentants en débattait encore. ",
-    "Quatre mesures du projet n° 60-26 concernent une partie des PME. Les dates ci-dessous sont celles du projet, pas celles d’une loi votée.",
+    "Le projet de loi de finances 2027 peut toucher la TVA, le paiement de certaines charges et l’impôt de certains importateurs. Le ministère date le corps du projet et la note du 23 octobre 2026. Le vote du 7 décembre est traité ailleurs. ",
+    "Quatre mesures du projet n° 60-26 concernent une partie des PME. Les dates ci-dessous sont celles du projet du 23 octobre.",
   ],
   blocks: [
     h2("ou-en-est-le-projet", "Où en est le projet ?"),
-    p("Le document s’intitule « Projet de loi de finances n° 60-26 pour l’année budgétaire 2027 ». La Chambre des représentants et le ministère en publient le texte. Tant qu’il n’est pas voté puis promulgué, les articles ci-dessous restent des propositions : ils peuvent être amendés, retirés ou datés autrement."),
+    p("Le document s’intitule « Projet de loi de finances n° 60-26 pour l’année budgétaire 2027 ». La Chambre des représentants et le ministère en publient le texte. Le projet a été voté le 7 décembre 2026. Les articles ci-dessous restent ceux du 23 octobre : le texte promulgué n’est pas relu ici."),
     p("L’article 7-I liste les articles du CGI qu’il modifierait au 1er janvier 2027. L’article 145 n’y figure pas. La facture électronique suit ",
       { href: "/blog/facturation-electronique-maroc-etat-des-lieux", label: "l’état des lieux déjà publié" },
       "."),
@@ -88,7 +88,7 @@ const article: BlogArticle = {
   questions: [
     {
       question: "Le projet de loi de finances 2027 est-il déjà applicable ?",
-      answer: "Non. Le texte consulté le 10 novembre 2026 est le projet n° 60-26, publié par la Chambre des représentants et par le ministère de l’Économie et des Finances. Les documents du ministère sont datés du 23 octobre 2026. Le 29 octobre 2026, la commission des finances de la Chambre en débattait encore. Le projet peut être amendé jusqu’au vote.",
+      answer: "Cette page décrit le projet du 23 octobre 2026, pas le texte promulgué. La Chambre des représentants a adopté le projet en deuxième lecture le 7 décembre 2026. Au 16 décembre, le PDF du Bulletin officiel n’avait pas été ouvert : les taux et les dates du projet ne sont pas une consigne. Le point sur le vote est dans le guide du 16 décembre.",
     },
     {
       question: "Toutes les PME pourraient-elles demander la restitution de TVA ?",
@@ -121,6 +121,7 @@ const article: BlogArticle = {
     { href: "/facturation-electronique-maroc", label: "Facture électronique au Maroc" },
     { href: "/blog/mentions-obligatoires-facture-maroc", label: "Mentions obligatoires d’une facture" },
     { href: "/blog/modele-facture-maroc-ice", label: "Modèle de facture avec ICE" },
+    { href: "/blog/loi-finances-2027-apres-le-vote", label: "Après le vote du 7 décembre 2026" },
     { href: "/blog/facturation-electronique-maroc-etat-des-lieux", label: "Où en est la facture électronique" },
     { href: "/blog/retenue-source-auto-entrepreneur-plf-2027", label: "Retenue à la source des auto-entrepreneurs" },
   ],
@@ -133,7 +134,7 @@ const article: BlogArticle = {
     { label: "Portail national maroc.ma, 29 octobre 2026 — compte rendu des débats de la commission des finances de la Chambre des représentants sur le projet. Contexte sur l’examen parlementaire, pas une règle fiscale.", href: "https://maroc.ma/fr/actualites/plf-2027-equilibres-budgetaires-et-equite-sociale-dominent-les-debats-de-la-commission-des-finances-la", consulted },
     { label: "Felexia — page Tarifs, pour le prix ESSENTIEL et la durée d’essai", href: "/pricing", consulted },
   ],
-  disclaimer: "Contenu informatif, non contractuel. Le projet peut être amendé jusqu’au vote. Vérifiez le texte promulgué auprès de l’administration fiscale ou de votre expert-comptable. Mis à jour le 10 novembre 2026.",
+  disclaimer: "Contenu informatif, non contractuel. Cette page décrit le projet du 23 octobre 2026. Le vote du 7 décembre et ce qui n’a pas été lu au Bulletin officiel sont dans le guide du 16 décembre. Mis à jour le 16 décembre 2026.",
 };
 
 export default article;

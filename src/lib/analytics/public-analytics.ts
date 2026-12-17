@@ -75,6 +75,9 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/rapprochement-bancaire-pme-maroc": "Rapprochement bancaire d’une PME — Felexia",
   "/blog/commande-fournisseur-circuit-achats-pme-maroc": "Commande fournisseur et circuit d’achat — Felexia",
   "/blog/rupture-surstock-indicateurs-stock-pme": "Rupture et surstock, indicateurs de stock — Felexia",
+  "/blog/inventaire-physique-31-decembre": "Inventaire au 31 décembre — Felexia",
+  "/blog/factures-fin-exercice-pme-maroc": "Factures de fin d’exercice — Felexia",
+  "/blog/loi-finances-2027-apres-le-vote": "Loi de finances 2027 après le vote — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
