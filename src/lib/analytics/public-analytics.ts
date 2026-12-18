@@ -79,6 +79,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/factures-fin-exercice-pme-maroc": "Factures de fin d’exercice — Felexia",
   "/blog/loi-finances-2027-apres-le-vote": "Loi de finances 2027 après le vote — Felexia",
   "/blog/option-tva-mensuelle-avant-31-janvier": "Option TVA mensuelle avant le 31 janvier — Felexia",
+  "/blog/retenue-source-tva-maroc": "Retenue à la source de la TVA — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([

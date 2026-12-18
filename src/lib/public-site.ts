@@ -71,6 +71,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/factures-fin-exercice-pme-maroc",
   "/blog/loi-finances-2027-apres-le-vote",
   "/blog/option-tva-mensuelle-avant-31-janvier",
+  "/blog/retenue-source-tva-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
