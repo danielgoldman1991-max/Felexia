@@ -73,6 +73,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/option-tva-mensuelle-avant-31-janvier",
   "/blog/retenue-source-tva-maroc",
   "/blog/calendrier-fiscal-2027-pme-maroc",
+  "/blog/bareme-ir-2027-paie-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
