@@ -82,6 +82,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/retenue-source-tva-maroc": "Retenue à la source de la TVA — Felexia",
   "/blog/calendrier-fiscal-2027-pme-maroc": "Calendrier fiscal 2027 au Maroc — Felexia",
   "/blog/bareme-ir-2027-paie-pme-maroc": "Barème IR 2027 et paie PME — Felexia",
+  "/blog/acomptes-provisionnels-is-maroc": "Acomptes provisionnels d'IS au Maroc — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
