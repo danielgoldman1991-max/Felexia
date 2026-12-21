@@ -74,6 +74,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/retenue-source-tva-maroc",
   "/blog/calendrier-fiscal-2027-pme-maroc",
   "/blog/bareme-ir-2027-paie-pme-maroc",
+  "/blog/acomptes-provisionnels-is-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
