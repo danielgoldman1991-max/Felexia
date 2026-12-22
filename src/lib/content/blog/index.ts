@@ -1,3 +1,4 @@
+import avanceImport from "@/lib/content/blog/articles/avance-3-pourcent-importation-lf-2027-maroc";
 import acomptesIs from "@/lib/content/blog/articles/acomptes-provisionnels-is-maroc";
 import baremeIr2027 from "@/lib/content/blog/articles/bareme-ir-2027-paie-pme-maroc";
 import calendrierFiscal2027 from "@/lib/content/blog/articles/calendrier-fiscal-2027-pme-maroc";
@@ -43,7 +44,7 @@ import retenueSource from "@/lib/content/blog/articles/retenue-source-auto-entre
 import { PR3_BLOG_ARTICLES } from "@/lib/content/blog/articles/pr3";
 import { BLOG_PILLARS, type BlogArticle, type BlogPillarSlug } from "@/lib/content/blog/types";
 
-export const BLOG_ARTICLES: readonly BlogArticle[] = [acomptesIs, baremeIr2027, calendrierFiscal2027, retenueSourceTva, optionTvaMensuelle, loiFinancesVote, facturesFinExercice, inventaire31Decembre, ruptureSurstock, commandeFournisseur, rapprochementBancaire, journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
+export const BLOG_ARTICLES: readonly BlogArticle[] = [avanceImport, acomptesIs, baremeIr2027, calendrierFiscal2027, retenueSourceTva, optionTvaMensuelle, loiFinancesVote, facturesFinExercice, inventaire31Decembre, ruptureSurstock, commandeFournisseur, rapprochementBancaire, journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((article) => article.slug === slug);
