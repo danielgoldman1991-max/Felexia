@@ -84,6 +84,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/bareme-ir-2027-paie-pme-maroc": "Barème IR 2027 et paie PME — Felexia",
   "/blog/acomptes-provisionnels-is-maroc": "Acomptes provisionnels d'IS au Maroc — Felexia",
   "/blog/avance-3-pourcent-importation-lf-2027-maroc": "Avance de 3 % à l’importation — Felexia",
+  "/blog/regularisation-retenue-source-lf-2027-maroc": "Régularisation de la retenue à la source — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
