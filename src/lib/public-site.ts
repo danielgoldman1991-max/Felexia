@@ -76,6 +76,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/bareme-ir-2027-paie-pme-maroc",
   "/blog/acomptes-provisionnels-is-maroc",
   "/blog/avance-3-pourcent-importation-lf-2027-maroc",
+  "/blog/regularisation-retenue-source-lf-2027-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
