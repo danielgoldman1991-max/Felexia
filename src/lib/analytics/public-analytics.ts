@@ -85,6 +85,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/acomptes-provisionnels-is-maroc": "Acomptes provisionnels d'IS au Maroc — Felexia",
   "/blog/avance-3-pourcent-importation-lf-2027-maroc": "Avance de 3 % à l’importation — Felexia",
   "/blog/regularisation-retenue-source-lf-2027-maroc": "Régularisation de la retenue à la source — Felexia",
+  "/blog/declaration-traitements-salaires-2026-maroc": "Déclaration des traitements et salaires 2026 — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
