@@ -78,6 +78,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/avance-3-pourcent-importation-lf-2027-maroc",
   "/blog/regularisation-retenue-source-lf-2027-maroc",
   "/blog/declaration-traitements-salaires-2026-maroc",
+  "/blog/declaration-remunerations-tiers-2026-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
