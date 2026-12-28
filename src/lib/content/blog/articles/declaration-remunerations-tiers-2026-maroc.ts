@@ -1,0 +1,175 @@
+import { publicOfferCopy } from "@/lib/content/blog/offers";
+import { bullets, h2, p, type BlogArticle } from "@/lib/content/blog/types";
+
+const offer = publicOfferCopy();
+const consulted = "28/12/2026";
+
+const article: BlogArticle = {
+  slug: "declaration-remunerations-tiers-2026-maroc",
+  path: "/blog/declaration-remunerations-tiers-2026-maroc",
+  title: "Déclaration des honoraires versés à des tiers | Felexia",
+  description: "Honoraires, commissions et rémunérations de tiers en 2026 : échéance de l’article 151, mentions par bénéficiaire et préparation des données dans l’ERP.",
+  h1: "Déclaration des honoraires, commissions et rémunérations de tiers : préparer l’état de l’article 151",
+  category: "tva-fiscalite",
+  publishedAt: "2026-12-28",
+  updatedAt: "2026-12-28",
+  author: "My Abdelaziz Hadigui, fondateur de Felexia",
+  featured: true,
+  cover: {
+    webp: "/images/blog/blog-declaration-remunerations-tiers-2026-maroc.webp",
+    avif: "/images/blog/blog-declaration-remunerations-tiers-2026-maroc.avif",
+    alt: "État des honoraires versés à des tiers, fiches fournisseurs et échéance de mars, en bleu nuit et vert menthe Felexia",
+    width: 1600,
+    height: 900,
+  },
+  essentials: [
+    "L’article 151 demande une déclaration des sommes comptabilisées l’exercice précédent, en même temps que les déclarations des articles 20, 82, 85 et 150.",
+    "Pour une société à l’exercice civil, l’article 20 place le résultat dans les trois mois : le 31 mars 2027 est un mercredi. Pour un revenu professionnel au résultat net réel ou simplifié, l’article 82 dit avant le 1er mai.",
+    "Chaque bénéficiaire porte nom ou raison sociale, profession, adresse, identification fiscale et numéro CNSS, puis les montants par catégorie et, le cas échéant, l’impôt retenu.",
+    "Le retard de cette déclaration relève de l’article 194 : 5 %, 15 % ou 20 %, minimum 500 dirhams. Felexia prépare les fiches et les factures. Il ne dépose pas l’état.",
+  ],
+  introduction: [
+    "Janvier ferme les achats de décembre. L’état des tiers se prépare avant le résultat, pas le jour du portail.",
+    "Les dates de l’année sont dans ",
+    { href: "/blog/calendrier-fiscal-2027-pme-maroc", label: "le calendrier fiscal 2027" },
+    ". Les salaires ont leur propre dépôt, décrit dans ",
+    { href: "/blog/declaration-traitements-salaires-2026-maroc", label: "le guide des traitements et salaires 2026" },
+    ". Ici : ce que l’article 151 demande, ce que les fiches et les factures doivent déjà contenir, et ce que Felexia prépare sans déposer.",
+  ],
+  blocks: [
+    h2("texte", "Le texte lu le 28 décembre 2026"),
+    p("Le Code général des impôts, édition 2026, a été téléchargé le 28 décembre 2026. L’article 151 s’intitule déclaration des rémunérations allouées à des tiers et des produits de location. La loi n° 60-26, Bulletin officiel n° 7568 bis, a été rouverte. La liste de la page 9514 ne nomme pas les articles 151, 157 et 194. La page 9553 cite encore cette déclaration dans l’article 228. L’article 73 est modifié. Son nouveau texte arabe n’a pas été relu ligne à ligne. Les taux cités plus bas sont ceux de l’édition 2026, pour les sommes de 2026."),
+    p("Le 28 décembre, l’accueil du Secrétariat général du gouvernement affiche le Bulletin du 14 décembre 2026. La note de la loi n° 60-26 est affichée sur la page Documentation fiscale. Son PDF n’a pas été ouvert."),
+    h2("qui", "Qui dépose, et avec quelle déclaration"),
+    p("L’article 151-I vise toute entreprise qui exerce au Maroc, y compris une société non résidente à l’imposition forfaitaire, lorsqu’elle alloue à des contribuables inscrits à la taxe professionnelle, à l’impôt sur les sociétés ou à l’impôt sur le revenu des honoraires, commissions, courtages et rémunérations de même nature, ou des rabais, remises et ristournes accordés après facturation. La déclaration porte sur les sommes comptabilisées l’exercice précédent. Elle se produit avec les déclarations des articles 20, 82, 85 et 150, dans leurs délais, sur l’imprimé de l’administration, contre récépissé."),
+    p("L’article 20-I demande aux sociétés le résultat dans les trois mois après la clôture. Pour un exercice clos le 31 décembre 2026, ce délai arrive au 31 mars 2027, un mercredi. L’article 20-II place, pour les sociétés non résidentes forfaitaires, la déclaration de chiffre d’affaires avant le 1er avril. L’article 82 demande le revenu professionnel au résultat net réel ou simplifié avant le 1er mai. Le 1er mai 2027 est un samedi. Le dernier jour civil est le 30 avril, un vendredi. Le texte ne reporte pas. L’article 85 vise le départ et le décès. L’article 150 vise cessation, cession, fusion, scission ou transformation, dans les quarante-cinq jours."),
+    p("Le 22 avril 2026, la page des communiqués affichait, pour ces revenus professionnels, le dépôt avant le 1er mai 2026. Le PDF n’a pas été ouvert. Aucun communiqué de même objet pour 2027 n’était affiché le 28 décembre. L’écran du téléservice prime s’il indique un autre jour."),
+    h2("contenu", "Ce que la déclaration demande pour chaque bénéficiaire"),
+    p("L’article 151-I demande, pour chaque bénéficiaire : nom ou raison sociale ; profession et adresse ; identification à la taxe professionnelle, à l’impôt sur les sociétés ou à l’impôt sur le revenu ; numéro CNSS ; montants comptabilisés, par catégorie, pour les honoraires, les commissions et rémunérations similaires, et les rabais après facturation ; montants soumis à retenue et impôt retenu."),
+    p("Les paragraphes II et III, sur les médecins et les cliniques, sont abrogés. Le paragraphe IV demande un état des prestations versées aux personnes à la contribution professionnelle unique ou à l’auto-entrepreneur. Le paragraphe V demande un état des produits de location si l’entreprise opère la retenue de l’article 157-I. Ces produits de location sont visés à compter du 1er juillet 2026."),
+    {
+      type: "table",
+      caption: "Mentions de l’article 151-I utiles à une PME",
+      columns: ["Mention", "Où la relire", "À ne pas confondre avec"],
+      rows: [
+        ["Nom ou raison sociale, profession, adresse", "Fiche du tiers", "Le seul nom commercial"],
+        ["Identification fiscale", "Fiche : identifiant fiscal ou patente", "L’ICE, que l’article 151 ne nomme pas"],
+        ["Numéro CNSS", "Fiche du tiers", "Le numéro CNSS d’un salarié"],
+        ["Honoraires, commissions, rabais après facture", "Factures et avoirs comptabilisés", "Le seul règlement bancaire"],
+        ["Montant soumis à retenue et impôt retenu", "Bordereaux de l’article 174-V", "Une retenue de TVA"],
+      ],
+    },
+    h2("retenue", "La déclaration annuelle n’est pas le versement mensuel"),
+    p("L’article 15 bis définit les rémunérations soumises à retenue : honoraires, commissions, courtages et rémunérations de même nature, alloués à des personnes morales ou à des personnes physiques au résultat net réel ou simplifié. L’article 157-I désigne qui retient. Pour les personnes morales, ce sont notamment l’État, les collectivités, les établissements publics, le crédit, l’assurance, et les entreprises dont le chiffre d’affaires hors taxe atteint 200 000 000 de dirhams au dernier exercice clos. Les personnes morales et les personnes au résultat net réel ou simplifié retiennent aussi sur les paiements aux personnes physiques. L’article 157-II vise le surplus de l’article 45 bis-II, au-delà de 80 000 dirhams de prestations par an et par client."),
+    p("L’édition 2026 fixe, à l’article 19-IV-A, 5 % hors taxe dans les cas que cet article nomme pour les personnes morales. L’article 73-II-B-8° fixe 10 % hors taxe pour les rémunérations de l’article 15 bis allouées à des personnes à l’impôt sur le revenu au résultat net réel ou simplifié. L’article 73-II-A fixe 5 % pour les produits de location versés à ces personnes physiques. Une PME sous le seuil de 200 millions ne reprend pas le taux d’une autre entreprise. Le classement se fait avec l’expert-comptable."),
+    p("L’article 174-V place le versement avant l’expiration du mois suivant la retenue, par bordereau-avis. L’article 171-I-A dit la même échéance pour l’impôt sur les sociétés retenu sur ces sommes. La page des échéances, ouverte le 28 décembre 2026, cite ces deux articles pour le mois de novembre. La déclaration de l’article 151 arrive après l’exercice. Les bordereaux et la colonne d’impôt retenu se contrôlent ensemble."),
+    h2("donnees", "Les données à sortir des achats avant mars"),
+    p("Chaque prestataire comptabilisé en 2026 doit déjà avoir une fiche : raison sociale, activité, adresse, identifiant fiscal et numéro CNSS. Une case vide se corrige en janvier. L’ICE reste utile à la facture. L’article 151 ne le met pas dans les six indications."),
+    p("Les sommes à déclarer sont celles comptabilisées pendant l’exercice, pas seulement celles payées. Une facture d’honoraires de décembre 2026, encore due en janvier, entre dans l’exercice si elle est comptabilisée en 2026. Un rabais après facture a sa propre catégorie. Les avoirs aident à le retrouver. Les loyers depuis le 1er juillet 2026 peuvent demander l’état du paragraphe V. Les prestations d’un auto-entrepreneur ou d’un contribuable à la contribution professionnelle unique demandent l’état du paragraphe IV. Ces modèles n’ont pas été ouverts le 28 décembre 2026."),
+    {
+      type: "example",
+      kicker: "Exemple fictif",
+      title: "L’atelier Nour prépare l’état des tiers de 2026",
+      note: "Société fictive. Les montants ne sont pas une comptabilité réelle.",
+      rows: [
+        { label: "Société", value: "Atelier Nour SARL", annotation: "ICE fictif 000000000000000. Exercice civil." },
+        { label: "Honoraires", value: "Expert-comptable, 12 000 HT", annotation: "Somme comptabilisée en 2026, fiche à compléter." },
+        { label: "Commission", value: "Agent commercial, 4 800 HT", annotation: "Catégorie distincte des honoraires." },
+        { label: "Délai écrit", value: "31 mars 2027", annotation: "Trois mois après le 31 décembre, article 20." },
+      ],
+    },
+    h2("simpl", "Télédéclaration et sanctions"),
+    p("L’article 155 oblige toutes les entreprises, depuis le 1er janvier 2017, à souscrire par procédé électronique les déclarations du Code. L’article 187 bis sanctionne le défaut de télédéclaration par 1 %, au moins 1 000 dirhams. L’aide SIMPL IR, ouverte le 28 décembre 2026, place « Déclaration des rémunérations versées à des tiers » parmi les télédéclarations. Les pages lues ne décrivent pas le menu d’une société à l’impôt sur les sociétés."),
+    p("L’article 194-I vise cette déclaration : 5 % si le retard ne dépasse pas trente jours, et pour une rectificative hors délai qui entraîne des droits complémentaires ; 15 % après trente jours ; 20 % en cas de défaut, de déclaration incomplète ou insuffisante. Le calcul porte sur l’impôt retenu, ou sur l’impôt qui aurait dû l’être hors retenue de l’article 157. Le minimum est de 500 dirhams. L’article 208-I sanctionne le paiement tardif : 10 %, plus 5 % le premier mois et 0,50 % ensuite. Cette pénalité tombe à 5 % sous trente jours, et monte à 20 % pour les retenues des articles 156 à 160 ter. L’article 228 de l’édition 2026 nomme déjà le défaut de cette déclaration. La loi publiée conserve cette mention."),
+    h2("felexia", "Préparer les données, puis déposer soi-même"),
+    p("Felexia ne dépose pas la déclaration de l’article 151, ni le bordereau de retenue. La fiche tiers peut contenir le nom, l’adresse, la ville, l’ICE, l’identifiant fiscal, la patente et le numéro CNSS. L’export CSV des contacts reprend le nom, l’ICE, l’adresse et la ville. Il ne reprend ni l’identifiant fiscal, ni la patente, ni le numéro CNSS. Ces cases se relisent sur la fiche."),
+    p("L’export CSV des factures fournisseurs donne le fournisseur, la date, le hors taxe, la remise, la TVA et le TTC. L’export des avoirs donne le hors taxe et la facture d’origine. Ces listes retrouvent les montants. Elles ne classent pas seules un honoraire, une commission ou un rabais après facture. L’archive de l’entreprise sert à transmettre le lot. Voir ",
+      { href: "/blog/export-comptable-fiduciaire-maroc", label: "le guide d’export pour la fiduciaire" },
+      " et ",
+      { href: "/blog/avoir-facture-maroc", label: "le guide des avoirs" },
+      "."),
+    {
+      type: "checklist",
+      title: "Avant le dépôt de l’état des tiers de 2026",
+      items: [
+        "Chaque bénéficiaire a raison sociale, activité, adresse, identifiant fiscal et numéro CNSS.",
+        "Les honoraires, commissions et rabais après facture sont séparés, sur les sommes comptabilisées.",
+        "Les états des paragraphes IV et V sont préparés si le dossier les demande.",
+        "L’impôt retenu de l’année est rapproché des bordereaux des articles 171 et 174-V.",
+        "Le dépôt suit le délai de l’article 20, 82, 85 ou 150. Le fichier de Felexia n’est pas ce dépôt.",
+      ],
+    },
+    h2("erreurs", "Erreurs fréquentes"),
+    bullets([
+      ["Attendre le 1er avril pour une société à l’exercice civil."],
+      ["Reprendre le 1er mai pour une société, alors que cette date est celle de l’article 82."],
+      ["Déclarer seulement les sommes payées, et non les sommes comptabilisées."],
+      ["Mettre l’ICE à la place de l’identification fiscale."],
+      ["Croire que le versement mensuel dispense de la déclaration annuelle."],
+      ["Traiter l’export CSV comme le fichier déposé."],
+    ]),
+    {
+      type: "callout",
+      tone: "accountant",
+      title: "À vérifier avec votre expert-comptable",
+      paragraphs: [[
+        "Le classement d’une somme, l’obligation de retenue, les états annexes et le canal de dépôt se jugent sur le dossier. Felexia ne dépose ni la déclaration, ni la retenue.",
+      ]],
+    },
+    {
+      type: "callout",
+      tone: "product",
+      title: "Avec Felexia",
+      paragraphs: [[
+        `Fiches, factures fournisseurs et avoirs sont dans ESSENTIEL, à ${offer.monthly} MAD HT par mois ou ${offer.yearly} MAD HT par an, essai de ${offer.trial}, sans carte bancaire. PRO est sur devis. Aucun écran ne dépose l’état de l’article 151.`,
+      ]],
+    },
+  ],
+  questions: [
+    {
+      question: "Une société doit-elle déposer l’état des tiers avant le 1er mai 2027 ?",
+      answer: "L’article 151 renvoie au délai de la déclaration jointe. Pour une société, l’article 20 demande le résultat dans les trois mois après la clôture. Pour un exercice clos le 31 décembre 2026, ce délai arrive au 31 mars 2027. Le 1er mai concerne l’article 82, pour les revenus professionnels au résultat net réel ou simplifié.",
+    },
+    {
+      question: "Quelles mentions faut-il pour chaque bénéficiaire ?",
+      answer: "Nom ou raison sociale, profession et adresse, identification à la taxe professionnelle, à l’impôt sur les sociétés ou à l’impôt sur le revenu, numéro CNSS, montants par catégorie, et, le cas échéant, les sommes soumises à retenue et l’impôt retenu.",
+    },
+    {
+      question: "Faut-il déclarer une facture d’honoraires encore impayée ?",
+      answer: "L’article 151 parle des sommes comptabilisées au cours de l’exercice précédent. Le paiement et la retenue ont leurs propres cases. Le classement d’une facture se confirme avec l’expert-comptable.",
+    },
+    {
+      question: "Le retard suit-il l’article 184 ?",
+      answer: "L’article 194 vise la déclaration de l’article 151 : 5 %, 15 % ou 20 %, avec un minimum de 500 dirhams. Le versement tardif de la retenue relève de l’article 208.",
+    },
+    {
+      question: "Felexia dépose-t-il la déclaration des rémunérations de tiers ?",
+      answer: "Non. Il conserve les fiches, les factures fournisseurs et les avoirs, et permet des exports CSV. L’identifiant fiscal et le numéro CNSS se relisent sur la fiche, pas dans le CSV des contacts. Le dépôt reste le vôtre.",
+    },
+  ],
+  cta: {
+    label: "Voir l’offre ESSENTIEL",
+    href: "/essentiel",
+    note: offer.offerPitch,
+  },
+  related: [
+    { href: "/blog/calendrier-fiscal-2027-pme-maroc", label: "Calendrier fiscal et social 2027" },
+    { href: "/blog/declaration-traitements-salaires-2026-maroc", label: "Déclaration des traitements et salaires 2026" },
+    { href: "/blog/avoir-facture-maroc", label: "Avoir et correction de facture" },
+    { href: "/blog/export-comptable-fiduciaire-maroc", label: "Export pour la fiduciaire" },
+    { href: "/blog/regularisation-retenue-source-lf-2027-maroc", label: "Régularisation de la retenue à la source" },
+  ],
+  sources: [
+    { label: "Ministère de l’Économie et des Finances — Code général des impôts, édition 2026, fichier « CGI-2026-FR.pdf », téléchargé le 28 décembre 2026. Articles 15 bis, 15 ter, 19-IV-A, 20, 45 bis, 73-II, 82, 85, 150, 151, 155, 157, 171-I, 174-V, 187 bis, 194, 208 et 228.", href: "https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf", consulted },
+    { label: "Loi de finances n° 60-26, dahir n° 1-26-95 du 10 décembre 2026, Bulletin officiel n° 7568 bis du 11 décembre 2026, édition arabe, fichier du ministère, rouvert le 28 décembre 2026. Liste des articles modifiés, page 9514, sans les articles 151, 157 et 194. Article 228, page 9553, qui cite la déclaration de l’article 151.", href: "https://www.finances.gov.ma/Publication/db/2027/BO_7568-bis_Ar.pdf", consulted },
+    { label: "Direction générale des impôts — page des communiqués, consultée le 28 décembre 2026. Communiqué du 22 avril 2026 : dépôt de la déclaration des rémunérations allouées à des tiers, pour les revenus professionnels au résultat net réel ou simplifié, avant le 1er mai 2026. Le PDF n’a pas été ouvert. Aucun communiqué équivalent pour 2027 n’était affiché.", href: "https://www.tax.gov.ma/wps/portal/DGI/Presse/Communiques-de-presse", consulted },
+    { label: "Direction générale des impôts — page des échéances fiscales, consultée le 28 décembre 2026. Versement de la retenue sur les rémunérations allouées à des tiers, articles 171-I et 174-V, pour le mois de novembre.", href: "https://www.tax.gov.ma/wps/portal/DGI/Vos-impots-procedures/Vos-echeances-fiscales", consulted },
+    { label: "Direction générale des impôts — aide en ligne SIMPL IR, consultée le 28 décembre 2026. Déclaration des rémunérations versées à des tiers parmi les télédéclarations.", href: "https://irpart.tax.gov.ma/simplir_part/jsp/common/encours.jsp", consulted },
+    { label: "Direction générale des impôts — page Documentation fiscale, consultée le 28 décembre 2026. Code général des impôts 2026 et note de la loi n° 60-26 affichés. Le PDF de la note n’a pas été ouvert.", href: "https://www.tax.gov.ma/wps/portal/DGI/Documentation-fiscale/Arretes", consulted },
+    { label: "Secrétariat général du gouvernement — page d’accueil consultée le 28 décembre 2026. Dernier Bulletin officiel affiché : 14 décembre 2026.", href: "https://www.sgg.gov.ma/Accueil.aspx", consulted },
+    { label: "Felexia — pages ESSENTIEL et Tarifs.", href: "/pricing", consulted },
+  ],
+  disclaimer: "Contenu informatif, non contractuel. Le Code général des impôts et le Bulletin officiel priment. Mis à jour le 28/12/2026.",
+};
+
+export default article;
