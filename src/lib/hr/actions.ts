@@ -8,7 +8,9 @@ import { parseHrSalary, validateCin, validateCnss, validateRib } from "@/lib/hr/
 import { proTransactionError } from "@/lib/pro-transaction-errors";
 import { ensureHrReferenceData } from "@/lib/hr/reference-data";
 import { isBaseOnlyPayrollAcknowledgement } from "@/lib/hr/payroll-engine";
-import { calculateMoroccanPayslip2026, overtimePayFromHours } from "@/lib/hr/ma-payroll-2026";
+import { overtimePayFromHours } from "@/lib/hr/ma-payroll-2026";
+import { calculateMoroccanPayslip, payrollScopeForYear } from "@/lib/hr/ma-payroll";
+import { payslipAmountsLocked } from "@/lib/hr/payslip-lifecycle";
 import { hrDatabaseErrorMessage, isNextControlFlow, leaveBalance, leaveRangesOverlap, LEAVE_OVERLAP_MESSAGE } from "@/lib/hr/leave-balance";
 
 export async function createHrEmployeeAction(formData: FormData) {
@@ -221,6 +223,10 @@ export async function prepareFullPayslipFormAction(periodId: string, previous: {
     const { data: employee } = await supabase.from("hr_employees").select("id, base_salary, hire_date, first_name, last_name, dependents_count").eq("id", employeeId).eq("organization_id", workspace.organization.id).maybeSingle();
     const { data: period } = await supabase.from("hr_payroll_periods").select("id, year, month, status").eq("id", periodId).eq("organization_id", workspace.organization.id).maybeSingle();
     if (!employee || !period || !["draft", "calculated"].includes(period.status)) return { error: "Période ou salarié introuvable." };
+    const { data: existingSlip } = await supabase.from("hr_payslips").select("id, status").eq("organization_id", workspace.organization.id).eq("payroll_period_id", periodId).eq("employee_id", employeeId).maybeSingle();
+    if (existingSlip && payslipAmountsLocked(String(existingSlip.status))) {
+      return { error: "Ce bulletin est validé ou payé. Il n'est pas recalculé." };
+    }
     const weeklyHours = numberValue(formData, "weekly_hours") || 44;
     const overtimeFromHours = overtimePayFromHours(Number(employee?.base_salary ?? 0), {
       at25: numberValue(formData, "overtime_hours_25"),
@@ -239,7 +245,7 @@ export async function prepareFullPayslipFormAction(periodId: string, previous: {
       dependents: formDependents > 0 ? formDependents : Math.max(0, Math.round(Number(employee?.dependents_count ?? 0))),
     };
     const periodDate = `${period.year}-${String(period.month).padStart(2, "0")}-01`;
-    const slip = calculateMoroccanPayslip2026({
+    const slip = calculateMoroccanPayslip({
       baseSalary: Number(employee.base_salary ?? 0),
       hireDate: employee.hire_date,
       periodDate,
@@ -294,7 +300,7 @@ export async function prepareFullPayslipFormAction(periodId: string, previous: {
         { code: "AMO_ER", label: "AMO employeur", amount: slip.amoEmployer },
         { code: "FORMATION", label: "Taxe de formation professionnelle", amount: slip.trainingTax },
       ],
-      calculation_details: { scope: "elements_2026", officialConformityClaim: false, dependents: variables.dependents, slip: { ...slip, dependents: variables.dependents } },
+      calculation_details: { scope: payrollScopeForYear(Number(period.year)).replace("reference_", "elements_"), officialConformityClaim: false, dependents: variables.dependents, slip: { ...slip, dependents: variables.dependents } },
       status: "calculated",
     };
     const saved = await supabase.from("hr_payslips").upsert(payload, { onConflict: "payroll_period_id,employee_id" });

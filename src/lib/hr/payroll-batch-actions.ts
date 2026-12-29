@@ -6,8 +6,9 @@ import { isNextControlFlow } from "@/lib/hr/leave-balance";
 import { logAudit } from "@/lib/audit";
 import { requireWritableHrWorkspace } from "@/lib/hr/access";
 import { isMissingSchema } from "@/lib/optional-schema";
-import { calculateMoroccanPayslip2026 } from "@/lib/hr/ma-payroll-2026";
-import { payrollReference2026Settings } from "@/lib/hr/payroll-reference";
+import { calculateMoroccanPayslip, payrollScopeForYear } from "@/lib/hr/ma-payroll";
+import { CUSTOM_PAYROLL_SETTINGS_MESSAGE, payrollReferenceSettingsForYear, payrollSettingsAreCustom } from "@/lib/hr/payroll-reference";
+import { payslipAmountsLocked } from "@/lib/hr/payslip-lifecycle";
 import { postPayrollAccrualEntry, postPayrollPaymentEntry } from "@/lib/hr/payroll-posting";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,10 +16,17 @@ function monthEnd(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
-export async function applyPayrollReference2026Action(): Promise<{ success: boolean; error?: string }> {
+export async function applyPayrollReference2026Action(formData?: FormData): Promise<{ success: boolean; error?: string }> {
   const workspace = await requireWritableHrWorkspace("paie");
   const supabase = await createClient();
-  const saved = await supabase.from("hr_settings").upsert(payrollReference2026Settings(workspace.organization.id), { onConflict: "organization_id" });
+  const year = Number(formData?.get("year") ?? 2026);
+  const confirmOverwrite = formData?.get("confirm_overwrite") === "yes";
+  const existing = await supabase.from("hr_settings").select("cnss_employee_rate, cnss_employer_rate, amo_employee_rate, amo_employer_rate, cnss_monthly_ceiling, ir_brackets, payroll_rules").eq("organization_id", workspace.organization.id).maybeSingle();
+  if (existing.error && !isMissingSchema(existing.error)) return { success: false, error: existing.error.message };
+  if (payrollSettingsAreCustom(existing.data, year) && !confirmOverwrite) {
+    return { success: false, error: CUSTOM_PAYROLL_SETTINGS_MESSAGE };
+  }
+  const saved = await supabase.from("hr_settings").upsert(payrollReferenceSettingsForYear(workspace.organization.id, year), { onConflict: "organization_id" });
   if (saved.error) return { success: false, error: saved.error.message };
   revalidatePath("/rh/paie");
   revalidatePath("/rh/parametres");
@@ -30,11 +38,9 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
   try {
     const workspace = await requireWritableHrWorkspace("paie");
     if (formData.get("ack_base_only") !== "yes") {
-      return { success: false, error: "Confirmez l'utilisation du référentiel 2026 avant de calculer les bulletins." };
+      return { success: false, error: "Confirmez l'utilisation du référentiel de la période avant de calculer les bulletins." };
     }
     const supabase = await createClient();
-    const settings = await supabase.from("hr_settings").upsert(payrollReference2026Settings(workspace.organization.id), { onConflict: "organization_id" });
-    if (settings.error && !isMissingSchema(settings.error)) return { success: false, error: settings.error.message };
     const { data: period, error: periodError } = await supabase
       .from("hr_payroll_periods")
       .select("id, year, month, status")
@@ -42,6 +48,9 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
       .eq("id", periodId)
       .maybeSingle();
     if (periodError || !period) return { success: false, error: "Période de paie introuvable." };
+    const storedSettings = await supabase.from("hr_settings").select("cnss_employee_rate, cnss_employer_rate, amo_employee_rate, amo_employer_rate, cnss_monthly_ceiling, ir_brackets, payroll_rules").eq("organization_id", workspace.organization.id).maybeSingle();
+    if (storedSettings.error && !isMissingSchema(storedSettings.error)) return { success: false, error: storedSettings.error.message };
+    const customSettings = payrollSettingsAreCustom(storedSettings.data, Number(period.year));
     if (["validated", "paid", "archived"].includes(period.status)) {
       return { success: false, error: "Cette période est validée ou payée. Les bulletins déjà validés ne sont pas recalculés." };
     }
@@ -68,8 +77,8 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
         continue;
       }
       const existing = slipByEmployee.get(employee.id);
-      if (existing && ["validated", "paid"].includes(String(existing.status))) {
-        skipped.push({ name, reason: "Bulletin déjà validé : non recalculé." });
+      if (existing && payslipAmountsLocked(String(existing.status))) {
+        skipped.push({ name, reason: "Bulletin déjà validé ou payé : non recalculé." });
         continue;
       }
       if (!["active", "trial_period", "on_leave"].includes(String(employee.employment_status))) {
@@ -99,7 +108,7 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
     }
     const slipsToSave = eligible.map(({ employee, salary, existingNumber }) => {
       const scheduled = deductionsForEmployee(advanceRows.data ?? [], loanRows.data ?? [], employee.id, period.year, period.month);
-      const slip = calculateMoroccanPayslip2026({
+      const slip = calculateMoroccanPayslip({
         baseSalary: salary,
         hireDate: employee.hire_date,
         periodDate,
@@ -139,7 +148,7 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
           { code: "AMO_ER", label: "AMO employeur", amount: slip.amoEmployer },
           { code: "FORMATION", label: "Taxe de formation professionnelle", amount: slip.trainingTax },
         ],
-        calculation_details: { scope: "reference_2026", dependents: slip.dependents, advanceIds: scheduled.advanceIds, slip, officialConformityClaim: false },
+        calculation_details: { scope: payrollScopeForYear(Number(period.year)), dependents: slip.dependents, advanceIds: scheduled.advanceIds, slip, officialConformityClaim: false, customSettingsPreserved: customSettings },
         status: "calculated",
       };
     });
@@ -166,6 +175,7 @@ export async function prepareReferencePayrollAction(periodId: string, _previous:
     revalidatePath("/rh/paie");
     revalidatePath("/rh/paie/bulletins");
     const params = new URLSearchParams({ prepare: "1", count: String(count) });
+    if (customSettings) params.set("parametres", "conserves");
     if (skipped.length > 0) params.set("skipped", skipped.slice(0, 20).map((item) => `${item.name} : ${item.reason}`).join(" | "));
     redirect(`/rh/paie/periodes/${periodId}?${params.toString()}`);
   } catch (error) {
