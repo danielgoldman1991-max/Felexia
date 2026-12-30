@@ -43,6 +43,8 @@ function referenceSettings(organizationId: string, year: number) {
     amo_enabled: true,
     ir_enabled: true,
     cnss_employee_rate: MA_PAYROLL_2026.cnssEmployeeRate,
+    // Taux combiné stocké (8,98 % + 6,40 %). Le calcul légal n'applique pas ce total au plafond :
+    // 8,98 % sur la base plafonnée, 6,40 % sur le brut entier.
     cnss_employer_rate: Math.round((MA_PAYROLL_2026.cnssEmployerSocialRate + MA_PAYROLL_2026.cnssEmployerFamilyRate) * 100) / 100,
     amo_employee_rate: MA_PAYROLL_2026.amoEmployeeRate,
     amo_employer_rate: MA_PAYROLL_2026.amoEmployerRate,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { calculateMoroccanPayslip2026 } from "../src/lib/hr/ma-payroll-2026";
+import { calculateMoroccanPayslip2026, cnssFamilyAllowanceBase, cnssSocialContributionBase } from "../src/lib/hr/ma-payroll-2026";
+import { calculatePayslip } from "../src/lib/hr/payroll-engine";
 import {
   annualIrFromTaxable,
   calculateMoroccanPayslip,
@@ -86,4 +87,82 @@ assert.match(etat, /50000.00;1200.00;2/);
 
 assert.equal(acquiredLeaveDays(12), 18);
 assert.deepEqual(leaveBalance(12, 6), { acquired: 18, taken: 6, remaining: 12 });
-console.log("Paie : bulletin 2026 inchangé, règles 2027, seuils IR, plafonds et bulletin verrouillé vérifiés.");
+
+const familyCases = [
+  { baseSalary: 5000, family: 320, employee: 224, social: 449 },
+  { baseSalary: 6000, family: 384, employee: 268.8, social: 538.8 },
+  { baseSalary: 11000, family: 704, employee: 268.8, social: 538.8 },
+] as const;
+const expectedNet = {
+  "2026-12-01": { 5000: 4663, 6000: 5579.37, 11000: 9662.82 },
+  "2027-01-01": { 5000: 4663, 6000: 5595.6, 11000: 10136.08 },
+} as const;
+
+for (const periodDate of ["2026-12-01", "2027-01-01"] as const) {
+  for (const item of familyCases) {
+    const slip = calculateMoroccanPayslip({
+      baseSalary: item.baseSalary,
+      hireDate: "2026-06-01",
+      periodDate,
+      dependents: 0,
+    });
+    assert.equal(slip.gross, item.baseSalary);
+    assert.equal(cnssSocialContributionBase(slip.gross), Math.min(item.baseSalary, 6000));
+    assert.equal(cnssFamilyAllowanceBase(slip.gross), item.baseSalary);
+    assert.equal(slip.cnssEmployee, item.employee);
+    assert.equal(slip.cnssEmployerSocial, item.social);
+    assert.equal(slip.cnssEmployerFamily, item.family);
+    assert.equal(slip.net, expectedNet[periodDate][item.baseSalary]);
+    assert.equal(slip.netToPay, slip.net);
+    if (periodDate === "2026-12-01") {
+      const historical = calculateMoroccanPayslip2026({
+        baseSalary: item.baseSalary,
+        hireDate: "2026-06-01",
+        periodDate,
+        dependents: 0,
+      });
+      assert.equal(historical.cnssEmployerFamily, item.family);
+      assert.equal(historical.net, slip.net);
+      assert.equal(historical.ir, slip.ir);
+    }
+  }
+}
+
+assert.equal(calculateMoroccanPayslip({ baseSalary: 11000, hireDate: "2026-06-01", periodDate: "2026-12-01" }).cnssEmployerFamily, 704);
+assert.notEqual(calculateMoroccanPayslip({ baseSalary: 11000, hireDate: "2026-06-01", periodDate: "2026-12-01" }).cnssEmployerFamily, 384);
+
+const legalEngine = calculatePayslip(
+  { id: "legal", base_salary: 11000 },
+  {
+    cnss_enabled: true,
+    amo_enabled: true,
+    ir_enabled: false,
+    cnss_employee_rate: 4.48,
+    cnss_employer_rate: 15.38,
+    amo_employee_rate: 2.26,
+    amo_employer_rate: 4.11,
+    cnss_monthly_ceiling: 6000,
+    ir_brackets: [],
+  },
+);
+assert.equal(legalEngine.cnssEmployee, 268.8);
+assert.equal(legalEngine.cnssEmployer, 1242.8);
+assert.equal(legalEngine.netSalary, 11000 - 268.8 - 248.6);
+
+const customEngine = calculatePayslip(
+  { id: "custom", base_salary: 11000 },
+  {
+    cnss_enabled: true,
+    amo_enabled: false,
+    ir_enabled: false,
+    cnss_employee_rate: 4,
+    cnss_employer_rate: 10,
+    amo_employee_rate: 0,
+    amo_employer_rate: 0,
+    cnss_monthly_ceiling: 6000,
+    ir_brackets: [],
+  },
+);
+assert.equal(customEngine.cnssEmployer, 600);
+
+console.log("Paie : bulletin 2026 inchangé, règles 2027, seuils IR, plafonds, allocations familiales non plafonnées et bulletin verrouillé vérifiés.");
