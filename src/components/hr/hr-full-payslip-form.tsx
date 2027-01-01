@@ -23,7 +23,7 @@ export function HrFullPayslipForm({ periodId, employees }: { periodId: string; e
       <label className="text-sm">Avance (MAD, 0 = avances du mois et prêts)<input name="advance_deduction" type="number" min="0" step="0.01" defaultValue="0" className="mt-1 block w-full rounded-lg border border-input bg-background px-3 py-2" /></label>
       <label className="text-sm">Personnes à charge (0 = fiche salarié)<input name="dependents" type="number" min="0" max="6" step="1" defaultValue="0" className="mt-1 block w-full rounded-lg border border-input bg-background px-3 py-2" /></label>
       {state.error ? <p className="text-sm text-red-600 md:col-span-3">{state.error}</p> : null}
-      {state.success ? <p className="text-sm text-emerald-700 md:col-span-3">Bulletin 2026 enregistré. L’ancienneté, la CNSS, l’AMO et l’IR sont calculés. Le statut reste « calculé » : la validation finale est encore bloquée par la garde préparatoire.</p> : null}
+      {state.success ? <p className="text-sm text-emerald-700 md:col-span-3">Bulletin enregistré. L’ancienneté, la CNSS, l’AMO et l’IR sont calculés selon la période. Le statut reste « calculé » : la validation finale est encore bloquée par la garde préparatoire.</p> : null}
       <div className="erp-form-actions">
         <Button type="submit" disabled={pending}>{pending ? "Calcul…" : "Enregistrer le bulletin complet"}</Button>
       </div>

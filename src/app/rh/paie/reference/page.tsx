@@ -3,25 +3,33 @@ import { PageHeader } from "@/components/erp/page-header";
 import { MoneyDisplay } from "@/components/erp/money-display";
 import { Table, Td, Th } from "@/components/ui/table";
 import { listHrEmployees } from "@/lib/hr/hr";
-import { calculateMoroccanPayslip2026, MA_PAYROLL_2026 } from "@/lib/hr/ma-payroll-2026";
+import { calculateMoroccanPayslip, payrollRulesForYear, payrollYearFromPeriodDate } from "@/lib/hr/ma-payroll";
+import { MA_PAYROLL_2026 } from "@/lib/hr/ma-payroll-2026";
 
 export const dynamic = "force-dynamic";
 
-export default async function PayrollReferencePage() {
-  const employees = await listHrEmployees();
+export default async function PayrollReferencePage({ searchParams }: { searchParams?: Promise<{ periode?: string }> }) {
+  const query = searchParams ? await searchParams : {};
   const today = new Date().toISOString().slice(0, 10);
+  const periodDate = query.periode && /^\d{4}-\d{2}-\d{2}$/.test(query.periode) ? query.periode : today;
+  const year = payrollYearFromPeriodDate(periodDate);
+  const rules = payrollRulesForYear(year);
+  const employees = await listHrEmployees();
   const rows = employees.map((employee) => ({
     name: employee.full_name,
-    slip: calculateMoroccanPayslip2026({
+    slip: calculateMoroccanPayslip({
       baseSalary: Number(employee.base_salary ?? 0),
       hireDate: employee.hire_date,
-      periodDate: today,
+      periodDate,
     }),
   }));
+  const expenseLabel = rules.professionalExpenseMode === "2026"
+    ? "frais professionnels 35 % / 25 %"
+    : `frais professionnels ${Math.round(rules.professionalExpenseRate * 100)} %, plafond ${rules.professionalExpenseAnnualCap.toLocaleString("fr-MA")} MAD`;
   return (
     <ModulePage>
-      <PageHeader title="Bulletin de référence 2026" description="CNSS 4,48 % plafonnée à 6 000 MAD, AMO 2,26 %, frais professionnels 35 % / 25 %, barème IR art. 73 et prime d'ancienneté. Simulation non déclarée à la CNSS." />
-      <p className="text-sm text-[var(--muted)]">Plafond CNSS {MA_PAYROLL_2026.cnssMonthlyCeiling.toLocaleString("fr-MA")} MAD. Charges de famille : {MA_PAYROLL_2026.familyReductionMonthly} MAD par personne et par mois, six au plus. Le bulletin enregistré par la paie préparatoire reste limité au salaire de base.</p>
+      <PageHeader title={`Bulletin de référence ${rules.year}`} description={`CNSS 4,48 % plafonnée à 6 000 MAD, AMO 2,26 %, ${expenseLabel}, barème IR de ${rules.year} et prime d'ancienneté. Simulation non déclarée à la CNSS.`} />
+      <p className="text-sm text-[var(--muted)]">Période simulée : {periodDate}. Plafond CNSS {MA_PAYROLL_2026.cnssMonthlyCeiling.toLocaleString("fr-MA")} MAD. Charges de famille : {rules.familyReductionAnnual.toLocaleString("fr-MA")} MAD par personne et par an, plafond {rules.familyReductionAnnualCap.toLocaleString("fr-MA")} MAD. Le bulletin enregistré par la paie préparatoire reste limité au salaire de base.</p>
       <div className="mt-4 overflow-x-auto">
         <Table className="min-w-[960px]">
           <thead><tr><Th>Salarié</Th><Th className="text-right">Base</Th><Th className="text-right">Ancienneté</Th><Th className="text-right">CNSS</Th><Th className="text-right">AMO</Th><Th className="text-right">IR</Th><Th className="text-right">Net</Th><Th className="text-right">Coût employeur</Th></tr></thead>
