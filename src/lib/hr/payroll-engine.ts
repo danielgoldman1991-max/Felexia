@@ -70,7 +70,14 @@ export function calculatePayslip(
   const totalDeductions = roundPayrollAmount(cnssEmployee + amoEmployee + irAmount + advanceDeduction + loanDeduction + absenceDeduction + otherDeductions);
   const netSalary = roundPayrollAmount(grossSalary - totalDeductions);
 
-  const cnssEmployer = settings?.cnss_enabled ? roundPayrollAmount(cnssBase * cnssEmployerRate / 100) : 0;
+  // Le taux stocké 15,38 % combine 8,98 % plafonnés et 6,40 % sur le brut.
+  // Un taux personnalisé reste appliqué tel quel à la base plafonnée.
+  const legalEmployerCombinedRate = 15.38;
+  const cnssEmployer = !settings?.cnss_enabled
+    ? 0
+    : Math.abs(cnssEmployerRate - legalEmployerCombinedRate) < 0.001
+      ? roundPayrollAmount(cnssBase * 8.98 / 100) + roundPayrollAmount(grossSalary * 6.4 / 100)
+      : roundPayrollAmount(cnssBase * cnssEmployerRate / 100);
   const amoEmployer = settings?.amo_enabled ? roundPayrollAmount(grossSalary * amoEmployerRate / 100) : 0;
   const employerCost = roundPayrollAmount(grossSalary + cnssEmployer + amoEmployer);
 

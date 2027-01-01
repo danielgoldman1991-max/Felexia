@@ -4,6 +4,8 @@
  * inchangé par la loi de finances 2026), cotisations CNSS/AMO inchangées
  * depuis 2024, réduction pour charges de famille de 50 MAD par mois et par
  * personne à charge (six au plus) à compter du 1er janvier 2026.
+ * Décret n° 2-01-2723 : allocations familiales patronales 6,40 % sur le brut ;
+ * plafond de 6 000 DH limité aux prestations des articles 2 et 3.
  * Ce n'est pas une déclaration Damancom ni un bulletin opposable.
  */
 export const MA_PAYROLL_2026 = {
@@ -35,6 +37,16 @@ const IR_ANNUAL = [
 
 export function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/** Base plafonnée des prestations sociales CNSS (salarié 4,48 % et employeur 8,98 %). */
+export function cnssSocialContributionBase(gross: number): number {
+  return Math.min(Math.max(0, gross), MA_PAYROLL_2026.cnssMonthlyCeiling);
+}
+
+/** Base des allocations familiales patronales : totalité du brut soumis à cotisation. */
+export function cnssFamilyAllowanceBase(gross: number): number {
+  return Math.max(0, gross);
 }
 
 /** Prime d'ancienneté du code du travail : 5, 10, 15, 20 puis 25 % du salaire de base. */
@@ -106,7 +118,8 @@ export function calculateMoroccanPayslip2026(input: MoroccanPayslipInput) {
   const absence = roundMoney(Math.max(0, input.absenceDeduction ?? 0));
   const gross = roundMoney(baseSalary + seniorityBonus + bonuses + overtime + indemnities - absence);
 
-  const cnssBase = Math.min(gross, MA_PAYROLL_2026.cnssMonthlyCeiling);
+  const cnssBase = cnssSocialContributionBase(gross);
+  const cnssFamilyBase = cnssFamilyAllowanceBase(gross);
   const cnssEmployee = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployeeRate / 100);
   const amoEmployee = roundMoney(gross * MA_PAYROLL_2026.amoEmployeeRate / 100);
   const annualGross = roundMoney(gross * 12);
@@ -126,7 +139,7 @@ export function calculateMoroccanPayslip2026(input: MoroccanPayslipInput) {
   const netToPay = roundMoney(net - advanceDeduction);
 
   const cnssEmployerSocial = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployerSocialRate / 100);
-  const cnssEmployerFamily = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployerFamilyRate / 100);
+  const cnssEmployerFamily = roundMoney(cnssFamilyBase * MA_PAYROLL_2026.cnssEmployerFamilyRate / 100);
   const trainingTax = roundMoney(gross * MA_PAYROLL_2026.trainingTaxRate / 100);
   const amoEmployer = roundMoney(gross * MA_PAYROLL_2026.amoEmployerRate / 100);
   const employerCost = roundMoney(gross + cnssEmployerSocial + cnssEmployerFamily + trainingTax + amoEmployer);

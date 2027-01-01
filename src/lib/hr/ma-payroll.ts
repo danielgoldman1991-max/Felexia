@@ -6,6 +6,8 @@
  */
 import {
   calculateMoroccanPayslip2026,
+  cnssFamilyAllowanceBase,
+  cnssSocialContributionBase,
   completedYears,
   MA_PAYROLL_2026,
   roundMoney,
@@ -135,7 +137,8 @@ function calculatePayslipForRules(input: MoroccanPayslipInput, rules: PayrollYea
   const absence = roundMoney(Math.max(0, input.absenceDeduction ?? 0));
   const gross = roundMoney(baseSalary + seniorityBonus + bonuses + overtime + indemnities - absence);
 
-  const cnssBase = Math.min(gross, MA_PAYROLL_2026.cnssMonthlyCeiling);
+  const cnssBase = cnssSocialContributionBase(gross);
+  const cnssFamilyBase = cnssFamilyAllowanceBase(gross);
   const cnssEmployee = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployeeRate / 100);
   const amoEmployee = roundMoney(gross * MA_PAYROLL_2026.amoEmployeeRate / 100);
   const annualGross = roundMoney(gross * 12);
@@ -153,7 +156,7 @@ function calculatePayslipForRules(input: MoroccanPayslipInput, rules: PayrollYea
   const netToPay = roundMoney(net - advanceDeduction);
 
   const cnssEmployerSocial = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployerSocialRate / 100);
-  const cnssEmployerFamily = roundMoney(cnssBase * MA_PAYROLL_2026.cnssEmployerFamilyRate / 100);
+  const cnssEmployerFamily = roundMoney(cnssFamilyBase * MA_PAYROLL_2026.cnssEmployerFamilyRate / 100);
   const trainingTax = roundMoney(gross * MA_PAYROLL_2026.trainingTaxRate / 100);
   const amoEmployer = roundMoney(gross * MA_PAYROLL_2026.amoEmployerRate / 100);
   const employerCost = roundMoney(gross + cnssEmployerSocial + cnssEmployerFamily + trainingTax + amoEmployer);
