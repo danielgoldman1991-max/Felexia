@@ -82,6 +82,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/declaration-cnss-damancom-pme-maroc",
   "/blog/cpu-quatrieme-acompte-31-decembre-2026-maroc",
   "/blog/provisions-creances-douteuses-cloture-2026-maroc",
+  "/blog/taux-is-2027-declaration-resultat-2026-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
