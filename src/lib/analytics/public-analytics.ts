@@ -90,6 +90,7 @@ const TITLES: Record<PublicSitePath, string> = {
   "/blog/declaration-cnss-damancom-pme-maroc": "Déclaration CNSS mensuelle sur Damancom — Felexia",
   "/blog/cpu-quatrieme-acompte-31-decembre-2026-maroc": "CPU : 4e acompte avant le 31 décembre — Felexia",
   "/blog/provisions-creances-douteuses-cloture-2026-maroc": "Créances douteuses à la clôture 2026 — Felexia",
+  "/blog/taux-is-2027-declaration-resultat-2026-maroc": "IS 2027 : taux et résultat fiscal 2026 — Felexia",
 };
 const PRODUCTION_ORIGINS = [PUBLIC_SITE_ORIGIN, "https://felexia.pro"];
 const SEARCH_REFERRERS = new Set([
