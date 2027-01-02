@@ -1,3 +1,4 @@
+import taxeProfessionnelle2027 from "@/lib/content/blog/articles/taxe-professionnelle-2027-pme-maroc";
 import tauxIs2027 from "@/lib/content/blog/articles/taux-is-2027-declaration-resultat-2026-maroc";
 import provisionsCreances2026 from "@/lib/content/blog/articles/provisions-creances-douteuses-cloture-2026-maroc";
 import cpuAcompte2026 from "@/lib/content/blog/articles/cpu-quatrieme-acompte-31-decembre-2026-maroc";
@@ -51,7 +52,7 @@ import retenueSource from "@/lib/content/blog/articles/retenue-source-auto-entre
 import { PR3_BLOG_ARTICLES } from "@/lib/content/blog/articles/pr3";
 import { BLOG_PILLARS, type BlogArticle, type BlogPillarSlug } from "@/lib/content/blog/types";
 
-export const BLOG_ARTICLES: readonly BlogArticle[] = [tauxIs2027, provisionsCreances2026, cpuAcompte2026, declarationCnss2026, declarationTiers2026, declarationSalaires2026, regularisationRas, avanceImport, acomptesIs, baremeIr2027, calendrierFiscal2027, retenueSourceTva, optionTvaMensuelle, loiFinancesVote, facturesFinExercice, inventaire31Decembre, ruptureSurstock, commandeFournisseur, rapprochementBancaire, journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
+export const BLOG_ARTICLES: readonly BlogArticle[] = [taxeProfessionnelle2027, tauxIs2027, provisionsCreances2026, cpuAcompte2026, declarationCnss2026, declarationTiers2026, declarationSalaires2026, regularisationRas, avanceImport, acomptesIs, baremeIr2027, calendrierFiscal2027, retenueSourceTva, optionTvaMensuelle, loiFinancesVote, facturesFinExercice, inventaire31Decembre, ruptureSurstock, commandeFournisseur, rapprochementBancaire, journalDeCaisse, balanceAgee, modeleDevis, nettoyerBaseClients, mouvementsStockPme, suiviTresoreriePme, migrerExcelLogicielGestion, logicielGestionComptableErp, delaisPaiementLoi6921, preparerFactureElectronique, prixLogiciel, essaiGratuit, stockExcel, questionsEditeur, declarationTva, ...PR3_BLOG_ARTICLES, tvaMaroc, relanceFacture, numerotationFacture, erpMaroc, avoirFacture, iceFacture, retenueSource, logicielGestion, pdfXml, autoEntrepreneur, plf2027, modeleFacture, etatDesLieux, mentions, choisir, stock];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((article) => article.slug === slug);
