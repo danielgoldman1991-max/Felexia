@@ -83,6 +83,7 @@ export const PUBLIC_SITE_PATHS = [
   "/blog/cpu-quatrieme-acompte-31-decembre-2026-maroc",
   "/blog/provisions-creances-douteuses-cloture-2026-maroc",
   "/blog/taux-is-2027-declaration-resultat-2026-maroc",
+  "/blog/taxe-professionnelle-2027-pme-maroc",
   "/mentions-legales",
   "/conditions",
   "/confidentialite",
